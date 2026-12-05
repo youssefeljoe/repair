@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول - REPAIR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #fdf3e7 0%, #f4f6fa 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      box-shadow: 0 12px 35px rgba(10, 37, 88, 0.12);
+      overflow: hidden;
+    }
+
+    .auth-header {
+      background: #0d3276;
+      color: #ffffff;
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .auth-header h1 {
+      color: #f38b2b;
+      font-size: 28px;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .auth-header p {
+      font-size: 14px;
+      color: #dce4f5;
+    }
+
+    .auth-body {
+      padding: 28px 24px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: 0.2s;
+      background: #f8fafc;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #0d3276;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(13, 50, 118, 0.1);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: #f38b2b;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 6px;
+    }
+
+    .btn-primary:hover {
+      background: #e07a1c;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      background: transparent;
+      color: #0d3276;
+      border: 2px solid #0d3276;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: #0d3276;
+      color: #ffffff;
+    }
+
+    #authMessage {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 20px;
+    }
+
+    .forgot-row {
+      text-align: left;
+      margin: -6px 0 14px;
+    }
+
+    .forgot-row a {
+      font-size: 13px;
+      color: #0d3276;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .forgot-row a:hover {
+      text-decoration: underline;
+    }
+
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 18px;
+      font-size: 13px;
+      color: #64748b;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      color: #0d3276;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>REPAIR</h1>
+      <p>سجل دخولك أو أنشئ حساب جديد للمتابعة</p>
+    </div>
+
+    <div class="auth-body">
+      <form id="authForm">
+        <div class="form-group">
+          <label for="userRole">نوع الحساب</label>
+          <select id="userRole">
+            <option value="customer">عميل (أطلب صيانة)</option>
+            <option value="technician">فني صيانة</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="email">البريد الإلكتروني</label>
+          <input type="email" id="email" placeholder="example@gmail.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">كلمة المرور</label>
+          <input type="password" id="password" placeholder="••••••••" required />
+        </div>
+
+        <div class="forgot-row">
+          <a href="#" id="forgotLink">نسيت كلمة السر؟</a>
+        </div>
+
+        <button type="submit" id="loginBtn" class="btn-primary">تسجيل الدخول</button>
+        <button type="button" id="signupBtn" class="btn-secondary">إنشاء حساب جديد</button>
+      </form>
+
+      <p id="authMessage"></p>
+      <a href="index.html" class="back-link">العودة للصفحة الرئيسية</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <!-- لو نوع الحساب فني: زرار «إنشاء حساب جديد» يودي على صفحة تسجيل الفني ببياناته كاملة -->
+  <script>
+    (function () {
+      var btn = document.getElementById('signupBtn');
+      var role = document.getElementById('userRole');
+      if (!btn || !role) return;
+      btn.addEventListener('click', function (e) {
+        if (role.value === 'technician') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          window.location.href = 'tech-account.html';
+        }
+      }, true);
+    })();
+  </script>
+
+  <!-- نسيان كلمة السر: يبعت لينك على الإيميل يودي على reset.html -->
+  <script>
+    (function () {
+      var link = document.getElementById('forgotLink');
+      var email = document.getElementById('email');
+      if (!link || !email) return;
+
+      link.addEventListener('click', async function (e) {
+        e.preventDefault();
+
+        var addr = (email.value || '').trim();
+        if (!addr) {
+          alert('اكتب إيميلك الأول في خانة البريد الإلكتروني وبعدين دوس تاني.');
+          email.focus();
+          return;
+        }
+
+        var redirect = window.location.href.replace(/login\.html.*$/i, 'reset.html');
+        var res = await supabaseClient.auth.resetPasswordForEmail(addr, { redirectTo: redirect });
+
+        if (res.error) {
+          alert('حصل خطأ: ' + res.error.message);
+          return;
+        }
+        alert('بعتنالك لينك على ' + addr + '. افتح الإيميل واضغط اللينك وغيّر كلمة السر.');
+      });
+    })();
+  </script>
+
+  <script src="login.js"></script>
+</body>
+</html>

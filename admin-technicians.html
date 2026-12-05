@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REPAIR | الفنيين</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; }
+  .top { background:#fff; border-bottom:1px solid #e2e8f0; padding:18px 8%; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .top h1 { font-size:20px; color:#0d3276; }
+  .top a { color:#0d3276; text-decoration:none; font-weight:700; font-size:14px; }
+  .wrap { padding:28px 8%; }
+  .bar { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .bar input { flex:1; min-width:220px; padding:12px 14px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(13,50,118,.05); }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid #eef2f8; padding-bottom:10px; margin-bottom:12px; }
+  .meta { color:#94a3b8; font-size:12px; margin-bottom:10px; }
+  label { display:block; font-size:12px; font-weight:600; color:#64748b; margin-bottom:4px; }
+  input.f { width:100%; padding:9px 11px; border:1px solid #d8e0ee; border-radius:8px; font-family:inherit; font-size:14px; margin-bottom:10px; color:#17243b; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:6px; }
+  .save { flex:1; padding:10px; border:none; border-radius:8px; background:#0d3276; color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .del { padding:10px 16px; border:none; border-radius:8px; background:#fdeaea; color:#b91c1c; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .state { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .on { background:#e7f6ee; color:#15803d; }
+  .off { background:#f1f5f9; color:#64748b; }
+  .msg { font-size:12px; margin-top:8px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>الفنيين</h1>
+  <a href="admin.html">رجوع للطلبات</a>
+</div>
+
+<div class="wrap">
+  <div class="bar">
+    <input type="text" id="search" placeholder="ابحث بالاسم أو الرقم أو المنطقة">
+  </div>
+  <div class="grid" id="list"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+const ADMIN_EMAILS = ['yh1608171@gmail.com'];
+
+let all = [];
+let ratingsAgg = {};
+const listEl = document.getElementById('list');
+const searchEl = document.getElementById('search');
+
+async function checkAuth() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) { window.location.replace('login.html'); return false; }
+  const email = (session.user.email || '').toLowerCase();
+  if (!ADMIN_EMAILS.includes(email)) {
+    alert('الصفحة دي للإدارة بس.');
+    window.location.replace('index.html');
+    return false;
+  }
+  return true;
+}
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text) n.textContent = text;
+  return n;
+}
+
+function starsText(avg, n) {
+  if (!n) return '☆☆☆☆☆';
+  const full = Math.round(avg);
+  return '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full);
+}
+
+function render() {
+  const term = searchEl.value.trim().toLowerCase();
+  listEl.innerHTML = '';
+
+  const shown = all.filter(function (t) {
+    if (!term) return true;
+    return [t.full_name, t.phone, t.address, t.specialty].some(function (f) {
+      return f && String(f).toLowerCase().indexOf(term) !== -1;
+    });
+  });
+
+  if (!shown.length) {
+    listEl.appendChild(el('div', 'meta', 'مفيش فنيين مطابقين.'));
+    return;
+  }
+
+  shown.forEach(function (t) {
+    const a = ratingsAgg[t.id] || { sum: 0, n: 0 };
+    const avg = a.n ? a.sum / a.n : 0;
+
+    const card = el('div', 'card', '');
+
+    const head = el('div', 'head', '');
+    const nameEl = el('div', '', t.full_name || 'فني');
+    nameEl.style.cssText = 'font-weight:700;color:#0d3276;font-size:15px;';
+    head.appendChild(nameEl);
+
+    const badge = el('span', 'state ' + (t.is_active === false ? 'off' : 'on'), t.is_active === false ? 'موقوف' : 'شغال');
+    head.appendChild(badge);
+    card.appendChild(head);
+
+    const ratingRow = el('div', 'meta', '');
+    ratingRow.textContent = starsText(avg, a.n) + '  ' + (a.n ? avg.toFixed(1) + ' من 5 (' + a.n + ')' : 'لسه من غير تقييمات');
+    card.appendChild(ratingRow);
+
+    const fields = [
+      ['الاسم', 'full_name', t.full_name || ''],
+      ['الموبايل', 'phone', t.phone || ''],
+      ['العنوان', 'address', t.address || ''],
+      ['التخصص', 'specialty', t.specialty || '']
+    ];
+
+    const inputs = {};
+    fields.forEach(function (f) {
+      card.appendChild(el('label', '', f[0]));
+      const inp = document.createElement('input');
+      inp.className = 'f';
+      inp.type = 'text';
+      inp.value = f[2];
+      inputs[f[1]] = inp;
+      card.appendChild(inp);
+    });
+
+    const activeWrap = el('label', '', '');
+    const activeChk = document.createElement('input');
+    activeChk.type = 'checkbox';
+    activeChk.checked = t.is_active !== false;
+    activeChk.style.cssText = 'margin-left:6px;';
+    activeWrap.appendChild(activeChk);
+    activeWrap.appendChild(document.createTextNode(' شغال (يظهر للعملاء)'));
+    activeWrap.style.cssText = 'font-size:13px;color:#334155;margin:2px 0 10px;';
+    card.appendChild(activeWrap);
+
+    const row = el('div', 'row', '');
+    const save = el('button', 'save', 'حفظ');
+    const del = el('button', 'del', 'حذف');
+    row.appendChild(save);
+    row.appendChild(del);
+    card.appendChild(row);
+
+    const msg = el('div', 'msg', '');
+    card.appendChild(msg);
+
+    save.addEventListener('click', async function () {
+      save.disabled = true;
+      msg.style.color = '#697589';
+      msg.textContent = 'جاري الحفظ...';
+
+      const { error } = await supabaseClient
+        .from('technicians')
+        .update({
+          full_name: inputs.full_name.value.trim(),
+          phone: inputs.phone.value.trim(),
+          address: inputs.address.value.trim(),
+          specialty: inputs.specialty.value.trim(),
+          is_active: activeChk.checked
+        })
+        .eq('id', t.id);
+
+      save.disabled = false;
+
+      if (error) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = 'حصل خطأ: ' + error.message;
+        return;
+      }
+
+      msg.style.color = '#15803d';
+      msg.textContent = 'تم الحفظ.';
+      await load();
+    });
+
+    del.addEventListener('click', async function () {
+      if (!confirm('متأكد إنك عايز تحذف الفني ده؟')) return;
+
+      const { error } = await supabaseClient
+        .from('technicians')
+        .delete()
+        .eq('id', t.id);
+
+      if (error) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = 'حصل خطأ: ' + error.message;
+        return;
+      }
+      await load();
+    });
+
+    listEl.appendChild(card);
+  });
+}
+
+async function load() {
+  const { data: techs, error } = await supabaseClient
+    .from('technicians')
+    .select('id, user_id, full_name, phone, address, specialty, photo_url, is_active, created_at')
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    listEl.innerHTML = '';
+    listEl.appendChild(el('div', 'meta', 'حصل خطأ في التحميل: ' + error.message));
+    return;
+  }
+
+  all = techs || [];
+
+  const { data: ratings } = await supabaseClient
+    .from('technician_ratings')
+    .select('technician_id, stars');
+
+  ratingsAgg = {};
+  (ratings || []).forEach(function (r) {
+    if (!ratingsAgg[r.technician_id]) ratingsAgg[r.technician_id] = { sum: 0, n: 0 };
+    ratingsAgg[r.technician_id].sum += r.stars;
+    ratingsAgg[r.technician_id].n += 1;
+  });
+
+  render();
+}
+
+searchEl.addEventListener('input', render);
+
+(async function init() {
+  const ok = await checkAuth();
+  if (!ok) return;
+  await load();
+})();
+</script>
+</body>
+</html>

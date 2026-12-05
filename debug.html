@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><title>debug</title></head>
+<body>
+<pre id="out" style="font-size:20px;padding:20px;line-height:2">جاري الفحص...</pre>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+(async function () {
+  var out = document.getElementById('out');
+  var lines = [];
+  var s = await supabaseClient.auth.getSession();
+  var session = s.data.session;
+  lines.push('session: ' + (session ? 'yes' : 'no'));
+  if (session) lines.push('email: ' + session.user.email);
+  var res = await supabaseClient.from('repair_requests').select('*');
+  lines.push('error: ' + (res.error ? res.error.message : 'none'));
+  lines.push('rows: ' + (res.data ? res.data.length : 'n/a'));
+  if (res.data && res.data.length) {
+    lines.push('status: ' + res.data.map(function (r) { return String(r.status); }).join(' , '));
+    lines.push('tech: ' + res.data.map(function (r) { return String(r.technician_id); }).join(' , '));
+  }
+  out.textContent = lines.join('\n');
+})();
+</script>
+</body>
+</html>

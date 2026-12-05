@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REPAIR | قيّم الفني</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; padding:40px 16px; }
+  .wrap { max-width:640px; margin:0 auto; }
+  h1 { color:#0d3276; font-size:24px; margin-bottom:8px; text-align:center; }
+  .sub { color:#697589; text-align:center; margin-bottom:28px; font-size:14px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; margin-bottom:16px; box-shadow:0 2px 10px rgba(13,50,118,.05); }
+  .search { display:flex; gap:8px; }
+  .search input { flex:1; padding:13px 14px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; }
+  .search button { padding:13px 24px; border:none; border-radius:10px; background:#0d3276; color:#fff; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+  .req-title { font-weight:700; color:#0d3276; font-size:16px; margin-bottom:4px; }
+  .req-meta { color:#697589; font-size:13px; margin-bottom:12px; }
+  .tech { color:#334155; font-size:14px; margin-bottom:14px; }
+  .stars { font-size:30px; color:#d8e0ee; letter-spacing:6px; cursor:pointer; margin-bottom:10px; user-select:none; }
+  .stars span.on { color:#f49b36; }
+  textarea { width:100%; min-height:70px; padding:11px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:14px; resize:vertical; margin-bottom:12px; }
+  .send { width:100%; padding:13px; border:none; border-radius:10px; background:#f49b36; color:#fff; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+  .msg { margin-top:10px; font-size:13px; text-align:center; }
+  .empty { text-align:center; color:#697589; padding:30px 10px; }
+  .done-box { background:#e7f6ee; color:#15803d; border-radius:10px; padding:12px; font-size:14px; font-weight:600; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>قيّم الفني</h1>
+  <p class="sub">اكتب رقم التليفون اللي عملت بيه الطلب، وشوف طلباتك اللي خلصت</p>
+
+  <div class="card">
+    <div class="search">
+      <input type="tel" id="phone" placeholder="01xxxxxxxxx">
+      <button id="searchBtn">ابحث</button>
+    </div>
+  </div>
+
+  <div id="results"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+const resultsEl = document.getElementById('results');
+const phoneEl = document.getElementById('phone');
+const searchBtn = document.getElementById('searchBtn');
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text) n.textContent = text;
+  return n;
+}
+
+searchBtn.addEventListener('click', search);
+phoneEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
+
+async function search() {
+  const phone = phoneEl.value.trim();
+  resultsEl.innerHTML = '';
+  if (!phone) return;
+
+  const loading = el('div', '', 'جاري البحث...');
+  loading.style.cssText = 'text-align:center;color:#697589;padding:20px;';
+  resultsEl.appendChild(loading);
+
+  const { data, error } = await supabaseClient.rpc('customer_requests', { p_phone: phone });
+  resultsEl.innerHTML = '';
+
+  if (error) {
+    const err = el('div', '', 'حصل خطأ: ' + error.message);
+    err.style.cssText = 'text-align:center;color:#b91c1c;padding:20px;';
+    resultsEl.appendChild(err);
+    return;
+  }
+  if (!data || !data.length) {
+    resultsEl.appendChild(el('div', 'empty', 'مفيش طلبات مكتملة بالرقم ده.'));
+    return;
+  }
+
+  data.forEach(function (r) { resultsEl.appendChild(buildCard(r, phone)); });
+}
+
+function buildCard(r, phone) {
+  const card = el('div', 'card', '');
+
+  card.appendChild(el('div', 'req-title', r.device_type || 'جهاز'));
+  card.appendChild(el('div', 'req-meta', (r.problem || '') + ' - ' + new Date(r.created_at).toLocaleDateString('ar-EG')));
+  card.appendChild(el('div', 'tech', 'الفني: ' + (r.tech_name || 'غير معروف')));
+
+  if (r.already_rated) {
+    card.appendChild(el('div', 'done-box', 'شكراً، انت قيّمت الطلب ده قبل كده.'));
+    return card;
+  }
+  if (!r.tech_id) {
+    card.appendChild(el('div', 'done-box', 'الطلب ده لسه مش مرتبط بفني.'));
+    return card;
+  }
+
+  let stars = 0;
+  const starsEl = el('div', 'stars', '');
+  const starEls = [];
+  for (let i = 1; i <= 5; i++) {
+    const sp = el('span', '', '★');
+    sp.addEventListener('click', function () {
+      stars = i;
+      starEls.forEach(function (x, idx) {
+        x.style.color = idx < stars ? '#f49b36' : '#d8e0ee';
+      });
+    });
+    starEls.push(sp);
+    starsEl.appendChild(sp);
+  }
+  card.appendChild(starsEl);
+
+  const comment = document.createElement('textarea');
+  comment.placeholder = 'اكتب رأيك (اختياري)';
+  card.appendChild(comment);
+
+  const send = el('button', 'send', 'أرسل التقييم');
+  const msg = el('div', 'msg', '');
+
+  send.addEventListener('click', async function () {
+    if (!stars) {
+      msg.style.color = '#b91c1c';
+      msg.textContent = 'اختار عدد النجوم الأول.';
+      return;
+    }
+    send.disabled = true;
+    msg.style.color = '#697589';
+    msg.textContent = 'جاري الإرسال...';
+
+    const { data, error } = await supabaseClient.rpc('rate_technician', {
+      p_request_id: r.id,
+      p_phone: phone,
+      p_stars: stars,
+      p_comment: comment.value
+    });
+
+    if (error) {
+      send.disabled = false;
+      msg.style.color = '#b91c1c';
+      msg.textContent = 'حصل خطأ: ' + error.message;
+      return;
+    }
+
+    if (data === 'ok') {
+      const hide = card.querySelectorAll('.stars, textarea, .send');
+      Array.prototype.forEach.call(hide, function (n) { n.style.display = 'none'; });
+      msg.style.color = '#15803d';
+      msg.textContent = 'تم إرسال تقييمك، شكراً!';
+    } else if (data === 'already') {
+      msg.style.color = '#b45309';
+      msg.textContent = 'الطلب ده اتقيّم قبل كده.';
+    } else if (data === 'not_found') {
+      msg.style.color = '#b91c1c';
+      msg.textContent = 'مش لاقي الطلب ده على الرقم ده.';
+    } else {
+      msg.style.color = '#b91c1c';
+      msg.textContent = 'التقييم لازم يكون من 1 لـ 5 نجوم.';
+    }
+  });
+
+  card.appendChild(send);
+  card.appendChild(msg);
+  return card;
+}
+</script>
+</body>
+</html>

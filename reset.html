@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كلمة مرور جديدة - REPAIR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #fdf3e7 0%, #f4f6fa 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .auth-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      box-shadow: 0 12px 35px rgba(10, 37, 88, 0.12);
+      overflow: hidden;
+    }
+
+    .auth-header {
+      background: #0d3276;
+      color: #ffffff;
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .auth-header h1 { color: #f38b2b; font-size: 28px; letter-spacing: 1px; margin-bottom: 6px; }
+    .auth-header p { font-size: 14px; color: #dce4f5; }
+
+    .auth-body { padding: 28px 24px; }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: 0.2s;
+      background: #f8fafc;
+    }
+
+    .form-group input:focus {
+      border-color: #0d3276;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(13, 50, 118, 0.1);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: #f38b2b;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 6px;
+    }
+
+    .btn-primary:hover { background: #e07a1c; }
+
+    #msg {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 20px;
+      line-height: 1.6;
+    }
+
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 18px;
+      font-size: 13px;
+      color: #64748b;
+      text-decoration: none;
+    }
+
+    .back-link:hover { color: #0d3276; }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>REPAIR</h1>
+      <p>اكتب كلمة المرور الجديدة</p>
+    </div>
+
+    <div class="auth-body">
+      <form id="resetForm">
+        <div class="form-group">
+          <label for="password">كلمة المرور الجديدة</label>
+          <input type="password" id="password" placeholder="••••••••" required minlength="6" />
+        </div>
+
+        <div class="form-group">
+          <label for="password2">تأكيد كلمة المرور</label>
+          <input type="password" id="password2" placeholder="••••••••" required minlength="6" />
+        </div>
+
+        <button type="submit" class="btn-primary">حفظ كلمة المرور</button>
+      </form>
+
+      <p id="msg"></p>
+      <a href="login.html" class="back-link">العودة لتسجيل الدخول</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <script>
+    (function () {
+      var form = document.getElementById('resetForm');
+      var p1 = document.getElementById('password');
+      var p2 = document.getElementById('password2');
+      var msg = document.getElementById('msg');
+
+      function show(text, ok) {
+        msg.textContent = text;
+        msg.style.color = ok ? '#15803d' : '#b91c1c';
+      }
+
+      // supabase-js بيقرا التوكن اللي في اللينك لوحده ويعمل جلسة مؤقتة
+      supabaseClient.auth.onAuthStateChange(function (event) {
+        if (event === 'PASSWORD_RECOVERY') {
+          show('اكتب كلمة المرور الجديدة دلوقتي.', true);
+        }
+      });
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        if (p1.value.length < 6) {
+          show('كلمة المرور لازم 6 حروف على الأقل.', false);
+          return;
+        }
+        if (p1.value !== p2.value) {
+          show('كلمتين المرور مش زي بعض.', false);
+          return;
+        }
+
+        var s = await supabaseClient.auth.getSession();
+        if (!s.data.session) {
+          show('اللينك انتهت صلاحيته. اطلب لينك جديد من صفحة تسجيل الدخول.', false);
+          return;
+        }
+
+        var res = await supabaseClient.auth.updateUser({ password: p1.value });
+        if (res.error) {
+          show('حصل خطأ: ' + res.error.message, false);
+          return;
+        }
+
+        show('تم تغيير كلمة المرور. هتحوّلك لتسجيل الدخول...', true);
+        await supabaseClient.auth.signOut();
+        setTimeout(function () { window.location.href = 'login.html'; }, 1500);
+      });
+    })();
+  </script>
+</body>
+</html>

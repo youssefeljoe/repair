@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REPAIR | خدمات صيانة الأجهزة المنزلية</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<script src="technicians-list.js"></script>
+<body>
+<section id="technicians" style="padding:60px 8%;background:#f7f9fc;">
+  <h2 style="text-align:center;color:#0d3276;margin-bottom:8px;">فنيينا</h2>
+  <p style="text-align:center;color:#697589;margin-bottom:30px;">ناس شغالة معانا، وتقييمهم من العملاء</p>
+  <div id="techniciansList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:1100px;margin:0 auto;"></div>
+</section>
+
+    <header>
+        <div class="logo">REPAIR<span>.</span></div>
+
+        <nav>
+            <a href="#home">الرئيسية</a>
+            <a href="#services">خدماتنا</a>
+            <a href="#about">من نحن</a>
+            <a href="#contact">تواصل معنا</a>
+        </nav>
+
+        <a href="#contact" class="header-btn">اطلب فحص جهازك</a>
+    </header>
+
+    <main>
+        <section class="hero" id="home">
+
+            <div class="hero-content">
+                <span class="tag">خدمات فحص وصيانة الأجهزة المنزلية</span>
+
+                <h1>
+                    جهازك محتاج صيانة؟
+                    <br>
+                    <span>إحنا هنا علشانك.</span>
+                </h1>
+
+                <p>
+                    مع REPAIR هتقدر تطلب فحص جهازك المنزلي
+                    وتعرف حالته وتكلفة إصلاحه بكل سهولة.
+                </p>
+
+                <a href="#contact" class="main-btn">
+                    اطلب الخدمة الآن
+                </a>
+            </div>
+
+            <div class="hero-image">
+                <div class="image-box">
+                    <span>REPAIR</span>
+                    <h2>إصلاح بثقة<br>وخدمة باحترافية</h2>
+                    <p>نعتني بأجهزتك المنزلية</p>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="services" id="services">
+            <h2>خدماتنا</h2>
+            <p>بنساعدك في فحص وتقييم الأجهزة المنزلية</p>
+
+            <div class="service-list">
+                <div class="service-card">❄️<h3>الثلاجات</h3></div>
+                <div class="service-card">🧺<h3>الغسالات</h3></div>
+                <div class="service-card">📺<h3>الشاشات</h3></div>
+                <div class="service-card">🌬️<h3>التكييفات</h3></div>
+            </div>
+        </section>
+
+       <section class="contact" id="contact">
+    <h2>اطلب فحص جهازك</h2>
+    <p>املأ البيانات التالية وسنتواصل معك</p>
+
+    <form id="repairForm">
+
+        <input type="text" id="customerName"
+            placeholder="الاسم بالكامل" required>
+
+        <input type="tel" id="customerPhone"
+            placeholder="رقم الموبايل" required>
+
+        <select id="deviceType" required>
+            <option value="">اختر نوع الجهاز</option>
+            <option value="ثلاجة">ثلاجة</option>
+            <option value="غسالة">غسالة</option>
+            <option value="شاشة">شاشة</option>
+            <option value="تكييف">تكييف</option>
+        </select>
+
+        <textarea id="problem"
+            placeholder="اكتب وصف العطل" required></textarea>
+
+        <input type="text" id="customerAddress"
+            placeholder="عنوانك بالتفصيل" required>
+
+        <div style="margin-bottom:15px;">
+        <label for="requestImage" style="display:block;margin-bottom:8px;font-weight:600;">صورة الجهاز (اختياري)</label>
+        <input type="file" id="requestImage" accept="image/*">
+        <img id="imagePreview" alt="" style="display:none;max-width:100%;margin-top:10px;border-radius:10px;">
+        </div>
+ 
+        <button type="submit">إرسال طلب الفحص</button>
+
+    </form>
+
+    <p id="formMessage"></p>
+</section>
+    </main>
+
+    <footer id="about">
+        <p>© 2026 REPAIR - جميع الحقوق محفوظة</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="script.js"></script>
+</body>
