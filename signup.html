@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REPAIR | حساب عميل جديد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; padding:36px 16px; }
+  .wrap { max-width:520px; margin:0 auto; }
+  h1 { color:#0d3276; font-size:24px; text-align:center; margin-bottom:6px; }
+  .sub { color:#697589; font-size:14px; text-align:center; margin-bottom:22px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px; box-shadow:0 2px 10px rgba(13,50,118,.05); }
+  label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
+  input { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  button.main { width:100%; padding:14px; border:none; border-radius:10px; background:#f49b36; color:#fff; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+  button.main:disabled { opacity:.6; cursor:default; }
+  .msg { margin-top:12px; font-size:14px; text-align:center; line-height:1.6; }
+  .hint { color:#94a3b8; font-size:12px; margin:-8px 0 14px; }
+  .foot { text-align:center; margin-top:16px; font-size:14px; color:#697589; }
+  .foot a { color:#0d3276; font-weight:700; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>حساب عميل جديد</h1>
+  <p class="sub">املا بياناتك عشان طلباتك تبقى أسهل في المرة الجاية</p>
+
+  <div class="card">
+    <label for="sName">الاسم</label>
+    <input type="text" id="sName" placeholder="محمد أحمد">
+
+    <label for="sEmail">الإيميل</label>
+    <input type="email" id="sEmail" placeholder="name@example.com">
+
+    <label for="sPass">الباسورد</label>
+    <input type="password" id="sPass" placeholder="6 حروف أو أرقام على الأقل">
+
+    <label for="sPhone">رقم الموبايل</label>
+    <input type="tel" id="sPhone" placeholder="01xxxxxxxxx">
+
+    <label for="sAddress">العنوان</label>
+    <input type="text" id="sAddress" placeholder="بنها، شارع الجيش">
+
+    <button class="main" id="signupBtn">إنشاء الحساب</button>
+    <div class="msg" id="signupMsg"></div>
+  </div>
+
+  <p class="foot">عندك حساب خلاص؟ <a href="login.html">ادخل من هنا</a></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+function digitsOnly(v) { return (v || '').replace(/\D/g, ''); }
+
+function show(el, text, color) {
+  el.style.color = color || '#b91c1c';
+  el.textContent = text;
+}
+
+document.getElementById('signupBtn').addEventListener('click', async function () {
+  const btn = this;
+  const msg = document.getElementById('signupMsg');
+
+  const name = document.getElementById('sName').value.trim();
+  const email = document.getElementById('sEmail').value.trim();
+  const pass = document.getElementById('sPass').value;
+  const phone = digitsOnly(document.getElementById('sPhone').value);
+  const address = document.getElementById('sAddress').value.trim();
+
+  if (!name) { show(msg, 'اكتب الاسم.'); return; }
+  if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { show(msg, 'اكتب إيميل صح.'); return; }
+  if (pass.length < 6) { show(msg, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
+  if (phone.length < 10) { show(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
+  if (!address) { show(msg, 'اكتب العنوان.'); return; }
+
+  btn.disabled = true;
+  show(msg, 'جاري إنشاء الحساب...', '#697589');
+
+  // بعد ما يدوس لينك التأكيد في الإيميل، يرجّع على الصفحة الرئيسية
+  var backTo = '';
+  if (window.location.protocol !== 'file:') {
+    backTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'index.html';
+  }
+
+  var opts = {
+    data: {
+      role: 'customer',
+      full_name: name,
+      phone: phone,
+      address: address
+    }
+  };
+  if (backTo) opts.emailRedirectTo = backTo;
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: pass,
+    options: opts
+  });
+
+  btn.disabled = false;
+
+  if (error) {
+    if (String(error.message).indexOf('already') !== -1 || String(error.message).indexOf('registered') !== -1) {
+      show(msg, 'الإيميل ده متسجل قبل كده. ادخل من صفحة الدخول.');
+    } else {
+      show(msg, 'حصل خطأ: ' + error.message);
+    }
+    return;
+  }
+
+  // بنحفظ بيانات العميل محليًا كمان عشان الفورم يملاها لوحده
+  try {
+    localStorage.setItem('repair_customer_v1', JSON.stringify({
+      name: name, phone: phone, address: address
+    }));
+  } catch (e) {}
+
+  if (!data.session) {
+    show(msg, 'تم إنشاء الحساب. بعتنالك لينك تأكيد على ' + email + ' — افتح الإيميل واضغط اللينك، وبعدها ادخل من صفحة الدخول.', '#15803d');
+    return;
+  }
+
+  show(msg, 'تم! جاري تحويلك للصفحة الرئيسية...', '#15803d');
+  setTimeout(function () { window.location.href = 'index.html'; }, 1200);
+});
+</script>
+</body>
+</html>

@@ -44,12 +44,51 @@
     <input type="text" id="sAddress" placeholder="بنها، شارع الجيش">
 
     <label for="sSpec">التخصص</label>
-    <select id="sSpec">
-      <option value="غسالات وثلاجات">غسالات وثلاجات</option>
-      <option value="تكييفات">تكييفات</option>
-      <option value="شاشات">شاشات</option>
-      <option value="أجهزة أخرى">أجهزة أخرى</option>
-    </select>
+    <input type="text" id="sSpec" list="specList" placeholder="مثال: تكييفات، غسالات، كهرباء" autocomplete="off">
+    <datalist id="specList">
+      <option value="غسالات"></option>
+      <option value="ثلاجات"></option>
+      <option value="تكييفات"></option>
+      <option value="شاشات"></option>
+      <option value="بوتاجازات"></option>
+      <option value="سخانات"></option>
+      <option value="ميكروويف"></option>
+      <option value="ديب فريزر"></option>
+      <option value="غسالات أطباق"></option>
+      <option value="أجهزة منزلية"></option>
+      <option value="كهرباء"></option>
+      <option value="تأسيس كهرباء"></option>
+      <option value="سباكة"></option>
+      <option value="تسليك مجاري"></option>
+      <option value="نجارة"></option>
+      <option value="حداد"></option>
+      <option value="لحام"></option>
+      <option value="ألمنيوم"></option>
+      <option value="دهانات"></option>
+      <option value="محارة"></option>
+      <option value="سيراميك وبلاط"></option>
+      <option value="رخام وجرانيت"></option>
+      <option value="مقاولات"></option>
+      <option value="ترميم"></option>
+      <option value="تركيب أثاث"></option>
+      <option value="نقل أثاث"></option>
+      <option value="أقفال"></option>
+      <option value="زجاج"></option>
+      <option value="فني شبكات"></option>
+      <option value="كاميرات مراقبة"></option>
+      <option value="ستلايت ودش"></option>
+      <option value="صيانة موبايل"></option>
+      <option value="صيانة كمبيوتر"></option>
+      <option value="صيانة مصاعد"></option>
+      <option value="ميكانيكي"></option>
+      <option value="كهربائي سيارات"></option>
+      <option value="سمكري سيارات"></option>
+      <option value="تنجيد سيارات"></option>
+      <option value="مكافحة حشرات"></option>
+      <option value="تنظيف"></option>
+      <option value="حرفة أخرى"></option>
+    </datalist>
+    <p class="hint">اكتب أي تخصصات تشتغل فيها، وتقدر تكتب أكتر من واحد بفاصلة. القائمة دي مجرد اقتراحات.</p>
 
     <button class="main" id="signupBtn">إنشاء الحساب</button>
     <div class="msg" id="signupMsg"></div>
@@ -77,13 +116,14 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   const pass = document.getElementById('sPass').value;
   const phone = digitsOnly(document.getElementById('sPhone').value);
   const address = document.getElementById('sAddress').value.trim();
-  const spec = document.getElementById('sSpec').value;
+  const spec = document.getElementById('sSpec').value.trim();
 
   if (!name) { show(msg, 'اكتب الاسم.'); return; }
   if (email.indexOf('@') === -1) { show(msg, 'اكتب إيميل صح.'); return; }
   if (pass.length < 6) { show(msg, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
   if (phone.length < 10) { show(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
   if (!address) { show(msg, 'اكتب العنوان.'); return; }
+  if (!spec) { show(msg, 'اكتب تخصصك.'); return; }
 
   btn.disabled = true;
   show(msg, 'جاري إنشاء الحساب...', '#697589');

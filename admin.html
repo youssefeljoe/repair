@@ -5,16 +5,62 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REPAIR | لوحة التحكم</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .top-btn {
+        text-decoration: none;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 11px 18px;
+        border-radius: 8px;
+        white-space: nowrap;
+        transition: .2s;
+        display: inline-block;
+      }
+
+      .top-btn.solid { background: #f49b36; color: #fff; border: 2px solid #f49b36; }
+      .top-btn.solid:hover { background: #e08b28; border-color: #e08b28; }
+
+      .top-btn.line { background: #fff; color: #4C1D95; border: 2px solid #E4DBF7; }
+      .top-btn.line:hover { border-color: #4C1D95; }
+
+      .top-btn.quit { background: #fff; color: #f49b36; border: 2px solid #f49b36; }
+      .top-btn.quit:hover { background: #FFF6EC; }
+
+      .dashboard .requests .request-card {
+        border-top: 5px solid #E4DBF7;
+        border-radius: 16px;
+        box-shadow: 0 4px 16px rgba(76, 29, 149, .07);
+      }
+
+      .dashboard .requests .card-head { border-bottom: 1px dashed #EFEAF9; padding-bottom: 12px; }
+      .dashboard .requests .card-name { font-size: 16.5px; }
+
+      @media (max-width: 640px) {
+        header { flex-wrap: wrap; gap: 14px; }
+        .header-actions { width: 100%; justify-content: center; }
+        .stats { grid-template-columns: 1fr; }
+      }
+    </style>
 </head>
 
 <body>
 
-   
 <header>
     <div class="logo">REPAIR<span>.</span></div>
     <h3>لوحة تحكم الإدارة</h3>
-    <a href="admin-technicians.html">الفنيين</a>
-    <a href="index.html">العودة للموقع</a>
+    <div class="header-actions">
+      <a href="admin-technicians.html" class="top-btn solid">الفنيين</a>
+      <a href="index.html" class="top-btn line">العودة للموقع</a>
+      <a href="#" id="adminLogout" class="top-btn quit">تسجيل خروج</a>
+    </div>
 </header>
 
     <main class="dashboard">
@@ -52,5 +98,16 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="admin.js"></script>
+<script>
+  (function () {
+    var out = document.getElementById('adminLogout');
+    if (!out) return;
+    out.addEventListener('click', function (e) {
+      e.preventDefault();
+      supabaseClient.auth.signOut().then(function () { window.location.href = 'index.html'; });
+    });
+  })();
+</script>
 
-</body> 
+</body>
+</html>

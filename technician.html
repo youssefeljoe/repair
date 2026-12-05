@@ -5,19 +5,551 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>REPAIR | لوحة الفني</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .req-photo {
+      display: block;
+      width: 100%;
+      max-width: 260px;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid #E4DCF7;
+      margin: 10px 0 12px;
+      cursor: zoom-in;
+      background: #F7F3FF;
+    }
+
+    .photo-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 10, 40, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .photo-modal.on { display: flex; }
+
+    .photo-modal img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 12px;
+    }
+
+    .photo-modal .close-x {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      background: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      color: #4C1D95;
+      font-weight: bold;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .card-actions > * {
+      flex: 1 1 auto;
+      min-width: 120px;
+      text-align: center;
+      white-space: nowrap;
+      box-sizing: border-box;
+    }
+
+    .btn-mini {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .btn-start { background: #f49b36; }
+    .btn-done { background: #15803d; }
+    .btn-release { background: #fff; color: #b91c1c; border: 1.5px solid #fca5a5; }
+    .btn-mini:disabled { opacity: .55; cursor: default; }
+
+    .mine-tag {
+      display: inline-block;
+      align-self: flex-start;
+      background: #4C1D95;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .status-badge.b-accepted { background: #EDE7FB; color: #4C1D95; }
+    .status-badge.b-progress { background: #FEF0DC; color: #b45309; }
+    .status-badge.b-done { background: #DCFCE7; color: #15803d; }
+
+
+
+    /* ===== جرس الإشعارات ===== */
+    .bell-btn {
+      position: relative;
+      background: #fff;
+      border: 2px solid #E4DBF7;
+      color: #4C1D95;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: .18s;
+    }
+
+    .bell-btn:hover { border-color: #4C1D95; }
+    .bell-btn.ring { animation: bellRing .6s ease-in-out; }
+
+    @keyframes bellRing {
+      0%, 100% { transform: rotate(0); }
+      20% { transform: rotate(-12deg); }
+      40% { transform: rotate(12deg); }
+      60% { transform: rotate(-8deg); }
+      80% { transform: rotate(8deg); }
+    }
+
+    .bell-count {
+      position: absolute;
+      top: -6px;
+      inset-inline-start: -6px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 19px;
+      height: 19px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      border: 2px solid #fff;
+    }
+
+    .bell-panel {
+      position: fixed;
+      top: 86px;
+      inset-inline-start: 8%;
+      width: 320px;
+      max-width: calc(100vw - 32px);
+      background: #fff;
+      border: 1px solid #EAE4F7;
+      border-radius: 16px;
+      box-shadow: 0 14px 40px rgba(20, 10, 40, .18);
+      z-index: 9000;
+      display: none;
+      overflow: hidden;
+    }
+
+    .bell-panel.on { display: block; }
+
+    .bell-head {
+      padding: 14px 16px;
+      font-weight: 700;
+      color: #3B1578;
+      border-bottom: 1px solid #F1ECFA;
+      font-size: 14px;
+    }
+
+    .bell-list { max-height: 320px; overflow-y: auto; }
+
+    .bell-item {
+      display: block;
+      width: 100%;
+      text-align: start;
+      background: #fff;
+      border: none;
+      border-bottom: 1px solid #F6F3FD;
+      padding: 12px 16px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .bell-item:hover { background: #F8F6FE; }
+    .bell-item b { display: block; color: #2B0F5C; font-size: 14px; margin-bottom: 3px; }
+    .bell-item span { display: block; color: #6B6480; font-size: 12.5px; line-height: 1.6; }
+    .bell-item em { display: block; color: #9A93B0; font-size: 11px; font-style: normal; margin-top: 4px; }
+
+    .bell-empty { padding: 26px 16px; text-align: center; color: #8A83A3; font-size: 13.5px; }
+
+    /* ===== تبويبات: طلبات جديدة / طلباتي ===== */
+    .tech-tabs {
+      display: flex;
+      gap: 10px;
+      margin: 18px 0 16px;
+      background: #fff;
+      padding: 8px;
+      border-radius: 14px;
+      border: 1px solid #EAE4F7;
+      box-shadow: 0 2px 10px rgba(76, 29, 149, .05);
+    }
+
+    .tech-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: #6B6480;
+      padding: 13px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: .18s;
+    }
+
+    .tech-tab.on {
+      background: #4C1D95;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(76, 29, 149, .25);
+    }
+
+    .tab-count {
+      background: rgba(76, 29, 149, .12);
+      color: #4C1D95;
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      min-width: 24px;
+    }
+
+    .tech-tab.on .tab-count {
+      background: #f49b36;
+      color: #fff;
+    }
+
+    .pane { display: none; }
+    .pane.on { display: block; }
+
+    /* ===== شكل كروت الطلبات ===== */
+    .requests .request-card {
+      background: #fff;
+      border: 1px solid #EAE4F7;
+      border-top: 5px solid #E4DBF7;
+      border-radius: 16px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 4px 16px rgba(76, 29, 149, .07);
+      transition: transform .18s, box-shadow .18s;
+      gap: 10px;
+    }
+
+    .requests .request-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(76, 29, 149, .14);
+    }
+
+    .requests .request-card.s-new { border-top-color: #7C3AED; }
+    .requests .request-card.s-accepted { border-top-color: #f49b36; }
+    .requests .request-card.s-in_progress { border-top-color: #2563EB; }
+    .requests .request-card.s-done { border-top-color: #15803d; }
+    .requests .request-card.s-cancelled { border-top-color: #94a3b8; }
+
+    .requests .card-head {
+      border-bottom: 1px dashed #EFEAF9;
+      padding-bottom: 12px;
+      align-items: flex-start;
+    }
+
+    .requests .card-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: #2B0F5C;
+      line-height: 1.5;
+    }
+
+    .requests .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .requests .card-row {
+      font-size: 13.5px;
+      align-items: flex-start;
+    }
+
+    .requests .card-row .k {
+      color: #8A83A3;
+      min-width: 62px;
+      font-size: 12.5px;
+      padding-top: 1px;
+    }
+
+    .requests .card-row .v {
+      color: #2E2545;
+      font-weight: 600;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+
+    .requests .mine-tag {
+      background: linear-gradient(135deg, #4C1D95, #7C3AED);
+      font-size: 11.5px;
+      padding: 5px 12px;
+      box-shadow: 0 3px 10px rgba(76, 29, 149, .25);
+    }
+
+    .requests .req-photo {
+      max-width: 100%;
+      height: 190px;
+      border-radius: 12px;
+      border-color: #EFEAF9;
+      margin: 4px 0 6px;
+    }
+
+    .requests .card-actions {
+      gap: 9px;
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid #F3EFFB;
+    }
+
+    .requests .card-actions button,
+    .requests .card-actions .call-btn {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .requests .btn-accept {
+      background: #f49b36;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(244, 155, 54, .3);
+    }
+
+    .requests .btn-start { background: #f49b36; }
+    .requests .btn-done { background: #15803d; color: #fff; }
+    .requests .btn-release { background: #fff; color: #b91c1c; border: 1.5px solid #fca5a5; }
+
+    .requests .call-btn {
+      background: #F4F1FD;
+      color: #4C1D95;
+      border: 1.5px solid #E4DBF7;
+    }
+
+    /* ===== الشات ===== */
+    .btn-chat {
+      background: #F4F1FD;
+      color: #4C1D95;
+      border: 1.5px solid #E4DBF7;
+    }
+
+    .chat-dot {
+      display: inline-block;
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      margin-inline-start: 6px;
+      vertical-align: middle;
+    }
+
+    .chat-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 10, 40, .55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 10000;
+      padding: 0;
+    }
+
+    .chat-overlay.on { display: flex; }
+
+    .chat-box {
+      background: #fff;
+      width: 100%;
+      max-width: 480px;
+      height: 78vh;
+      max-height: 640px;
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 30px rgba(20, 10, 40, .25);
+    }
+
+    .chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: #4C1D95;
+      color: #fff;
+    }
+
+    .chat-head b { font-size: 15px; }
+    .chat-head span { font-size: 12px; opacity: .8; display: block; font-weight: 400; }
+
+    .chat-close {
+      background: rgba(255, 255, 255, .18);
+      border: none;
+      color: #fff;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      background: #F8F6FE;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.7;
+      word-break: break-word;
+    }
+
+    .msg.me { align-self: flex-start; background: #4C1D95; color: #fff; border-bottom-right-radius: 4px; }
+    .msg.them { align-self: flex-end; background: #fff; color: #2E2545; border: 1px solid #E7E1F6; border-bottom-left-radius: 4px; }
+
+    .msg-time { display: block; font-size: 10.5px; opacity: .65; margin-top: 4px; }
+
+    .chat-empty { text-align: center; color: #8A83A3; font-size: 13.5px; margin: auto 0; line-height: 1.9; }
+
+    .chat-input {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid #EFEAF9;
+      background: #fff;
+    }
+
+    .chat-input textarea {
+      flex: 1;
+      border: 1px solid #E4DBF7;
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: none;
+      max-height: 90px;
+      color: #17243b;
+    }
+
+    .chat-input button {
+      background: #f49b36;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chat-input button:disabled { opacity: .6; cursor: default; }
+
+
+
+    /* هيدر الصفحة: أزرار بشكل مرتب زي الصفحة الرئيسية */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .top-btn {
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 18px;
+      border-radius: 8px;
+      white-space: nowrap;
+      transition: .2s;
+      display: inline-block;
+    }
+
+    .top-btn.solid { background: #f49b36; color: #fff; border: 2px solid #f49b36; }
+    .top-btn.solid:hover { background: #e08b28; border-color: #e08b28; }
+
+    .top-btn.line { background: #fff; color: #4C1D95; border: 2px solid #E4DBF7; }
+    .top-btn.line:hover { border-color: #4C1D95; }
+
+    .top-btn.quit { background: #fff; color: #f49b36; border: 2px solid #f49b36; }
+    .top-btn.quit:hover { background: #FFF6EC; }
+
+    @media (max-width: 640px) {
+      header { flex-wrap: wrap; gap: 14px; }
+      .header-actions { width: 100%; justify-content: center; }
+    }
+  </style>
 </head>
 <body>
 
   <header>
     <div class="logo">REPAIR<span>.</span></div>
     <h3>لوحة الفني</h3>
-    <a href="index.html">العودة للموقع</a>
+    <div class="header-actions">
+      <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+        </svg>
+        <span class="bell-count" id="bellCount" style="display:none">0</span>
+      </button>
+      <a href="profile.html" class="top-btn solid">ملفي</a>
+      <a href="index.html" class="top-btn line">العودة للموقع</a>
+      <a href="#" id="techLogout" class="top-btn quit">تسجيل خروج</a>
+    </div>
   </header>
+
+  <div class="bell-panel" id="bellPanel">
+    <div class="bell-head">الإشعارات</div>
+    <div class="bell-list" id="bellList"></div>
+  </div>
 
   <main class="dashboard">
 
     <h1>الطلبات</h1>
-    <p>اختار الطلب اللي يناسب شغلك واقبله</p>
+    <p id="techHello">اختار الطلب اللي يناسب شغلك واقبله</p>
 
     <div class="stats">
       <div class="stat-card">
@@ -30,17 +562,29 @@
       </div>
     </div>
 
-    <section class="requests">
-      <h2>طلبات جديدة</h2>
+    <div class="tech-tabs">
+      <button type="button" class="tech-tab on" id="tabAvail" data-pane="paneAvail">
+        طلبات جديدة <span class="tab-count" id="tabAvailCount">0</span>
+      </button>
+      <button type="button" class="tech-tab" id="tabMine" data-pane="paneMine">
+        طلباتي <span class="tab-count" id="tabMineCount">0</span>
+      </button>
+    </div>
+
+    <section class="requests pane on" id="paneAvail">
       <div id="availableList">جاري التحميل...</div>
     </section>
 
-    <section class="requests" style="margin-top:25px">
-      <h2>طلباتي</h2>
+    <section class="requests pane" id="paneMine">
       <div id="mineList">جاري التحميل...</div>
     </section>
 
   </main>
+
+  <div class="photo-modal" id="photoModal">
+    <button type="button" class="close-x" id="photoClose">×</button>
+    <img id="photoBig" src="" alt="">
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>

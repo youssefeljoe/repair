@@ -10,8 +10,8 @@ html {
 }
 
 body {
-    background: #f7f9fc;
-    color: #17243b;
+    background: #F7F3FF;
+    color: #4C1D95;
     direction: rtl;
 }
 
@@ -28,7 +28,7 @@ header {
 .logo {
     font-size: 30px;
     font-weight: bold;
-    color: #17243b;
+    color: #4C1D95;
     letter-spacing: 1px;
 }
 
@@ -43,7 +43,7 @@ nav {
 
 nav a {
     text-decoration: none;
-    color: #17243b;
+    color: #4C1D95;
     font-size: 15px;
 }
 
@@ -89,7 +89,7 @@ nav a {
 }
 
 .hero p {
-    color: #697589;
+    color: #6B6480;
     line-height: 2;
     margin-bottom: 30px;
     font-size: 17px;
@@ -100,7 +100,7 @@ nav a {
 }
 
 .image-box {
-    background: #17243b;
+    background: #4C1D95;
     color: white;
     padding: 65px 35px;
     border-radius: 25px;
@@ -142,7 +142,7 @@ nav a {
 }
 
 .services > p {
-    color: #697589;
+    color: #6B6480;
     margin-bottom: 35px;
 }
 
@@ -153,7 +153,7 @@ nav a {
 }
 
 .service-card {
-    background: #f7f9fc;
+    background: #F7F3FF;
     padding: 35px 15px;
     border-radius: 15px;
     font-size: 35px;
@@ -177,14 +177,14 @@ nav a {
 }
 
 .contact p {
-    color: #697589;
+    color: #6B6480;
     margin-top: 15px;
 }
 
 /* Footer */
 
 footer {
-    background: #17243b;
+    background: #4C1D95;
     color: white;
     text-align: center;
     padding: 25px;
@@ -276,7 +276,7 @@ footer {
 }
 
 .dashboard > p {
-    color: #697589;
+    color: #6B6480;
 }
 
 .stats {
@@ -294,7 +294,7 @@ footer {
 }
 
 .stat-card h3 {
-    color: #697589;
+    color: #6B6480;
     font-size: 16px;
 }
 
@@ -336,7 +336,7 @@ footer {
 }
 
 .request-card {
-    border: 1px solid #e5e8ee;
+    border: 1px solid #E4DBF7;
     padding: 20px;
     margin: 15px 0;
     border-radius: 12px;
@@ -344,12 +344,12 @@ footer {
 }
 
 .request-card h3 {
-    color: #17243b;
+    color: #4C1D95;
     margin-bottom: 12px;
 }
 
 .request-card p {
-    color: #697589;
+    color: #6B6480;
     line-height: 2;
     overflow-wrap: anywhere;
 }
@@ -388,7 +388,7 @@ footer {
 }
 
 .details-btn {
-    background: #17243b;
+    background: #4C1D95;
     color: white;
 }
 
@@ -408,9 +408,9 @@ footer {
 .filter-btn {
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid #d8e0ee;
+  border: 1px solid #E4DBF7;
   background: #fff;
-  color: #334155;
+  color: #3F3556;
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -418,8 +418,8 @@ footer {
 }
 
 .filter-btn.active {
-  background: #0d3276;
-  border-color: #0d3276;
+  background: #3B1578;
+  border-color: #3B1578;
   color: #fff;
 }
 
@@ -431,7 +431,7 @@ footer {
 
 .request-card {
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #E4DBF7;
   border-radius: 12px;
   padding: 16px;
   box-shadow: 0 2px 8px rgba(13, 50, 118, 0.05);
@@ -451,7 +451,7 @@ footer {
 
 .card-name {
   font-weight: 700;
-  color: #0d3276;
+  color: #3B1578;
   font-size: 15px;
 }
 
@@ -459,12 +459,12 @@ footer {
   display: flex;
   gap: 6px;
   font-size: 13px;
-  color: #334155;
+  color: #3F3556;
   line-height: 1.6;
 }
 
 .card-row .k {
-  color: #64748b;
+  color: #6B6480;
   min-width: 70px;
   flex-shrink: 0;
 }
@@ -490,13 +490,13 @@ footer {
   cursor: pointer;
 }
 
-.btn-accept { background: #e8eefb; color: #0d3276; }
+.btn-accept { background: #EFE6FF; color: #3B1578; }
 .btn-done { background: #e6f7ec; color: #15803d; }
 .btn-delete { background: #fdeaea; color: #b91c1c; }
 .search-input {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid #d8e0ee;
+  border: 1px solid #E4DBF7;
   border-radius: 10px;
   font-family: inherit;
   font-size: 14px;
@@ -507,11 +507,11 @@ footer {
   flex: 1;
   padding: 8px;
   border-radius: 8px;
-  border: 1px solid #d8e0ee;
+  border: 1px solid #E4DBF7;
   font-family: inherit;
   font-size: 13px;
   background: #fff;
-  color: #334155;
+  color: #3F3556;
 }
 
 .btn-delete {
@@ -526,7 +526,7 @@ footer {
   color: #b91c1c;
 }
 
-.status-badge.status-new { background: #e8eefb; color: #0d3276; }
+.status-badge.status-new { background: #EFE6FF; color: #3B1578; }
 .status-badge.status-accepted { background: #fef3e2; color: #b45309; }
 .status-badge.status-done { background: #e7f6ee; color: #15803d; }
-.status-badge.status-cancelled { background: #f1f5f9; color: #64748b; }
+.status-badge.status-cancelled { background: #f1f5f9; color: #6B6480; }

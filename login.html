@@ -86,6 +86,51 @@
       box-shadow: 0 0 0 3px rgba(13, 50, 118, 0.1);
     }
 
+
+    .pass-wrap {
+      position: relative;
+    }
+
+    .pass-wrap input {
+      padding-left: 46px;
+    }
+
+    .eye-btn {
+      position: absolute;
+      top: 50%;
+      left: 8px;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+    }
+
+    .eye-btn:hover { color: #0d3276; background: #eef2f9; }
+
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: -2px 0 14px;
+      font-size: 14px;
+      color: #1e293b;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .remember-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: #0d3276;
+      cursor: pointer;
+    }
     .btn-primary {
       width: 100%;
       padding: 13px;
@@ -185,8 +230,25 @@
 
         <div class="form-group">
           <label for="password">كلمة المرور</label>
-          <input type="password" id="password" placeholder="••••••••" required />
+          <div class="pass-wrap">
+            <input type="password" id="password" placeholder="••••••••" required />
+            <button type="button" class="eye-btn" id="eyeBtn" aria-label="إظهار كلمة السر">
+              <svg id="eyeOpen" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eyeOff" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
         </div>
+
+        <label class="remember-row" for="rememberMe">
+          <input type="checkbox" id="rememberMe" checked />
+          <span>تذكرني</span>
+        </label>
 
         <div class="forgot-row">
           <a href="#" id="forgotLink">نسيت كلمة السر؟</a>
@@ -204,17 +266,19 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
 
-  <!-- لو نوع الحساب فني: زرار «إنشاء حساب جديد» يودي على صفحة تسجيل الفني ببياناته كاملة -->
+  <!-- زرار «إنشاء حساب جديد»: فني → tech-account.html ، عميل → signup.html -->
   <script>
     (function () {
       var btn = document.getElementById('signupBtn');
       var role = document.getElementById('userRole');
       if (!btn || !role) return;
       btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         if (role.value === 'technician') {
-          e.preventDefault();
-          e.stopImmediatePropagation();
           window.location.href = 'tech-account.html';
+        } else {
+          window.location.href = 'signup.html';
         }
       }, true);
     })();
@@ -246,6 +310,39 @@
         }
         alert('بعتنالك لينك على ' + addr + '. افتح الإيميل واضغط اللينك وغيّر كلمة السر.');
       });
+    })();
+  </script>
+
+
+  <!-- إظهار كلمة السر + تذكرني -->
+  <script>
+    (function () {
+      var input = document.getElementById('password');
+      var btn = document.getElementById('eyeBtn');
+      var open = document.getElementById('eyeOpen');
+      var off = document.getElementById('eyeOff');
+
+      if (btn && input) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          var show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          if (open) open.style.display = show ? 'none' : 'block';
+          if (off) off.style.display = show ? 'block' : 'none';
+        });
+      }
+
+      var remember = document.getElementById('rememberMe');
+      try {
+        var saved = localStorage.getItem('repair_remember');
+        if (saved === '0' && remember) remember.checked = false;
+      } catch (err) {}
+
+      if (remember) {
+        remember.addEventListener('change', function () {
+          try { localStorage.setItem('repair_remember', remember.checked ? '1' : '0'); } catch (err) {}
+        });
+      }
     })();
   </script>
 

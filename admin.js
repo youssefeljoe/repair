@@ -1,3 +1,6 @@
+// ================= admin.js (لوحة تحكم كاملة) =================
+
+// 1) إيميل الأدمن
 const ADMIN_EMAILS = ['yh1608171@gmail.com'];
 
 async function checkAuth() {
@@ -252,4 +255,210 @@ async function loadRepairRequests() {
   const allowed = await checkAuth();
   if (!allowed) return;
   await loadRepairRequests();
+})();
+
+
+// ================= جرس الإشعارات + الشات (للإدارة) =================
+(function () {
+  var SEEN_KEY = 'admin_chat_seen';
+
+  function seenAll() {
+    try { return localStorage.getItem(SEEN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setSeenAll(ts) {
+    try { localStorage.setItem(SEEN_KEY, ts || new Date().toISOString()); } catch (e) {}
+  }
+
+  var css = ''
+    + '.ad-bell{position:relative;background:#fff;border:2px solid #E4DBF7;color:#4C1D95;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-inline-start:10px}'
+    + '.ad-bell:hover{border-color:#4C1D95}'
+    + '.ad-bell.ring{animation:adRing .6s ease-in-out}'
+    + '@keyframes adRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}}'
+    + '.ad-count{position:absolute;top:-6px;inset-inline-start:-6px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;min-width:19px;height:19px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff}'
+    + '.ad-panel{position:fixed;top:86px;inset-inline-start:8%;width:330px;max-width:calc(100vw - 32px);background:#fff;border:1px solid #EAE4F7;border-radius:16px;box-shadow:0 14px 40px rgba(20,10,40,.18);z-index:9000;display:none;overflow:hidden}'
+    + '.ad-panel.on{display:block}'
+    + '.ad-phead{padding:14px 16px;font-weight:700;color:#3B1578;border-bottom:1px solid #F1ECFA;font-size:14px}'
+    + '.ad-plist{max-height:340px;overflow-y:auto}'
+    + '.ad-item{display:block;width:100%;text-align:start;background:#fff;border:none;border-bottom:1px solid #F6F3FD;padding:12px 16px;font-family:inherit;cursor:pointer}'
+    + '.ad-item:hover{background:#F8F6FE}'
+    + '.ad-item b{display:block;color:#2B0F5C;font-size:14px;margin-bottom:3px}'
+    + '.ad-item span{display:block;color:#6B6480;font-size:12.5px;line-height:1.6}'
+    + '.ad-item em{display:block;color:#9A93B0;font-size:11px;font-style:normal;margin-top:4px}'
+    + '.ad-empty{padding:26px 16px;text-align:center;color:#8A83A3;font-size:13.5px}'
+    + '.ad-ov{position:fixed;inset:0;background:rgba(20,10,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:10000}'
+    + '.ad-ov.on{display:flex}'
+    + '.ad-box{background:#fff;width:100%;max-width:480px;height:76vh;max-height:640px;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}'
+    + '.ad-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#0d3276;color:#fff}'
+    + '.ad-head b{font-size:15px}.ad-head span{font-size:12px;opacity:.8;display:block;font-weight:400}'
+    + '.ad-close{background:rgba(255,255,255,.18);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;line-height:1}'
+    + '.ad-body{flex:1;overflow-y:auto;padding:16px;background:#F6F8FC;display:flex;flex-direction:column;gap:8px}'
+    + '.ad-msg{max-width:82%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.7;word-break:break-word}'
+    + '.ad-msg.tech{align-self:flex-start;background:#4C1D95;color:#fff;border-bottom-right-radius:4px}'
+    + '.ad-msg.cust{align-self:flex-end;background:#fff;color:#2E2545;border:1px solid #E7E1F6;border-bottom-left-radius:4px}'
+    + '.ad-msg .t{display:block;font-size:10.5px;opacity:.7;margin-top:4px}'
+    + '.ad-note{padding:10px 16px;font-size:12px;color:#6B6480;background:#F8FAFC;border-top:1px solid #EEF2F8;text-align:center}';
+
+  var st = document.createElement('style');
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  var bell = document.createElement('button');
+  bell.type = 'button';
+  bell.className = 'ad-bell';
+  bell.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span class="ad-count" style="display:none">0</span>';
+
+  var header = document.querySelector('header');
+  var actions = document.querySelector('.header-actions');
+  if (actions) {
+    actions.insertBefore(bell, actions.firstChild);
+  } else if (header) {
+    header.appendChild(bell);
+  } else {
+    bell.style.position = 'fixed';
+    bell.style.top = '14px';
+    bell.style.insetInlineStart = '14px';
+    bell.style.zIndex = '9500';
+    document.body.appendChild(bell);
+  }
+
+  var panel = document.createElement('div');
+  panel.className = 'ad-panel';
+  panel.innerHTML = '<div class="ad-phead">الإشعارات والشات</div><div class="ad-plist" id="adList"></div>';
+  document.body.appendChild(panel);
+
+  var ov = document.createElement('div');
+  ov.className = 'ad-ov';
+  ov.innerHTML = '<div class="ad-box"><div class="ad-head"><b>المحادثة<span id="adSub"></span></b><button type="button" class="ad-close" id="adClose">×</button></div><div class="ad-body" id="adBody"></div><div class="ad-note">الإدارة بتقرأ المحادثة بس، مش بتبعت رسائل.</div></div>';
+  document.body.appendChild(ov);
+
+  function esc(t) { return String(t == null ? '' : t); }
+
+  function nameOf(rid) {
+    var r = (window.allRequests || allRequests || []).filter(function (x) { return String(x.id) === String(rid); })[0];
+    return r ? (r.customer_name || 'عميل') : 'عميل';
+  }
+  function devOf(rid) {
+    var r = (window.allRequests || allRequests || []).filter(function (x) { return String(x.id) === String(rid); })[0];
+    return r ? (r.device_type || '') : '';
+  }
+
+  var lastData = [];
+
+  async function refresh() {
+    var list = document.getElementById('adList');
+    var cnt = bell.querySelector('.ad-count');
+    if (!list) return;
+
+    var res = await supabaseClient
+      .from('request_messages')
+      .select('request_id, sender_role, sender_name, body, created_at')
+      .order('created_at', { ascending: false })
+      .limit(60);
+
+    if (res.error || !res.data) {
+      list.innerHTML = '<div class="ad-empty">الشات لسه مش متظبط.<br>شغّل chat-sql.txt في Supabase.</div>';
+      if (cnt) cnt.style.display = 'none';
+      return;
+    }
+
+    lastData = res.data;
+
+    var unseen = res.data.filter(function (m) { return (m.created_at || '') > seenAll(); });
+    if (unseen.length) {
+      cnt.textContent = unseen.length > 9 ? '9+' : String(unseen.length);
+      cnt.style.display = 'flex';
+      if (!bell.dataset.rung) {
+        bell.classList.add('ring');
+        bell.dataset.rung = '1';
+        setTimeout(function () { bell.classList.remove('ring'); }, 700);
+      }
+    } else {
+      cnt.style.display = 'none';
+    }
+
+    list.innerHTML = '';
+    if (!res.data.length) {
+      list.innerHTML = '<div class="ad-empty">مفيش رسائل لسه</div>';
+      return;
+    }
+
+    var done = {};
+    res.data.forEach(function (m) {
+      var rid = String(m.request_id);
+      if (done[rid]) return;
+      done[rid] = true;
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ad-item';
+      var t1 = document.createElement('b');
+      t1.textContent = nameOf(rid) + (m.sender_role === 'technician' ? ' — من الفني' : ' — من العميل');
+      var t2 = document.createElement('span');
+      t2.textContent = esc(m.body).slice(0, 60);
+      var t3 = document.createElement('em');
+      t3.textContent = devOf(rid) + (m.created_at ? ' — ' + new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
+      b.appendChild(t1); b.appendChild(t2); b.appendChild(t3);
+      b.addEventListener('click', function () {
+        panel.classList.remove('on');
+        openThread(rid);
+      });
+      list.appendChild(b);
+    });
+  }
+
+  async function openThread(rid) {
+    document.getElementById('adSub').textContent = nameOf(rid) + (devOf(rid) ? ' — ' + devOf(rid) : '');
+    ov.classList.add('on');
+    var body = document.getElementById('adBody');
+    body.innerHTML = '<div class="ad-empty">جاري التحميل...</div>';
+
+    var res = await supabaseClient
+      .from('request_messages')
+      .select('*')
+      .eq('request_id', String(rid))
+      .order('created_at', { ascending: true });
+
+    if (res.error || !res.data || !res.data.length) {
+      body.innerHTML = '<div class="ad-empty">مفيش رسائل في الطلب ده.</div>';
+      return;
+    }
+
+    body.innerHTML = '';
+    res.data.forEach(function (m) {
+      var d = document.createElement('div');
+      d.className = 'ad-msg ' + (m.sender_role === 'technician' ? 'tech' : 'cust');
+      d.textContent = m.body || '';
+      var t = document.createElement('span');
+      t.className = 't';
+      t.textContent = (m.sender_role === 'technician' ? 'الفني' : 'العميل') + (m.created_at ? ' — ' + new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
+      d.appendChild(t);
+      body.appendChild(d);
+    });
+    body.scrollTop = body.scrollHeight;
+    setSeenAll(res.data[res.data.length - 1].created_at || new Date().toISOString());
+    var cnt = bell.querySelector('.ad-count');
+    if (cnt) cnt.style.display = 'none';
+  }
+
+  bell.addEventListener('click', function (e) {
+    e.preventDefault();
+    panel.classList.toggle('on');
+    if (panel.classList.contains('on')) refresh();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('.ad-bell') || e.target.closest('.ad-panel')) return;
+    panel.classList.remove('on');
+  });
+
+  document.getElementById('adClose').addEventListener('click', function () {
+    ov.classList.remove('on');
+  });
+  ov.addEventListener('click', function (e) {
+    if (e.target === ov) ov.classList.remove('on');
+  });
+
+  setTimeout(refresh, 1200);
+  setInterval(refresh, 20000);
 })();

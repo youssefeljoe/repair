@@ -4,15 +4,493 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REPAIR | خدمات صيانة الأجهزة المنزلية</title>
+    <meta name="description" content="REPAIR - اطلب فحص وصيانة أجهزتك المنزلية: ثلاجات، غسالات، شاشات، تكييفات. فنيين متاحين وتقييمات من العملاء.">
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        /* ==== إضافات الصفحة الرئيسية ==== */
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .login-link {
+            text-decoration: none;
+            color: #4C1D95;
+            font-weight: bold;
+            font-size: 15px;
+            padding: 11px 18px;
+            border: 2px solid #E4DBF7;
+            border-radius: 8px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .login-link:hover {
+            border-color: #4C1D95;
+        }
+
+        .hero-svg {
+            width: 100%;
+            max-width: 380px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .service-group {
+            margin-top: 45px;
+        }
+
+        .service-group:first-of-type {
+            margin-top: 10px;
+        }
+
+        .service-group-title {
+            font-size: 20px;
+            color: #3B1578;
+            margin-bottom: 18px;
+        }
+
+        .service-group .service-list {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @media (max-width: 768px) {
+            .service-group .service-list {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .svc-icon {
+            display: block;
+            width: 46px;
+            height: 46px;
+            margin: 0 auto 14px;
+            color: #4C1D95;
+        }
+
+        .svc-icon svg {
+            width: 46px;
+            height: 46px;
+            display: block;
+        }
+
+        .service-card h3 {
+            margin-top: 0;
+        }
+
+        .service-card:hover .svc-icon {
+            color: #f49b36;
+        }
+
+        .referral {
+            padding: 60px 8%;
+            background: #fff;
+        }
+
+        .referral-card {
+            max-width: 720px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 100%);
+            border-radius: 18px;
+            padding: 40px 32px;
+            text-align: center;
+            color: #fff;
+            position: relative;
+        }
+
+        .ref-badge {
+            display: inline-block;
+            background: #f49b36;
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+
+        .referral-card h2 {
+            color: #fff;
+            margin: 0 0 12px;
+            font-size: 26px;
+        }
+
+        .referral-card > p {
+            color: #E9E1FF;
+            font-size: 15px;
+            line-height: 1.9;
+            margin: 0 auto 24px;
+            max-width: 520px;
+        }
+
+        .ref-link-row {
+            display: flex;
+            gap: 10px;
+            max-width: 520px;
+            margin: 0 auto 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .ref-link-row input {
+            flex: 1 1 240px;
+            min-width: 0;
+            padding: 13px 14px;
+            border-radius: 10px;
+            border: none;
+            font-family: inherit;
+            font-size: 13px;
+            direction: ltr;
+            text-align: left;
+            color: #3B1578;
+            background: #fff;
+        }
+
+        .ref-link-row button {
+            padding: 13px 22px;
+            border: none;
+            border-radius: 10px;
+            background: #f49b36;
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .ref-link-row button:hover {
+            background: #e08a25;
+        }
+
+        .ref-link-row .ref-share {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: #fff;
+        }
+
+        .ref-link-row .ref-share:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .ref-wa {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 12px 26px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: #fff;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .ref-wa:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        .ref-note {
+            color: #CDBFF5 !important;
+            font-size: 13px !important;
+            margin: 18px auto 0 !important;
+        }
+
+        @media (max-width: 600px) {
+            .referral {
+                padding: 45px 6%;
+            }
+            .referral-card {
+                padding: 30px 20px;
+            }
+            .referral-card h2 {
+                font-size: 21px;
+            }
+        }
+
+        #custNotice {
+            background: #fff7ea;
+            border-bottom: 2px solid #f49b36;
+            padding: 12px 16px;
+            text-align: center;
+            font-size: 14px;
+            color: #7a4a00;
+        }
+
+        #custNotice .notice-item {
+            display: block;
+            margin: 4px 0;
+        }
+
+        #custNotice strong {
+            color: #b45309;
+        }
+
+        .notif-bell {
+            position: relative;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: 2px solid #E4DBF7;
+            background: #fff;
+            color: #4C1D95;
+            text-decoration: none;
+        }
+
+        .notif-bell:hover { border-color: #4C1D95; }
+
+        .notif-bell .nc {
+            position: absolute;
+            top: -6px;
+            inset-inline-start: -6px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            min-width: 19px;
+            height: 19px;
+            border-radius: 999px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+            border: 2px solid #fff;
+        }
+
+        .notif-panel {
+            position: fixed;
+            top: 84px;
+            left: 12px;
+            width: 320px;
+            max-width: calc(100vw - 24px);
+            background: #fff;
+            border: 1px solid #EAE4F7;
+            border-radius: 16px;
+            box-shadow: 0 14px 40px rgba(20,10,40,.18);
+            z-index: 9000;
+            display: none;
+            overflow: hidden;
+        }
+
+        .notif-panel.on { display: block; }
+        .np-head { padding: 14px 16px; font-weight: 700; color: #3B1578; border-bottom: 1px solid #F1ECFA; font-size: 14px; }
+        .np-list { max-height: 320px; overflow-y: auto; }
+        .np-item { display: block; width: 100%; text-align: start; background: #fff; border: none; border-bottom: 1px solid #F6F3FD; padding: 12px 16px; font-family: inherit; cursor: pointer; }
+        .np-item:hover { background: #F8F6FE; }
+        .np-item b { display: block; color: #2B0F5C; font-size: 14px; margin-bottom: 3px; }
+        .np-item span { display: block; color: #6B6480; font-size: 12.5px; line-height: 1.6; }
+        .np-item em { display: block; color: #9A93B0; font-size: 11px; font-style: normal; margin-top: 4px; }
+        .np-empty { padding: 26px 16px; text-align: center; color: #8A83A3; font-size: 13.5px; }
+
+        .logout-link {
+            color: #f49b36 !important;
+            border-color: #f49b36 !important;
+        }
+
+        .service-more-wrap {
+            text-align: center;
+            margin-top: 26px;
+        }
+
+        .more-services {
+            background: #fff;
+            border: 2px solid #4C1D95;
+            color: #4C1D95;
+            padding: 12px 28px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .more-services:hover {
+            background: #4C1D95;
+            color: #fff;
+        }
+
+        .service-list-other {
+            grid-template-columns: 1fr !important;
+        }
+
+        .service-card-wide {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            text-align: right;
+            padding: 24px;
+        }
+
+        .service-card-wide .svc-icon {
+            margin: 0;
+            flex: 0 0 auto;
+        }
+
+        .service-card-wide .wide-text {
+            flex: 0 1 auto;
+            max-width: 560px;
+        }
+
+        .service-card-wide .wide-text h3 {
+            margin: 0 0 4px;
+        }
+
+        .service-card-wide .wide-text p {
+            margin: 0;
+            font-size: 13px;
+            line-height: 1.9;
+            color: #6B6480;
+        }
+
+        @media (max-width: 480px) {
+            .service-card-wide {
+                gap: 12px;
+                padding: 18px;
+            }
+            .service-card-wide .wide-text p {
+                font-size: 12px;
+            }
+        }
+
+        .service-card-other {
+            border: 2px dashed #C3B4E0;
+            background: #fff;
+        }
+
+        .service-card-other:hover {
+            border-color: #f49b36;
+        }
+
+        .quick-links {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .quick-links a {
+            text-decoration: none;
+            padding: 13px 24px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .ql-solid {
+            background: #4C1D95;
+            color: #fff;
+        }
+
+        .ql-solid:hover {
+            background: #3B1578;
+        }
+
+        .ql-outline {
+            border: 2px solid #4C1D95;
+            color: #4C1D95;
+        }
+
+        .ql-outline:hover {
+            background: #4C1D95;
+            color: #fff;
+        }
+
+        .about {
+            padding: 70px 8%;
+            background: #fff;
+            text-align: center;
+        }
+
+        .about h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        .about p {
+            color: #6B6480;
+            line-height: 2;
+            max-width: 780px;
+            margin: 0 auto;
+            font-size: 17px;
+        }
+
+        .about-points {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 35px;
+        }
+
+        .about-point {
+            background: #F7F3FF;
+            border-radius: 14px;
+            padding: 24px 28px;
+            min-width: 200px;
+        }
+
+        .about-point strong {
+            display: block;
+            color: #f49b36;
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+
+        .about-point span {
+            color: #3F3556;
+            font-size: 15px;
+        }
+
+        footer .footer-links {
+            margin-bottom: 14px;
+        }
+
+        footer a {
+            color: #cbd5e1;
+            text-decoration: none;
+            margin: 0 10px;
+            font-size: 14px;
+        }
+
+        footer a:hover {
+            color: #f49b36;
+        }
+
+        #formMessage {
+            font-size: 16px;
+            margin-top: 18px;
+            line-height: 1.8;
+        }
+
+        #repairForm input[type="tel"] {
+            direction: rtl;
+        }
+
+        @media (max-width: 768px) {
+            .header-actions {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
 </head>
-<script src="technicians-list.js"></script>
 <body>
-<section id="technicians" style="padding:60px 8%;background:#f7f9fc;">
-  <h2 style="text-align:center;color:#0d3276;margin-bottom:8px;">فنيينا</h2>
-  <p style="text-align:center;color:#697589;margin-bottom:30px;">ناس شغالة معانا، وتقييمهم من العملاء</p>
-  <div id="techniciansList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:1100px;margin:0 auto;"></div>
-</section>
+<div id="refBanner" style="display:none;background:#f49b36;color:#fff;text-align:center;padding:11px 16px;font-weight:bold;font-size:14px;">
+    انت جاي من طرف صديقك، وليه خصم 7% على أول طلب ليك.
+</div>
+
+<div id="custNotice" style="display:none;"></div>
+
 
     <header>
         <div class="logo">REPAIR<span>.</span></div>
@@ -20,11 +498,15 @@
         <nav>
             <a href="#home">الرئيسية</a>
             <a href="#services">خدماتنا</a>
+            <a href="#technicians">فنيينا</a>
             <a href="#about">من نحن</a>
             <a href="#contact">تواصل معنا</a>
         </nav>
 
-        <a href="#contact" class="header-btn">اطلب فحص جهازك</a>
+        <div class="header-actions">
+            <a href="login.html" class="login-link auth-link">تسجيل الدخول</a>
+            <a href="#contact" class="header-btn">اطلب فحص جهازك</a>
+        </div>
     </header>
 
     <main>
@@ -51,7 +533,29 @@
 
             <div class="hero-image">
                 <div class="image-box">
-                    <span>REPAIR</span>
+                    <svg class="hero-svg" viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="صيانة الأجهزة المنزلية">
+                        <!-- غسالة -->
+                        <rect x="30" y="70" width="120" height="150" rx="14" fill="#F7F3FF"/>
+                        <rect x="30" y="70" width="120" height="34" rx="14" fill="#E6DBFA"/>
+                        <rect x="30" y="92" width="120" height="12" fill="#E6DBFA"/>
+                        <circle cx="52" cy="87" r="6" fill="#f49b36"/>
+                        <circle cx="72" cy="87" r="6" fill="#C3B4E0"/>
+                        <circle cx="90" cy="150" r="40" fill="#4C1D95"/>
+                        <circle cx="90" cy="150" r="31" fill="#6B3FB8"/>
+                        <circle cx="90" cy="150" r="22" fill="#C9AEF0" opacity="0.55"/>
+                        <!-- مفتاح -->
+                        <g transform="translate(150,60) rotate(28)">
+                            <rect x="0" y="0" width="22" height="96" rx="10" fill="#f49b36"/>
+                            <circle cx="11" cy="0" r="17" fill="#f49b36"/>
+                            <circle cx="11" cy="0" r="8" fill="#4C1D95"/>
+                        </g>
+                        <!-- شاشة -->
+                        <rect x="196" y="150" width="76" height="52" rx="8" fill="#E6DBFA"/>
+                        <rect x="206" y="160" width="56" height="32" rx="4" fill="#4C1D95"/>
+                        <rect x="222" y="202" width="24" height="10" rx="4" fill="#C3B4E0"/>
+                        <rect x="204" y="212" width="60" height="8" rx="4" fill="#E6DBFA"/>
+                    </svg>
+
                     <h2>إصلاح بثقة<br>وخدمة باحترافية</h2>
                     <p>نعتني بأجهزتك المنزلية</p>
                 </div>
@@ -61,61 +565,897 @@
 
         <section class="services" id="services">
             <h2>خدماتنا</h2>
-            <p>بنساعدك في فحص وتقييم الأجهزة المنزلية</p>
+            <p>أي جهاز أو حرفة أو عربية محتاجة فني متخصص — اضغط على الخدمة وهنوديك على الفورم على طول</p>
 
-            <div class="service-list">
-                <div class="service-card">❄️<h3>الثلاجات</h3></div>
-                <div class="service-card">🧺<h3>الغسالات</h3></div>
-                <div class="service-card">📺<h3>الشاشات</h3></div>
-                <div class="service-card">🌬️<h3>التكييفات</h3></div>
+            <div class="service-group">
+                <h3 class="service-group-title">أجهزة منزلية</h3>
+                <div class="service-list">
+                    <div class="service-card" data-device="ثلاجة">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="6" width="20" height="36" rx="3"/><line x1="14" y1="20" x2="34" y2="20"/><line x1="18" y1="12" x2="18" y2="16"/><line x1="18" y1="25" x2="18" y2="29"/></svg></span>
+                        <h3>ثلاجة</h3>
+                    </div>
+                    <div class="service-card" data-device="غسالة">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="6" width="28" height="36" rx="3"/><line x1="10" y1="15" x2="38" y2="15"/><circle cx="24" cy="29" r="8"/><circle cx="33" cy="10.5" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+                        <h3>غسالة</h3>
+                    </div>
+                    <div class="service-card" data-device="غسالة أطباق">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="32" height="34" rx="3"/><line x1="8" y1="17" x2="40" y2="17"/><circle cx="17" cy="29" r="5"/><circle cx="30" cy="29" r="5"/></svg></span>
+                        <h3>غسالة أطباق</h3>
+                    </div>
+                    <div class="service-card" data-device="شاشة">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="10" width="36" height="24" rx="2"/><line x1="24" y1="34" x2="24" y2="40"/><line x1="16" y1="40" x2="32" y2="40"/></svg></span>
+                        <h3>شاشة</h3>
+                    </div>
+                    <div class="service-card" data-device="تكييف">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="38" height="16" rx="4"/><line x1="11" y1="21" x2="37" y2="21"/><path d="M14 32c0 3 3 3 3 6"/><path d="M24 32c0 3 3 3 3 6"/><path d="M34 32c0 3 3 3 3 6"/></svg></span>
+                        <h3>تكييف</h3>
+                    </div>
+                    <div class="service-card" data-device="بوتاجاز">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="10" width="36" height="30" rx="3"/><line x1="6" y1="21" x2="42" y2="21"/><circle cx="15" cy="15.5" r="2.2"/><circle cx="24" cy="15.5" r="2.2"/><circle cx="33" cy="15.5" r="2.2"/><line x1="16" y1="28" x2="16" y2="33"/><line x1="32" y1="28" x2="32" y2="33"/></svg></span>
+                        <h3>بوتاجاز</h3>
+                    </div>
+                    <div class="service-card" data-device="سخان">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="12" width="24" height="26" rx="7"/><path d="M18 12V6"/><path d="M30 12V6"/><line x1="12" y1="25" x2="36" y2="25"/></svg></span>
+                        <h3>سخان</h3>
+                    </div>
+                    <div class="service-card" data-device="ميكروويف">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="12" width="38" height="24" rx="3"/><rect x="10" y="17" width="21" height="14" rx="2"/><line x1="37" y1="19" x2="37" y2="29"/></svg></span>
+                        <h3>ميكروويف</h3>
+                    </div>
+                    <div class="service-card" data-device="ديب فريزر">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="14" width="36" height="22" rx="3"/><line x1="6" y1="23" x2="42" y2="23"/><line x1="20" y1="29" x2="28" y2="29"/></svg></span>
+                        <h3>ديب فريزر</h3>
+                    </div>
+                    <div class="service-card" data-device="فلتر مياه">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="8" width="24" height="32" rx="5"/><path d="M24 17c-3.5 4.5-6 7-6 10a6 6 0 0 0 12 0c0-3-2.5-5.5-6-10z"/></svg></span>
+                        <h3>فلتر مياه</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="service-group">
+                <h3 class="service-group-title">حرف ومرافق</h3>
+                <div class="service-list">
+                    <div class="service-card" data-device="كهرباء">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 4 12 27h9l-4 17 17-24h-9l2-16z"/></svg></span>
+                        <h3>كهرباء</h3>
+                    </div>
+                    <div class="service-card" data-device="سباكة">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="scale(2)"><path d="m14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></g></svg></span>
+                        <h3>سباكة</h3>
+                    </div>
+                    <div class="service-card" data-device="نجارة">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="scale(2)"><path d="m15 12-8.373 8.373a23.204 23.204 0 0 1-3.387 2.303 1 1 0 0 0-.146 1.62l1.62 1.62a1 1 0 0 0 1.62-.146 23.204 23.204 0 0 1 2.303-3.387L17 15"/><path d="m18 15 3 3"/><path d="M11.5 8.5 15 5l7 7-3.5 3.5"/><path d="m16 2 6 6"/></g></svg></span>
+                        <h3>نجارة</h3>
+                    </div>
+                    <div class="service-card" data-device="دهانات">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="9" width="26" height="10" rx="2"/><path d="M34 14h6v9H24v6"/><rect x="20" y="29" width="8" height="13" rx="2"/></svg></span>
+                        <h3>دهانات</h3>
+                    </div>
+                    <div class="service-card" data-device="ألمنيوم">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="2"/><line x1="24" y1="8" x2="24" y2="40"/><line x1="8" y1="24" x2="40" y2="24"/></svg></span>
+                        <h3>ألمنيوم</h3>
+                    </div>
+                    <div class="service-card" data-device="أقفال">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="22" width="24" height="18" rx="3"/><path d="M18 22v-6a6 6 0 0 1 12 0v6"/><circle cx="24" cy="30" r="2.4"/></svg></span>
+                        <h3>أقفال</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="service-group">
+                <h3 class="service-group-title">فنيين وتقنيات</h3>
+                <div class="service-list">
+                    <div class="service-card" data-device="فني شبكات">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="35" r="3"/><path d="M15 26a13 13 0 0 1 18 0"/><path d="M9 20a22 22 0 0 1 30 0"/></svg></span>
+                        <h3>فني شبكات</h3>
+                    </div>
+                    <div class="service-card" data-device="كاميرات مراقبة">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="14" width="22" height="12" rx="3"/><path d="M27 19l11 6"/><path d="M16 26v7"/><path d="M9 35h14"/></svg></span>
+                        <h3>كاميرات مراقبة</h3>
+                    </div>
+                    <div class="service-card" data-device="صيانة موبايل">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="6" width="18" height="36" rx="4"/><line x1="21" y1="37" x2="27" y2="37"/></svg></span>
+                        <h3>صيانة موبايل</h3>
+                    </div>
+                    <div class="service-card" data-device="صيانة كمبيوتر">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="11" width="28" height="18" rx="2"/><path d="M6 34h36l-3-5H9z"/></svg></span>
+                        <h3>صيانة كمبيوتر</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="service-group">
+                <h3 class="service-group-title">سيارات</h3>
+                <div class="service-list">
+                    <div class="service-card" data-device="ميكانيكي">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="7"/><path d="M24 10v5"/><path d="M24 33v5"/><path d="M10 24h5"/><path d="M33 24h5"/><path d="M14 14l3.5 3.5"/><path d="M30.5 30.5L34 34"/><path d="M34 14l-3.5 3.5"/><path d="M17.5 30.5L14 34"/></svg></span>
+                        <h3>ميكانيكي</h3>
+                    </div>
+                    <div class="service-card" data-device="كهربائي سيارات">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="17" width="38" height="20" rx="3"/><path d="M14 17v-4h6v4"/><path d="M28 17v-4h6v4"/><path d="M15 27h8"/><path d="M19 23v8"/><path d="M27 27h8"/></svg></span>
+                        <h3>كهربائي سيارات</h3>
+                    </div>
+                    <div class="service-card" data-device="سمكري سيارات">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 29l4-9h22l4 9"/><rect x="6" y="27" width="36" height="9" rx="3"/><circle cx="14" cy="37" r="3"/><circle cx="34" cy="37" r="3"/></svg></span>
+                        <h3>سمكري سيارات</h3>
+                    </div>
+                    <div class="service-card" data-device="تنجيد سيارات">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 22v-8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8"/><path d="M12 22h24v10a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z"/><path d="M16 36v6"/><path d="M32 36v6"/></svg></span>
+                        <h3>تنجيد سيارات</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="service-more-wrap">
+                <button type="button" class="more-services" id="moreServicesBtn">+ شوف 12 تخصص كمان</button>
+            </div>
+
+            <div class="service-group" id="moreServicesGroup" hidden>
+                <h3 class="service-group-title">تخصصات تانية</h3>
+                <div class="service-list">
+                    <div class="service-card" data-device="حداد ولحام">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19h26l-4 9H13z"/><path d="M22 28v6"/><path d="M14 34h20"/><path d="M35 19l5-5"/></svg></span>
+                        <h3>حداد ولحام</h3>
+                    </div>
+                    <div class="service-card" data-device="محارة">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 5v9"/><path d="M13 14h22L24 34z"/></svg></span>
+                        <h3>محارة</h3>
+                    </div>
+                    <div class="service-card" data-device="سيراميك وبلاط">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="1"/><rect x="26" y="8" width="14" height="14" rx="1"/><rect x="8" y="26" width="14" height="14" rx="1"/><rect x="26" y="26" width="14" height="14" rx="1"/></svg></span>
+                        <h3>سيراميك وبلاط</h3>
+                    </div>
+                    <div class="service-card" data-device="رخام وجرانيت">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="12" width="34" height="24" rx="2"/><path d="M13 31c5-9 11-7 13-13"/></svg></span>
+                        <h3>رخام وجرانيت</h3>
+                    </div>
+                    <div class="service-card" data-device="مقاولات وترميم">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="22" width="34" height="16" rx="2"/><path d="M7 30h34"/><path d="M20 22v8"/><path d="M30 30v8"/></svg></span>
+                        <h3>مقاولات وترميم</h3>
+                    </div>
+                    <div class="service-card" data-device="زجاج">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="7" width="28" height="34" rx="2"/><path d="M16 10l6 13-4 7 9 8"/></svg></span>
+                        <h3>زجاج</h3>
+                    </div>
+                    <div class="service-card" data-device="ستلايت ودش">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44V26"/><path d="M11 9l13 15 13-15"/><path d="M17 11l7-3 7 3"/></svg></span>
+                        <h3>ستلايت ودش</h3>
+                    </div>
+                    <div class="service-card" data-device="صيانة مصاعد">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="6" width="24" height="36" rx="2"/><path d="M24 6v36"/><path d="M16 27l2-4 2 4"/><path d="M28 29l2 4 2-4"/></svg></span>
+                        <h3>صيانة مصاعد</h3>
+                    </div>
+                    <div class="service-card" data-device="مكافحة حشرات">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="24" cy="26" rx="8" ry="11"/><path d="M24 15v22"/><path d="M16 21l-7-4"/><path d="M32 21l7-4"/><path d="M16 32l-7 4"/><path d="M32 32l7 4"/></svg></span>
+                        <h3>مكافحة حشرات</h3>
+                    </div>
+                    <div class="service-card" data-device="تنظيف">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M33 6 22 24"/><path d="M16 26h13l3 15H13z"/><path d="M20 31v10"/><path d="M25 31v10"/></svg></span>
+                        <h3>تنظيف</h3>
+                    </div>
+                    <div class="service-card" data-device="نقل أثاث">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="18" width="22" height="14" rx="2"/><path d="M26 23h7l6 6v3H26z"/><circle cx="12" cy="36" r="3"/><circle cx="32" cy="36" r="3"/></svg></span>
+                        <h3>نقل أثاث</h3>
+                    </div>
+                    <div class="service-card" data-device="عزل أسطح">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22 24 8l18 14"/><path d="M10 22v18h28V22"/><path d="M16 30h16"/></svg></span>
+                        <h3>عزل أسطح</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="service-group">
+                <h3 class="service-group-title">مش لاقي تخصصك؟</h3>
+                <div class="service-list service-list-other">
+                    <div class="service-card service-card-other service-card-wide" data-device="مشكلة أخرى">
+                        <span class="svc-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="17"/><line x1="24" y1="16" x2="24" y2="32"/><line x1="16" y1="24" x2="32" y2="24"/></svg></span>
+                        <div class="wide-text">
+                            <h3>مشكلة أخرى</h3>
+                            <p>اضغط هنا واكتب تفاصيل مشكلتك بنفسك، وهنوصلك بحد يفهم فيها.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quick-links">
+                <a href="rate.html" class="ql-solid">قيّم طلبك</a>
+                <a href="tech-account.html" class="ql-outline tech-signup-link">سجّل كفني</a>
             </div>
         </section>
 
-       <section class="contact" id="contact">
-    <h2>اطلب فحص جهازك</h2>
-    <p>املأ البيانات التالية وسنتواصل معك</p>
+        <section class="referral" id="referral">
+            <div class="referral-card">
+                <span class="ref-badge">خصم 7%</span>
+                <h2>ادعو صديقك وخد 7% خصم</h2>
+                <p>ابعت اللينك لأي حد محتاج صيانة. أول ما يطلب أي خدمة من خلاله، يتحسبلك خصم 7% على الطلب اللي بعده.</p>
 
-    <form id="repairForm">
+                <div class="ref-link-row">
+                    <input type="text" id="refLink" readonly value="" title="اضغط على اللينك عشان تنسخه">
+                    <button type="button" id="refCopy">انسخ اللينك</button>
+                    <button type="button" id="refShare" class="ref-share">شير اللينك</button>
+                </div>
 
-        <input type="text" id="customerName"
-            placeholder="الاسم بالكامل" required>
+                <p class="ref-note">الخصم بيتحسب على أي طلب جديد، وممكن تجمعه مع كل صديق جديد تجيبه.</p>
+            </div>
+        </section>
 
-        <input type="tel" id="customerPhone"
-            placeholder="رقم الموبايل" required>
+        <section id="technicians" style="padding:60px 8%;background:#F7F3FF;">
+            <h2 style="text-align:center;color:#3B1578;margin-bottom:8px;">فنيينا</h2>
+            <p style="text-align:center;color:#6B6480;margin-bottom:30px;">ناس شغالة معانا، وتقييمهم من العملاء</p>
+            <div id="techniciansList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:1100px;margin:0 auto;"></div>
+        </section>
 
-        <select id="deviceType" required>
-            <option value="">اختر نوع الجهاز</option>
-            <option value="ثلاجة">ثلاجة</option>
-            <option value="غسالة">غسالة</option>
-            <option value="شاشة">شاشة</option>
-            <option value="تكييف">تكييف</option>
-        </select>
+        <section class="about" id="about">
+            <h2>من نحن</h2>
+            <p>
+                REPAIR خدمة صيانة أجهزة منزلية بتوصلك بفني متخصص في نوع جهازك.
+                انت بتوصف العطل وتبعت صورة، وإحنا بنوصلك بأقرب فني شغال في منطقتك،
+                وبعد ما يخلص بتقيّمه عشان غيرك يعرف يختار مين.
+            </p>
 
-        <textarea id="problem"
-            placeholder="اكتب وصف العطل" required></textarea>
+            <div class="about-points">
+                <div class="about-point">
+                    <strong>14+</strong>
+                    <span>خدمة وجهاز بنشتغل فيهم</span>
+                </div>
+                <div class="about-point">
+                    <strong>100%</strong>
+                    <span>تقييمات من عملاء حقيقيين</span>
+                </div>
+                <div class="about-point">
+                    <strong>24/7</strong>
+                    <span>استقبال طلبات أونلاين</span>
+                </div>
+            </div>
+        </section>
 
-        <input type="text" id="customerAddress"
-            placeholder="عنوانك بالتفصيل" required>
+        <section class="contact" id="contact">
+            <h2>اطلب فحص جهازك</h2>
+            <p>املأ البيانات التالية وسنتواصل معك</p>
 
-        <div style="margin-bottom:15px;">
-        <label for="requestImage" style="display:block;margin-bottom:8px;font-weight:600;">صورة الجهاز (اختياري)</label>
-        <input type="file" id="requestImage" accept="image/*">
-        <img id="imagePreview" alt="" style="display:none;max-width:100%;margin-top:10px;border-radius:10px;">
-        </div>
- 
-        <button type="submit">إرسال طلب الفحص</button>
+            <form id="repairForm">
 
-    </form>
+                <input type="text" id="customerName"
+                    placeholder="الاسم بالكامل" required>
 
-    <p id="formMessage"></p>
-</section>
+                <input type="tel" id="customerPhone"
+                    placeholder="رقم الموبايل (11 رقم)" inputmode="numeric" maxlength="11" required>
+
+                <select id="deviceType" required>
+                    <option value="">اختر نوع الجهاز أو الخدمة</option>
+                    <optgroup label="أجهزة منزلية">
+                        <option value="ثلاجة">ثلاجة</option>
+                        <option value="غسالة">غسالة</option>
+                        <option value="غسالة أطباق">غسالة أطباق</option>
+                        <option value="شاشة">شاشة</option>
+                        <option value="تكييف">تكييف</option>
+                        <option value="بوتاجاز">بوتاجاز</option>
+                        <option value="سخان">سخان</option>
+                        <option value="ميكروويف">ميكروويف</option>
+                        <option value="ديب فريزر">ديب فريزر</option>
+                        <option value="فلتر مياه">فلتر مياه</option>
+                    </optgroup>
+                    <optgroup label="حرف ومرافق">
+                        <option value="كهرباء">كهرباء</option>
+                        <option value="سباكة">سباكة</option>
+                        <option value="نجارة">نجارة</option>
+                        <option value="دهانات">دهانات</option>
+                        <option value="ألمنيوم">ألمنيوم</option>
+                        <option value="أقفال">أقفال</option>
+                        <option value="حداد ولحام">حداد ولحام</option>
+                        <option value="محارة">محارة</option>
+                        <option value="سيراميك وبلاط">سيراميك وبلاط</option>
+                        <option value="رخام وجرانيت">رخام وجرانيت</option>
+                        <option value="مقاولات وترميم">مقاولات وترميم</option>
+                        <option value="زجاج">زجاج</option>
+                        <option value="عزل أسطح">عزل أسطح</option>
+                    </optgroup>
+                    <optgroup label="فنيين وتقنيات">
+                        <option value="فني شبكات">فني شبكات</option>
+                        <option value="كاميرات مراقبة">كاميرات مراقبة</option>
+                        <option value="صيانة موبايل">صيانة موبايل</option>
+                        <option value="صيانة كمبيوتر">صيانة كمبيوتر</option>
+                        <option value="ستلايت ودش">ستلايت ودش</option>
+                        <option value="صيانة مصاعد">صيانة مصاعد</option>
+                        <option value="مكافحة حشرات">مكافحة حشرات</option>
+                        <option value="تنظيف">تنظيف</option>
+                        <option value="نقل أثاث">نقل أثاث</option>
+                        <option value="تركيب أثاث">تركيب أثاث</option>
+                    </optgroup>
+                    <optgroup label="سيارات">
+                        <option value="ميكانيكي">ميكانيكي</option>
+                        <option value="كهربائي سيارات">كهربائي سيارات</option>
+                        <option value="سمكري سيارات">سمكري سيارات</option>
+                        <option value="تنجيد سيارات">تنجيد سيارات</option>
+                    </optgroup>
+                    <option value="مشكلة أخرى">مشكلة أخرى (اكتب التفاصيل)</option>
+                </select>
+
+                <textarea id="problem"
+                    placeholder="اكتب وصف العطل" required></textarea>
+
+                <input type="text" id="customerAddress"
+                    placeholder="عنوانك بالتفصيل" required>
+
+                <div style="margin-bottom:15px;">
+                    <label for="requestImage" style="display:block;margin-bottom:8px;font-weight:600;">صورة الجهاز (اختياري)</label>
+                    <input type="file" id="requestImage" accept="image/*">
+                    <img id="imagePreview" alt="" style="display:none;max-width:100%;margin-top:10px;border-radius:10px;">
+                </div>
+
+                <button type="submit">إرسال طلب الفحص</button>
+
+            </form>
+
+            <p id="formMessage"></p>
+        </section>
     </main>
 
-    <footer id="about">
+    <footer>
+        <div class="footer-links">
+            <a href="#home">الرئيسية</a>
+            <a href="#services">خدماتنا</a>
+            <a href="#technicians">فنيينا</a>
+            <a href="#about">من نحن</a>
+            <a href="#contact">اطلب صيانة</a>
+            <a href="rate.html">قيّم طلبك</a>
+            <a href="tech-account.html" class="tech-signup-link">سجّل كفني</a>
+            <a href="login.html" class="auth-link">تسجيل الدخول</a>
+        </div>
         <p>© 2026 REPAIR - جميع الحقوق محفوظة</p>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
-<script src="script.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="technicians-list.js"></script>
+
+    <script>
+        // ===== حفظ بيانات العميل على جهازه =====
+        var LS_KEY = 'repair_customer_v1';
+
+        (function () {
+            try {
+                var saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+                if (!saved) return;
+                if (saved.name) document.getElementById('customerName').value = saved.name;
+                if (saved.phone) document.getElementById('customerPhone').value = saved.phone;
+                if (saved.address) document.getElementById('customerAddress').value = saved.address;
+            } catch (e) {}
+        })();
+
+        function saveCustomer() {
+            try {
+                localStorage.setItem(LS_KEY, JSON.stringify({
+                    name: document.getElementById('customerName').value.trim(),
+                    phone: document.getElementById('customerPhone').value.trim(),
+                    address: document.getElementById('customerAddress').value.trim()
+                }));
+            } catch (e) {}
+        }
+
+        // ===== التحقق من رقم الموبايل قبل الإرسال =====
+        // لازم يكون قبل script.js عشان يشتغل قبله
+        (function () {
+            var form = document.getElementById('repairForm');
+            if (!form) return;
+
+            form.addEventListener('submit', function (e) {
+                var phone = document.getElementById('customerPhone');
+                var msg = document.getElementById('formMessage');
+                var digits = (phone.value || '').replace(/[^0-9]/g, '');
+
+                saveCustomer();
+
+                if (!/^01[0-9]{9}$/.test(digits)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    msg.style.color = 'red';
+                    msg.textContent = 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01';
+                    phone.focus();
+                    return false;
+                }
+            }, true);
+        })();
+
+        // ===== اختيار الخدمة من الكارت =====
+        // بنمسك الضغطة قبل ما توصل للكارت نفسه عشان script.js م يلغيش الاختيار
+        (function () {
+            var list = document.getElementById('services');
+            if (!list) return;
+
+            list.addEventListener('click', function (e) {
+                var card = e.target.closest('.service-card');
+                if (!card) return;
+
+                var device = card.getAttribute('data-device');
+                var select = document.getElementById('deviceType');
+                if (!device || !select) return;
+
+                e.stopPropagation();
+                select.value = device;
+                document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+
+                if (device === 'مشكلة أخرى') {
+                    setTimeout(function () {
+                        document.getElementById('problem').focus();
+                    }, 500);
+                }
+            }, true);
+        })();
+
+        // ===== زرار واتساب العائم =====
+        // حط رقمك هنا بالصيغة الدولية بدون + وبدون مسافات، مثال: 201012345678
+        var WHATSAPP_NUMBER = '';
+
+        (function () {
+            if (!WHATSAPP_NUMBER) return;
+
+            var a = document.createElement('a');
+            a.href = 'https://wa.me/' + WHATSAPP_NUMBER;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.setAttribute('aria-label', 'تواصل معنا على واتساب');
+            a.style.cssText = 'position:fixed;bottom:22px;left:22px;width:56px;height:56px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:999;text-decoration:none;';
+            a.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4.1-.1-.2-1-1.4-1-2.6s.6-1.8.9-2c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.3c-.1.1-.3.3-.1.6.2.3.7 1.1 1.5 1.8 1 .9 1.8 1.2 2 1.3.2.1.4.1.5-.1l.7-.8c.2-.2.3-.2.5-.1l1.9.9c.2.1.4.2.4.3.1.2.1.7-.1 1.3Z"/></svg>';
+            document.body.appendChild(a);
+        })();
+    </script>
+
+    <script>
+    // ---------- زرار «شوف تخصصات تانية» ----------
+    (function () {
+        var btn = document.getElementById('moreServicesBtn');
+        var grp = document.getElementById('moreServicesGroup');
+        if (!btn || !grp) return;
+        btn.addEventListener('click', function () {
+            if (grp.hasAttribute('hidden')) {
+                grp.removeAttribute('hidden');
+                btn.textContent = '− اخفي التخصصات الزيادة';
+            } else {
+                grp.setAttribute('hidden', '');
+                btn.textContent = '+ شوف 12 تخصص كمان';
+            }
+        });
+    })();
+
+    // ---------- لينك «اعزم صاحبك» ----------
+    (function () {
+        // اللينك بيتاخد من الصفحة نفسها وقت الفتح، مش لينك ثابت
+        var isLocal = (location.protocol === 'file:');
+        var base = isLocal ? '' : (location.origin + location.pathname);
+
+        function getCode() {
+            var c = '';
+            try { c = localStorage.getItem('repair_ref_code') || ''; } catch (e) {}
+            if (!c) {
+                c = 'R' + Math.random().toString(36).slice(2, 7).toUpperCase();
+                try { localStorage.setItem('repair_ref_code', c); } catch (e) {}
+            }
+            return c;
+        }
+
+        var code = getCode();
+        var link = isLocal ? '' : (base + '?ref=' + code);
+
+        var input = document.getElementById('refLink');
+        if (input) {
+            input.value = isLocal ? ('كودك: ' + code + ' — اللينك هيظهر بعد رفع الموقع') : link;
+        }
+
+        var wa = document.getElementById('refWa');
+        if (wa) {
+            wa.href = 'https://wa.me/?text=' + encodeURIComponent(
+                'لو محتاج صيانة لأي حاجة في البيت أو العربية، جرب REPAIR من اللينك ده: ' + link
+            );
+        }
+
+        function copyLink(done) {
+            var value = link || code;
+            function ok() { if (done) done(); }
+            function fallback() {
+                if (input) {
+                    input.select();
+                    input.setSelectionRange(0, 99999);
+                    try { document.execCommand('copy'); } catch (e) {}
+                }
+                ok();
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+                navigator.clipboard.writeText(value).then(ok).catch(fallback);
+            } else {
+                fallback();
+            }
+        }
+
+        var copyBtn = document.getElementById('refCopy');
+        if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+                copyLink(function () {
+                    copyBtn.textContent = 'اتنسخ ✓';
+                    setTimeout(function () { copyBtn.textContent = 'انسخ اللينك'; }, 1800);
+                });
+            });
+        }
+
+        // الضغط على اللينك نفسه ينسخه
+        if (input) {
+            input.addEventListener('click', function () {
+                input.select();
+                input.setSelectionRange(0, 99999);
+                copyLink();
+            });
+        }
+
+        // زرار الشير: يفتح قائمة الشير في الموبايل، ولو مش متاحة ينسخ
+        var shareBtn = document.getElementById('refShare');
+        if (shareBtn) {
+            shareBtn.addEventListener('click', function () {
+                if (!link) {
+                    copyLink(function () {
+                        shareBtn.textContent = 'اتنسخ الكود ✓';
+                        setTimeout(function () { shareBtn.textContent = 'شير اللينك'; }, 1800);
+                    });
+                    return;
+                }
+                var msg = 'لو محتاج صيانة لأي حاجة في البيت أو العربية، جرب REPAIR من اللينك ده: ' + link;
+                if (navigator.share) {
+                    navigator.share({ title: 'REPAIR', text: msg, url: link }).catch(function () {});
+                } else {
+                    copyLink(function () {
+                        shareBtn.textContent = 'اتنسخ ✓';
+                        setTimeout(function () { shareBtn.textContent = 'شير اللينك'; }, 1800);
+                    });
+                }
+            });
+        }
+
+        // لو حد جاي من لينك صاحب
+        try {
+            var ref = new URLSearchParams(location.search).get('ref');
+            if (ref) {
+                localStorage.setItem('repair_referred_by', ref.trim().toUpperCase());
+                var banner = document.getElementById('refBanner');
+                if (banner) banner.style.display = 'block';
+            }
+        } catch (e) {}
+    })();
+    </script>
+
+    <script>
+    // ---------- حالة الدخول: مسجّل دخول → تسجيل خروج ----------
+    (function () {
+        if (typeof supabaseClient === 'undefined') return;
+        var links = document.querySelectorAll('.auth-link');
+        var done = false;
+
+        function doLogout(a) {
+            a.addEventListener('click', function (e) {
+                e.preventDefault();
+                a.textContent = '...';
+                supabaseClient.auth.signOut().then(function () {
+                    location.href = 'index.html';
+                }).catch(function () {
+                    location.reload();
+                });
+            });
+        }
+
+        function showLoggedIn(isCustomer, uid) {
+            if (done) return;
+            done = true;
+            Array.prototype.forEach.call(links, function (a) {
+                if (isCustomer) {
+                    a.textContent = 'طلباتي';
+                    a.setAttribute('href', 'customer.html');
+                } else {
+                    a.textContent = 'تسجيل خروج';
+                    a.setAttribute('href', '#');
+                    a.classList.add('logout-link');
+                    doLogout(a);
+                }
+            });
+
+            // إخفاء «سجّل كفني» لأي حد مسجل دخول
+            Array.prototype.forEach.call(document.querySelectorAll('.tech-signup-link'), function (a) {
+                a.style.display = 'none';
+            });
+
+            // جرس الإشعارات في الهيدر (منفصل عن «طلباتي»)
+            if (isCustomer && !document.getElementById('notifBell')) {
+                var holder = document.querySelector('.header-actions');
+                if (holder) {
+                    var bell = document.createElement('button');
+                    bell.type = 'button';
+                    bell.id = 'notifBell';
+                    bell.className = 'notif-bell';
+                    bell.title = 'الإشعارات';
+                    bell.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span class="nc"></span>';
+                    bell.style.display = 'flex';
+                    holder.insertBefore(bell, holder.firstChild);
+
+                    var panel = document.createElement('div');
+                    panel.id = 'notifPanel';
+                    panel.className = 'notif-panel';
+                    panel.innerHTML = '<div class="np-head">الإشعارات</div><div class="np-list" id="npList"></div>';
+                    document.body.appendChild(panel);
+
+                    bell.addEventListener('click', function (ev) {
+                        ev.preventDefault();
+                        panel.classList.toggle('on');
+                        if (panel.classList.contains('on')) {
+                            var r = bell.getBoundingClientRect();
+                            var w = Math.min(320, window.innerWidth - 24);
+                            panel.style.width = w + 'px';
+                            var left = r.left + (r.width / 2) - (w / 2);
+                            if (left < 12) left = 12;
+                            if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
+                            panel.style.left = left + 'px';
+                            panel.style.top = (r.bottom + 10) + 'px';
+                            startBell(uid);
+                            try { localStorage.setItem('repair_bell_seen', new Date().toISOString()); } catch (e) {}
+                            cntClear();
+                        }
+                    });
+
+                    document.addEventListener('click', function (ev) {
+                        if (!ev.target.closest) return;
+                        if (ev.target.closest('#notifBell') || ev.target.closest('#notifPanel')) return;
+                        panel.classList.remove('on');
+                    });
+
+                    startBell(uid);
+                }
+            }
+
+            // زرار خروج جنب «طلباتي» في الهيدر
+            if (isCustomer) {
+                var head = document.querySelector('.header-actions .auth-link');
+                if (head && !document.getElementById('headLogout')) {
+                    var out = document.createElement('a');
+                    out.id = 'headLogout';
+                    out.href = '#';
+                    out.className = 'login-link logout-link';
+                    out.textContent = 'تسجيل خروج';
+                    head.parentNode.insertBefore(out, head.nextSibling);
+                    doLogout(out);
+                }
+            }
+        }
+
+
+        var bellTimer = null;
+
+        function cntClear() {
+            var el = document.getElementById('notifBell');
+            var c = el ? el.querySelector('.nc') : null;
+            if (c) c.style.display = 'none';
+        }
+
+        function startBell(uid) {
+            var el = document.getElementById('notifBell');
+            var cnt = el ? el.querySelector('.nc') : null;
+            var list = document.getElementById('npList');
+            if (!el || !cnt || !list) return;
+
+            async function refreshBell() {
+                try {
+                    var phone = (ME_USER && ME_USER.user_metadata && ME_USER.user_metadata.phone)
+                        ? String(ME_USER.user_metadata.phone).replace(/\D/g, '') : '';
+
+                    var r = await supabaseClient.from('repair_requests')
+                        .select('id, device_type').eq('customer_id', uid);
+                    var rows = (r && !r.error && r.data ? r.data : []);
+
+                    // لو مفيش عمود customer_id أو مفيش صفوف — دوّر بالموبايل زي صفحة «طلباتي»
+                    if (!rows.length && phone) {
+                        var cands = [phone];
+                        var core = phone.replace(/^0+/, '');
+                        if (core && cands.indexOf(core) === -1) cands.push(core);
+                        if (core && cands.indexOf('+20' + core) === -1) cands.push('+20' + core);
+                        if (core && cands.indexOf('20' + core) === -1) cands.push('20' + core);
+                        var r2 = await supabaseClient.from('repair_requests')
+                            .select('id, device_type').in('customer_phone', cands);
+                        if (r2 && !r2.error && r2.data) rows = r2.data;
+                    }
+
+                    var ids = rows.map(function (x) { return String(x.id); });
+                    if (!ids.length) {
+                        cnt.style.display = 'none';
+                        list.innerHTML = '<div class="np-empty">مفيش إشعارات لسه</div>';
+                        return;
+                    }
+
+                    var m = await supabaseClient.from('request_messages')
+                        .select('request_id, sender_role, sender_name, body, created_at')
+                        .in('request_id', ids)
+                        .eq('sender_role', 'technician')
+                        .order('created_at', { ascending: false })
+                        .limit(30);
+
+                    var data = (m && m.data ? m.data : []);
+                    var seen = '';
+                    try { seen = localStorage.getItem('repair_bell_seen') || ''; } catch (e) {}
+
+                    var unseen = 0;
+                    data.forEach(function (x) { if ((x.created_at || '') > seen) unseen++; });
+
+                    if (unseen) {
+                        cnt.textContent = unseen > 9 ? '9+' : String(unseen);
+                        cnt.style.display = 'flex';
+                    } else {
+                        cnt.style.display = 'none';
+                    }
+
+                    list.innerHTML = '';
+                    if (!data.length) {
+                        list.innerHTML = '<div class="np-empty">مفيش إشعارات لسه</div>';
+                        return;
+                    }
+
+                    var doneRid = {};
+                    data.forEach(function (x) {
+                        var rid = String(x.request_id);
+                        if (doneRid[rid]) return;
+                        doneRid[rid] = true;
+                        var dev = '';
+                        rows.forEach(function (rr) { if (String(rr.id) === rid) dev = rr.device_type || ''; });
+
+                        var item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'np-item';
+                        var b = document.createElement('b');
+                        b.textContent = 'رسالة من ' + (x.sender_name || 'الفني');
+                        var sp = document.createElement('span');
+                        sp.textContent = String(x.body || '').slice(0, 60);
+                        var em = document.createElement('em');
+                        em.textContent = dev + (x.created_at ? ' — ' + new Date(x.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
+                        item.appendChild(b); item.appendChild(sp); item.appendChild(em);
+                        item.addEventListener('click', function () { window.location.href = 'customer.html'; });
+                        list.appendChild(item);
+                    });
+                } catch (e) {}
+            }
+
+            refreshBell();
+            if (bellTimer) clearInterval(bellTimer);
+            bellTimer = setInterval(refreshBell, 30000);
+        }
+
+        var ME_USER = null;
+
+        function check(session) {
+            if (!session) return;
+            ME_USER = session.user;
+            var meta = session.user.user_metadata || {};
+            if (meta.role === 'technician') {
+                location.replace('technician.html');
+                return;
+            }
+            showLoggedIn(true, session.user.id);
+        }
+
+        try {
+            supabaseClient.auth.getSession().then(function (res) {
+                check(res && res.data ? res.data.session : null);
+            }).catch(function () {});
+
+            supabaseClient.auth.onAuthStateChange(function (event, session) {
+                check(session);
+            });
+        } catch (e) {}
+    })();
+    </script>
+
+    <script>
+    // ---------- إشعار العميل بحالة طلباته ----------
+    (function () {
+        if (typeof supabaseClient === 'undefined') return;
+
+        var box = document.getElementById('custNotice');
+        if (!box) return;
+
+        var LABEL = {
+            new: 'طلبك وصل ومستني فني يقبله',
+            accepted: 'فني قبل طلبك',
+            in_progress: 'الفني شغال على طلبك دلوقتي',
+            done: 'طلبك اتنفذ',
+            cancelled: 'الطلب اتلغى'
+        };
+
+        function show(lines) {
+            if (!lines.length) { box.style.display = 'none'; return; }
+            box.innerHTML = '';
+            lines.forEach(function (html) {
+                var d = document.createElement('span');
+                d.className = 'notice-item';
+                d.innerHTML = html;
+                box.appendChild(d);
+            });
+            box.style.display = 'block';
+        }
+
+        function esc(t) {
+            return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+            });
+        }
+
+        async function load(session) {
+            var uid = session.user.id;
+            var meta = session.user.user_metadata || {};
+            var phone = meta.phone || '';
+
+            var rows = null;
+
+            // المحاولة الأولى: بالـ customer_id
+            var res = await supabaseClient
+                .from('repair_requests')
+                .select('*')
+                .eq('customer_id', uid)
+                .order('created_at', { ascending: false })
+                .limit(5);
+
+            if (!res.error && res.data && res.data.length) {
+                rows = res.data;
+            } else if (phone) {
+                var res2 = await supabaseClient
+                    .from('repair_requests')
+                    .select('*')
+                    .eq('customer_phone', phone)
+                    .order('created_at', { ascending: false })
+                    .limit(5);
+                if (!res2.error) rows = res2.data;
+            }
+
+            if (!rows || !rows.length) return;
+
+            // أسماء الفنيين
+            var techIds = rows.map(function (r) { return r.technician_id; }).filter(Boolean);
+            var names = {};
+            if (techIds.length) {
+                var t = await supabaseClient
+                    .from('technicians')
+                    .select('user_id, full_name')
+                    .in('user_id', techIds);
+                if (!t.error && t.data) {
+                    t.data.forEach(function (x) { names[x.user_id] = x.full_name; });
+                }
+            }
+
+            var lines = [];
+            rows.forEach(function (r) {
+                var st = r.status || 'new';
+                var label = LABEL[st] || LABEL.new;
+                var tech = r.technician_id ? (names[r.technician_id] || 'الفني') : '';
+                var dev = r.device_type ? ' (' + esc(r.device_type) + ')' : '';
+
+                if (st === 'accepted') {
+                    lines.push('<strong>' + esc(tech || 'فني') + '</strong> قبل طلبك' + dev + ' وهيتواصل معاك على رقمك.');
+                } else if (st === 'in_progress') {
+                    lines.push('<strong>' + esc(tech || 'فني') + '</strong> شغال على طلبك' + dev + ' دلوقتي.');
+                } else if (st === 'done') {
+                    lines.push('طلبك' + dev + ' اتنفذ. متنساش تقيّمه من صفحة «قيّم طلبك».');
+                } else if (st === 'new') {
+                    lines.push(label + dev + '.');
+                }
+            });
+
+            show(lines.slice(0, 2));
+        }
+
+        try {
+            supabaseClient.auth.getSession().then(function (r) {
+                var session = r && r.data ? r.data.session : null;
+                if (!session) return;
+                var meta = session.user.user_metadata || {};
+                if (meta.role === 'technician') return; // الفني ليه لوحته
+                load(session).catch(function () {});
+            }).catch(function () {});
+        } catch (e) {}
+    })();
+    </script>
+
+    <script src="script.js"></script>
 </body>
+</html>
