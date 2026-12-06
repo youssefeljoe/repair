@@ -189,8 +189,12 @@ async function boot() {
   if (!r1.error && r1.data && r1.data.length) {
     rows = r1.data;
   } else if (phone) {
+    const digits = String(phone).replace(/\D/g, '');
+    const last10 = digits.slice(-10);
+    const variants = [phone, last10, '0' + last10, '20' + last10, '+20' + last10, '0020' + last10]
+      .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
     const r2 = await supabaseClient.from('repair_requests').select('*')
-      .eq('customer_phone', phone).order('created_at', { ascending: false });
+      .in('customer_phone', variants).order('created_at', { ascending: false });
     if (!r2.error && r2.data) rows = r2.data;
   }
 
