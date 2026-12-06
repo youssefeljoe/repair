@@ -232,6 +232,8 @@ async function boot() {
     head.appendChild(el('span', 'badge b-' + st, LABEL[st] || 'جديد'));
     card.appendChild(head);
 
+    card.appendChild(line('رقم الطلب', r.order_no ? ('#' + r.order_no) : '—'));
+
     card.appendChild(line('العطل', r.problem || r.problem_description));
     card.appendChild(line('العنوان', r.customer_address));
     if (r.created_at) {
@@ -242,7 +244,7 @@ async function boot() {
       const note = el('div', 'tech-note');
       const nm = names[r.technician_id] || 'فني';
       if (st === 'done') {
-        note.textContent = 'الفني ' + nm + ' خلّص الطلب. تقييمك بيفرق — قيّمه من صفحة «قيّم طلبك».';
+        note.textContent = 'الفني ' + nm + ' خلّص الطلب. تقييمك بيفرق — قيّمه من الزرار اللي تحت.';
       } else if (st === 'in_progress') {
         note.textContent = 'الفني ' + nm + ' شغال على طلبك دلوقتي.';
       } else {
@@ -265,6 +267,16 @@ async function boot() {
       dot.style.display = 'none';
       cbtn.appendChild(dot);
       card.appendChild(cbtn);
+    }
+
+    if (st === 'done' || st === 'completed') {
+      const rbtn = el('button', 'chat-btn', 'قيّم الفني');
+      rbtn.type = 'button';
+      rbtn.style.cssText = 'border-color:#f49b36;color:#f49b36;margin-top:12px;';
+      rbtn.addEventListener('click', function () {
+        window.location.href = 'rate.html?phone=' + encodeURIComponent(r.customer_phone || '') + '&req=' + encodeURIComponent(String(r.id));
+      });
+      card.appendChild(rbtn);
     }
 
     if (!r.technician_id && (st === 'new')) {

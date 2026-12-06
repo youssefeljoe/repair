@@ -66,7 +66,9 @@ function matchesSearch(req, term) {
   if (!term) return true;
   const t = term.toLowerCase();
   const fields = [req.customer_name, req.customer_phone, req.device_type,
-                  req.problem, req.problem_description, req.customer_address];
+                  req.problem, req.problem_description, req.customer_address,
+                  req.order_no ? String(req.order_no) : '',
+                  req.order_no ? ('#' + req.order_no) : ''];
   return fields.some(function (f) {
     return f && String(f).toLowerCase().indexOf(t) !== -1;
   });
@@ -78,7 +80,7 @@ function buildSearchBox() {
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'search-input';
-  input.placeholder = 'ابحث بالاسم أو التليفون أو الجهاز';
+  input.placeholder = 'ابحث بالاسم أو التليفون أو رقم الطلب أو الجهاز';
   input.addEventListener('input', function () {
     searchTerm = input.value.trim();
     render();
@@ -135,6 +137,7 @@ function buildCard(req) {
   head.appendChild(badge);
   card.appendChild(head);
 
+  card.appendChild(row('رقم الطلب', req.order_no ? ('#' + req.order_no) : ''));
   card.appendChild(row('الهاتف', req.customer_phone));
   card.appendChild(row('الجهاز', req.device_type));
   card.appendChild(row('العطل', req.problem || req.problem_description));

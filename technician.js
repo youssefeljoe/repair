@@ -132,6 +132,7 @@ function buildCard(req, withAccept, userId) {
     card.appendChild(mine);
   }
 
+  card.appendChild(row('رقم الطلب', req.order_no ? ('#' + req.order_no) : ''));
   card.appendChild(row('الهاتف', req.customer_phone));
   card.appendChild(row('الجهاز', req.device_type));
   card.appendChild(row('العطل', req.problem || req.problem_description));

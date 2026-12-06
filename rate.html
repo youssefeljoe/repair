@@ -59,6 +59,14 @@ function el(tag, cls, text) {
 searchBtn.addEventListener('click', search);
 phoneEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
 
+// لو جاي من زرار «قيّم الفني» في صفحة طلباتي
+(function () {
+  try {
+    var q = new URLSearchParams(window.location.search).get('phone');
+    if (q) { phoneEl.value = q; search(); }
+  } catch (e) {}
+})();
+
 async function search() {
   const phone = phoneEl.value.trim();
   resultsEl.innerHTML = '';
