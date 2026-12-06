@@ -263,6 +263,24 @@ async function boot() {
       card.appendChild(cbtn);
     }
 
+    if (!r.technician_id && (st === 'new')) {
+      const xbtn = el('button', 'chat-btn', 'إلغاء الطلب');
+      xbtn.type = 'button';
+      xbtn.style.cssText = 'border-color:#ef4444;color:#ef4444;margin-top:12px;';
+      xbtn.addEventListener('click', async function () {
+        if (!confirm('تلغي الطلب ده؟')) return;
+        xbtn.disabled = true;
+        const res = await supabaseClient.rpc('cancel_my_request', { req_id: String(r.id) });
+        if (res.error || res.data !== true) {
+          xbtn.disabled = false;
+          alert('مقدرتش ألغي الطلب. ممكن يكون فني قبله، أو لسه كود الإلغاء مش متظبط.');
+          return;
+        }
+        window.location.reload();
+      });
+      card.appendChild(xbtn);
+    }
+
     list.appendChild(card);
   });
 
