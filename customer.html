@@ -3,524 +3,208 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>REPAIR | طلباتي</title>
-<link rel="stylesheet" href="style.css">
+<title>REPAIR | العملاء</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  .cust-wrap { max-width: 900px; margin: 0 auto; padding: 28px 16px 60px; }
-  .cust-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-  .cust-top h1 { color: #3B1578; font-size: 24px; margin: 0; }
-  .cust-links { display: flex; gap: 10px; flex-wrap: wrap; }
-  .cust-links a {
-    text-decoration: none; font-size: 14px; font-weight: 700; padding: 10px 16px;
-    border-radius: 10px; border: 2px solid #4C1D95; color: #4C1D95; background: #fff;
-  }
-  .cust-links a.solid { background: #4C1D95; color: #fff; }
-  .cust-sub { color: #6B6480; font-size: 14px; margin: 6px 0 22px; }
-
-  .cust-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
-  .cust-stat { flex: 1 1 140px; background: #F7F3FF; border-radius: 14px; padding: 16px; text-align: center; }
-  .cust-stat strong { display: block; font-size: 24px; color: #f49b36; }
-  .cust-stat span { font-size: 13px; color: #6B6480; }
-
-  .cust-card { background: #fff; border: 1px solid #E4DCF7; border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(76,29,149,.05); }
-  .cust-card .ch { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .cust-card .ch b { color: #3B1578; font-size: 16px; }
-  .badge { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
-  .b-new { background: #EDE7FB; color: #4C1D95; }
-  .b-accepted { background: #FEF0DC; color: #b45309; }
-  .b-in_progress { background: #FFF7EA; color: #b45309; }
-  .b-done { background: #DCFCE7; color: #15803d; }
-  .b-cancelled { background: #FEE2E2; color: #b91c1c; }
-  .row-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 5px 0; border-bottom: 1px dashed #F0EAFB; }
-  .row-line:last-child { border-bottom: none; }
-  .row-line .k { color: #6B6480; }
-  .row-line .v { color: #17243b; font-weight: 600; text-align: left; }
-  .tech-note { margin-top: 12px; background: #F7F3FF; border-right: 4px solid #f49b36; border-radius: 8px; padding: 10px 12px; font-size: 14px; color: #3B1578; }
-  .empty { text-align: center; color: #6B6480; padding: 40px 10px; }
-
-
-  .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
-  .bell-btn { flex: 0 0 auto; position: relative; background: #fff; border: 2px solid #E4DBF7; color: #4C1D95; width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: .18s; }
-  .bell-btn:hover { border-color: #4C1D95; }
-  .bell-btn.ring { animation: bellRing .6s ease-in-out; }
-  @keyframes bellRing { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-12deg)} 40%{transform:rotate(12deg)} 60%{transform:rotate(-8deg)} 80%{transform:rotate(8deg)} }
-  .bell-count { position: absolute; top: -6px; inset-inline-start: -6px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; min-width: 19px; height: 19px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 5px; border: 2px solid #fff; }
-  .bell-panel { position: fixed; top: 80px; inset-inline-start: 8%; width: 320px; max-width: calc(100vw - 32px); background: #fff; border: 1px solid #EAE4F7; border-radius: 16px; box-shadow: 0 14px 40px rgba(20,10,40,.18); z-index: 9000; display: none; overflow: hidden; }
-  .bell-panel.on { display: block; }
-  .bell-head { padding: 14px 16px; font-weight: 700; color: #3B1578; border-bottom: 1px solid #F1ECFA; font-size: 14px; }
-  .bell-list { max-height: 320px; overflow-y: auto; }
-  .bell-item { display: block; width: 100%; text-align: start; background: #fff; border: none; border-bottom: 1px solid #F6F3FD; padding: 12px 16px; font-family: inherit; cursor: pointer; }
-  .bell-item:hover { background: #F8F6FE; }
-  .bell-item b { display: block; color: #2B0F5C; font-size: 14px; margin-bottom: 3px; }
-  .bell-item span { display: block; color: #6B6480; font-size: 12.5px; line-height: 1.6; }
-  .bell-item em { display: block; color: #9A93B0; font-size: 11px; font-style: normal; margin-top: 4px; }
-  .bell-empty { padding: 26px 16px; text-align: center; color: #8A83A3; font-size: 13.5px; }
-  .chat-btn { margin-top: 12px; width: 100%; padding: 12px; border-radius: 10px; border: 1.5px solid #4C1D95; background: #fff; color: #4C1D95; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .chat-btn:active { background: #F4F1FD; }
-  .chat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
-
-  .chat-overlay { position: fixed; inset: 0; background: rgba(20,10,40,.55); display: none; align-items: flex-end; justify-content: center; z-index: 10000; }
-  .chat-overlay.on { display: flex; }
-  .chat-box { background: #fff; width: 100%; max-width: 480px; height: 78vh; max-height: 640px; border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -8px 30px rgba(20,10,40,.25); }
-  .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; background: #4C1D95; color: #fff; }
-  .chat-head b { font-size: 15px; }
-  .chat-head span { font-size: 12px; opacity: .8; display: block; font-weight: 400; }
-  .chat-close { background: rgba(255,255,255,.18); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; line-height: 1; }
-  .chat-body { flex: 1; overflow-y: auto; padding: 16px; background: #F8F6FE; display: flex; flex-direction: column; gap: 8px; }
-  .msg { max-width: 82%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.7; word-break: break-word; }
-  .msg.me { align-self: flex-start; background: #4C1D95; color: #fff; border-bottom-right-radius: 4px; }
-  .msg.them { align-self: flex-end; background: #fff; color: #2E2545; border: 1px solid #E7E1F6; border-bottom-left-radius: 4px; }
-  .msg-time { display: block; font-size: 10.5px; opacity: .65; margin-top: 4px; }
-  .chat-empty { text-align: center; color: #8A83A3; font-size: 13.5px; margin: auto 0; line-height: 1.9; }
-  .chat-input { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #EFEAF9; background: #fff; }
-  .chat-input textarea { flex: 1; border: 1px solid #E4DBF7; border-radius: 12px; padding: 11px 13px; font-family: inherit; font-size: 14px; resize: none; max-height: 90px; color: #17243b; }
-  .chat-input button { background: #f49b36; color: #fff; border: none; border-radius: 12px; padding: 0 18px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-  .chat-input button:disabled { opacity: .6; cursor: default; }
-
-  /* أزرار الهيدر (ملفي / تسجيل خروج) */
-  .header-actions .hdr-btn { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 15px; border-radius: 10px; text-decoration: none; font-family: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; transition: .18s; }
-  .header-actions .hdr-btn svg { width: 17px; height: 17px; flex: 0 0 auto; }
-  .header-actions .hdr-profile { background: #4C1D95; color: #fff; border: 2px solid #4C1D95; box-shadow: 0 4px 12px rgba(76,29,149,.18); }
-  .header-actions .hdr-profile:hover { background: #3B1578; border-color: #3B1578; transform: translateY(-1px); }
-  .header-actions .hdr-quit { background: #fff; color: #f49b36; border: 2px solid #FBD5A8; }
-  .header-actions .hdr-quit:hover { border-color: #f49b36; background: #FFF8EF; }
-  @media (max-width: 430px) { .header-actions { gap: 8px; } .header-actions .hdr-btn { padding: 0 12px; font-size: 13px; gap: 5px; } }
-
-  .empty a { display: inline-block; margin-top: 14px; background: #f49b36; color: #fff; text-decoration: none; padding: 12px 22px; border-radius: 10px; font-weight: 700; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; }
+  .top { background:#fff; border-bottom:1px solid #e2e8f0; padding:18px 8%; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .top h1 { font-size:20px; color:#0d3276; }
+  .top nav { display:flex; gap:14px; flex-wrap:wrap; }
+  .top a { color:#0d3276; text-decoration:none; font-weight:700; font-size:14px; }
+  .wrap { padding:28px 8%; }
+  .bar { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .bar input { flex:1; min-width:220px; padding:12px 14px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:14px; }
+  .count { color:#94a3b8; font-size:13px; align-self:center; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(13,50,118,.05); }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid #eef2f8; padding-bottom:10px; margin-bottom:12px; }
+  .mail { font-weight:700; color:#0d3276; font-size:14px; word-break:break-all; }
+  .meta { color:#94a3b8; font-size:12px; margin-bottom:10px; }
+  label { display:block; font-size:12px; font-weight:600; color:#64748b; margin-bottom:4px; }
+  input.f { width:100%; padding:9px 11px; border:1px solid #d8e0ee; border-radius:8px; font-family:inherit; font-size:14px; margin-bottom:10px; color:#17243b; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:6px; }
+  .save { flex:1; padding:10px; border:none; border-radius:8px; background:#0d3276; color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .del { padding:10px 16px; border:none; border-radius:8px; background:#fdeaea; color:#b91c1c; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .msg { font-size:12px; margin-top:8px; text-align:center; }
 </style>
 </head>
 <body>
-
-<header>
-  <div class="logo">REPAIR<span>.</span></div>
+<div class="top">
+  <h1>العملاء</h1>
   <nav>
-    <a href="index.html">الرئيسية</a>
-    <a href="index.html#services">خدماتنا</a>
-    <a href="index.html#contact">اطلب صيانة</a>
+    <a href="admin.html">الطلبات</a>
+    <a href="admin-technicians.html">الفنيين</a>
   </nav>
-  <div class="header-actions">
-    <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-        <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
-      </svg>
-      <span class="bell-count" id="bellCount" style="display:none">0</span>
-    </button>
-    <a href="cust-profile.html" class="hdr-btn hdr-profile" title="ملفي الشخصي">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-      <span>ملفي</span>
-    </a>
-    <a href="#" id="logoutBtn" class="hdr-btn hdr-quit" title="تسجيل خروج">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
-      <span>تسجيل خروج</span>
-    </a>
-  </div>
-</header>
-
-<div class="bell-panel" id="bellPanel">
-  <div class="bell-head">الإشعارات</div>
-  <div class="bell-list" id="bellList"></div>
 </div>
 
-<div class="cust-wrap">
-  <div class="cust-top">
-    <h1>طلباتي</h1>
-    <div class="cust-links">
-      <a href="index.html#contact" class="solid">اطلب صيانة جديدة</a>
-      <a href="rate.html">قيّم طلب</a>
-    </div>
+<div class="wrap">
+  <div class="bar">
+    <input type="text" id="search" placeholder="ابحث بالاسم أو الإيميل أو الموبايل">
+    <span class="count" id="count"></span>
   </div>
-  <p class="cust-sub" id="welcome">جاري التحميل...</p>
-
-  <div class="cust-stats">
-    <div class="cust-stat"><strong id="stTotal">0</strong><span>كل الطلبات</span></div>
-    <div class="cust-stat"><strong id="stOpen">0</strong><span>شغال عليها</span></div>
-    <div class="cust-stat"><strong id="stDone">0</strong><span>خلصت</span></div>
-  </div>
-
-  <div id="list"></div>
+  <div class="grid" id="list"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script>
-const LABEL = {
-  new: 'مستني فني',
-  accepted: 'فني قبله',
-  in_progress: 'جاري التنفيذ',
-  done: 'مكتمل',
-  cancelled: 'ملغي'
-};
+const ADMIN_EMAILS = ['yh1608171@gmail.com'];
 
-const list = document.getElementById('list');
+let all = [];
+const listEl = document.getElementById('list');
+const searchEl = document.getElementById('search');
+const countEl = document.getElementById('count');
+
+async function checkAuth() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) { window.location.replace('login.html'); return false; }
+  const email = (session.user.email || '').toLowerCase();
+  if (!ADMIN_EMAILS.includes(email)) {
+    alert('الصفحة دي للإدارة بس.');
+    window.location.replace('index.html');
+    return false;
+  }
+  return true;
+}
 
 function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text) n.textContent = text;
+  return n;
 }
 
-function line(k, v) {
-  const d = el('div', 'row-line');
-  d.appendChild(el('span', 'k', k));
-  d.appendChild(el('span', 'v', v || '—'));
-  return d;
+function fmtDate(v) {
+  if (!v) return '';
+  try { return new Date(v).toLocaleDateString('ar-EG'); } catch (e) { return ''; }
 }
 
-async function boot() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session) { window.location.replace('login.html'); return; }
+function render() {
+  const term = searchEl.value.trim().toLowerCase();
+  listEl.innerHTML = '';
 
-  const uid = session.user.id;
-  const meta = session.user.user_metadata || {};
-  MYUID = uid;
-  myCustName = meta.full_name || '';
-  const phone = meta.phone || '';
+  const shown = all.filter(function (c) {
+    if (!term) return true;
+    return [c.full_name, c.email, c.phone, c.address].some(function (f) {
+      return f && String(f).toLowerCase().indexOf(term) !== -1;
+    });
+  });
 
-  document.getElementById('welcome').textContent = meta.full_name
-    ? 'أهلاً ' + meta.full_name + ' — دي كل طلباتك وحالتها.'
-    : 'دي كل طلباتك وحالتها.';
+  countEl.textContent = shown.length + ' من ' + all.length;
 
-  let rows = [];
-  const r1 = await supabaseClient.from('repair_requests').select('*')
-    .eq('customer_id', uid).order('created_at', { ascending: false });
-
-  if (!r1.error && r1.data && r1.data.length) {
-    rows = r1.data;
-  } else if (phone) {
-    const r2 = await supabaseClient.from('repair_requests').select('*')
-      .eq('customer_phone', phone).order('created_at', { ascending: false });
-    if (!r2.error && r2.data) rows = r2.data;
-  }
-
-  const techIds = rows.map(function (r) { return r.technician_id; }).filter(Boolean);
-  const names = {};
-  if (techIds.length) {
-    const t = await supabaseClient.from('technicians').select('user_id, full_name').in('user_id', techIds);
-    if (!t.error && t.data) t.data.forEach(function (x) { names[x.user_id] = x.full_name; });
-  }
-
-  document.getElementById('stTotal').textContent = rows.length;
-  document.getElementById('stOpen').textContent = rows.filter(function (r) {
-    return r.status === 'accepted' || r.status === 'in_progress';
-  }).length;
-  document.getElementById('stDone').textContent = rows.filter(function (r) {
-    return r.status === 'done';
-  }).length;
-
-  if (!rows.length) {
-    const e = el('div', 'empty');
-    e.appendChild(el('p', null, 'لسه مبعتتش أي طلب.'));
-    const a = el('a', null, 'اطلب صيانة دلوقتي');
-    a.href = 'index.html#contact';
-    e.appendChild(a);
-    list.appendChild(e);
+  if (!shown.length) {
+    listEl.appendChild(el('div', 'meta', 'مفيش عملاء مطابقين.'));
     return;
   }
 
-  rows.forEach(function (r) {
-    const st = r.status || 'new';
-    const card = el('div', 'cust-card');
+  shown.forEach(function (c) {
+    const card = el('div', 'card', '');
 
-    const head = el('div', 'ch');
-    head.appendChild(el('b', null, r.device_type || 'طلب'));
-    head.appendChild(el('span', 'badge b-' + st, LABEL[st] || 'جديد'));
+    const head = el('div', 'head', '');
+    const mail = el('div', 'mail', c.email || 'من غير إيميل');
+    head.appendChild(mail);
     card.appendChild(head);
 
-    card.appendChild(line('العطل', r.problem || r.problem_description));
-    card.appendChild(line('العنوان', r.customer_address));
-    if (r.created_at) {
-      card.appendChild(line('التاريخ', new Date(r.created_at).toLocaleDateString('ar-EG')));
-    }
+    card.appendChild(el('div', 'meta', 'اتسجل في ' + fmtDate(c.created_at)));
 
-    if (r.technician_id) {
-      const note = el('div', 'tech-note');
-      const nm = names[r.technician_id] || 'فني';
-      if (st === 'done') {
-        note.textContent = 'الفني ' + nm + ' خلّص الطلب. تقييمك بيفرق — قيّمه من صفحة «قيّم طلبك».';
-      } else if (st === 'in_progress') {
-        note.textContent = 'الفني ' + nm + ' شغال على طلبك دلوقتي.';
-      } else {
-        note.textContent = 'الفني ' + nm + ' قبل طلبك وهيتواصل معاك على ' + (r.customer_phone || 'رقمك') + '.';
+    const fields = [
+      ['الاسم', 'full_name', c.full_name || ''],
+      ['الموبايل', 'phone', c.phone || ''],
+      ['العنوان', 'address', c.address || '']
+    ];
+
+    const inputs = {};
+    fields.forEach(function (f) {
+      card.appendChild(el('label', '', f[0]));
+      const inp = document.createElement('input');
+      inp.className = 'f';
+      inp.type = 'text';
+      inp.value = f[2];
+      inputs[f[1]] = inp;
+      card.appendChild(inp);
+    });
+
+    const row = el('div', 'row', '');
+    const save = el('button', 'save', 'حفظ');
+    const del = el('button', 'del', 'حذف');
+    row.appendChild(save);
+    row.appendChild(del);
+    card.appendChild(row);
+
+    const msg = el('div', 'msg', '');
+    card.appendChild(msg);
+
+    save.addEventListener('click', async function () {
+      save.disabled = true;
+      msg.style.color = '#697589';
+      msg.textContent = 'جاري الحفظ...';
+
+      const { error } = await supabaseClient
+        .from('customers')
+        .update({
+          full_name: inputs.full_name.value.trim(),
+          phone: inputs.phone.value.trim(),
+          address: inputs.address.value.trim()
+        })
+        .eq('id', c.id);
+
+      save.disabled = false;
+
+      if (error) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = 'حصل خطأ: ' + error.message;
+        return;
       }
-      card.appendChild(note);
-    }
 
-    if (r.technician_id) {
-      const cbtn = el('button', 'chat-btn', 'رسالة للفني');
-      cbtn.type = 'button';
-      cbtn.dataset.chatReq = String(r.id);
-      cbtn.dataset.chatName = names[r.technician_id] || 'الفني';
-      cbtn.dataset.chatSub = r.device_type || '';
-      cbtn.addEventListener('click', function () {
-        openChat(String(r.id), cbtn.dataset.chatName, cbtn.dataset.chatSub);
-      });
-      const dot = document.createElement('span');
-      dot.className = 'chat-dot';
-      dot.style.display = 'none';
-      cbtn.appendChild(dot);
-      card.appendChild(cbtn);
-    }
+      msg.style.color = '#15803d';
+      msg.textContent = 'تم الحفظ.';
+      await load();
+    });
 
-    list.appendChild(card);
+    del.addEventListener('click', async function () {
+      if (!confirm('تحذف العميل ده من اللستة؟ (حسابه نفسه مش بيتحذف)')) return;
+
+      const { error } = await supabaseClient
+        .from('customers')
+        .delete()
+        .eq('id', c.id);
+
+      if (error) {
+        msg.style.color = '#b91c1c';
+        msg.textContent = 'حصل خطأ: ' + error.message;
+        return;
+      }
+      await load();
+    });
+
+    listEl.appendChild(card);
   });
-
-  CUST_ROWS = rows;
-  markNewMessages(rows);
-  refreshBell();
-  if (!custBellTimer) custBellTimer = setInterval(refreshBell, 20000);
 }
 
-
-// ================== الشات مع الفني ==================
-let MYUID = '';
-let myCustName = '';
-let chatReqId = null;
-let chatTimer = null;
-
-function seenKey(id) { return 'repair_chat_seen_' + id; }
-function getSeen(id) { try { return localStorage.getItem(seenKey(id)) || ''; } catch (e) { return ''; } }
-function setSeen(id, ts) { try { localStorage.setItem(seenKey(id), ts || new Date().toISOString()); } catch (e) {} }
-
-function buildChatShell() {
-  let ov = document.getElementById('chatOverlay');
-  if (ov) return ov;
-  ov = document.createElement('div');
-  ov.id = 'chatOverlay';
-  ov.className = 'chat-overlay';
-  ov.innerHTML =
-    '<div class="chat-box">' +
-      '<div class="chat-head">' +
-        '<b id="chatTitle">المحادثة<span id="chatSub"></span></b>' +
-        '<button type="button" class="chat-close" id="chatClose">×</button>' +
-      '</div>' +
-      '<div class="chat-body" id="chatBody"></div>' +
-      '<div class="chat-input">' +
-        '<textarea id="chatText" rows="1" placeholder="اكتب رسالتك للفني..."></textarea>' +
-        '<button type="button" id="chatSend">إرسال</button>' +
-      '</div>' +
-    '</div>';
-  document.body.appendChild(ov);
-  return ov;
-}
-
-async function loadChat() {
-  if (!chatReqId) return;
-  const body = document.getElementById('chatBody');
+async function load() {
   const { data, error } = await supabaseClient
-    .from('request_messages')
-    .select('*')
-    .eq('request_id', String(chatReqId))
-    .order('created_at', { ascending: true });
+    .from('customers')
+    .select('id, user_id, email, full_name, phone, address, created_at')
+    .order('created_at', { ascending: false });
 
   if (error) {
-    body.innerHTML = '<div class="chat-empty">الشات لسه مش متظبط.<br>شغّل ملف chat-sql.txt في Supabase.</div>';
+    listEl.innerHTML = '';
+    listEl.appendChild(el('div', 'meta', 'حصل خطأ في التحميل: ' + error.message + ' — لو الجدول مش موجود، نفّذ كود الـ SQL الأول.'));
     return;
   }
 
-  if (!data || !data.length) {
-    body.innerHTML = '<div class="chat-empty">مفيش رسائل لسه.<br>الفني هيكلمك هنا قبل ما يتصل.</div>';
-    return;
-  }
-
-  const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
-  body.innerHTML = '';
-  data.forEach(function (m) {
-    const mine = String(m.sender_role) === 'customer';
-    const d = document.createElement('div');
-    d.className = 'msg ' + (mine ? 'me' : 'them');
-    d.textContent = m.body || '';
-    const t = document.createElement('span');
-    t.className = 'msg-time';
-    t.textContent = m.created_at ? new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
-    d.appendChild(t);
-    body.appendChild(d);
-  });
-
-  if (nearBottom) body.scrollTop = body.scrollHeight;
-
-  const last = data[data.length - 1];
-  setSeen(chatReqId, last.created_at || new Date().toISOString());
-  const btn = document.querySelector('.chat-btn[data-chat-req="' + chatReqId + '"] .chat-dot');
-  if (btn) btn.style.display = 'none';
-  refreshBell();
+  all = data || [];
+  render();
 }
 
-function openChat(reqId, name, sub) {
-  chatReqId = reqId;
-  const ov = buildChatShell();
-  document.getElementById('chatTitle').firstChild.nodeValue = name || 'الفني';
-  document.getElementById('chatSub').textContent = sub || '';
-  ov.classList.add('on');
-  loadChat();
-  if (chatTimer) clearInterval(chatTimer);
-  chatTimer = setInterval(loadChat, 5000);
-}
+searchEl.addEventListener('input', render);
 
-function closeChat() {
-  const ov = document.getElementById('chatOverlay');
-  if (ov) ov.classList.remove('on');
-  if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
-  chatReqId = null;
-}
-
-document.addEventListener('click', function (e) {
-  if (e.target && e.target.id === 'chatClose') closeChat();
-  if (e.target && e.target.id === 'chatOverlay') closeChat();
-});
-
-document.addEventListener('click', async function (e) {
-  if (!e.target || e.target.id !== 'chatSend') return;
-  const ta = document.getElementById('chatText');
-  const btn = e.target;
-  const text = (ta.value || '').trim();
-  if (!text || !chatReqId) return;
-
-  btn.disabled = true;
-  const { error } = await supabaseClient.from('request_messages').insert([{
-    request_id: String(chatReqId),
-    sender_id: MYUID,
-    sender_role: 'customer',
-    sender_name: myCustName,
-    body: text
-  }]);
-  btn.disabled = false;
-
-  if (error) { alert('الرسالة مبعتتش: ' + error.message); return; }
-  ta.value = '';
-  await loadChat();
-  const body = document.getElementById('chatBody');
-  body.scrollTop = body.scrollHeight;
-});
-
-async function markNewMessages(rows) {
-  const withTech = (rows || []).filter(function (r) { return r.technician_id; });
-  if (!withTech.length) return;
-  const ids = withTech.map(function (r) { return String(r.id); });
-  const { data, error } = await supabaseClient
-    .from('request_messages')
-    .select('request_id, sender_role, created_at')
-    .in('request_id', ids)
-    .eq('sender_role', 'technician');
-  if (error || !data) return;
-
-  const lastByReq = {};
-  data.forEach(function (m) {
-    const k = String(m.request_id);
-    if (!lastByReq[k] || m.created_at > lastByReq[k]) lastByReq[k] = m.created_at;
-  });
-
-  Object.keys(lastByReq).forEach(function (id) {
-    if (lastByReq[id] > getSeen(id)) {
-      const dot = document.querySelector('.chat-btn[data-chat-req="' + id + '"] .chat-dot');
-      if (dot) dot.style.display = 'inline-block';
-    }
-  });
-}
-
-
-// ================== جرس إشعارات العميل ==================
-let CUST_ROWS = [];
-let custBellTimer = null;
-
-async function refreshBell() {
-  const countEl = document.getElementById('bellCount');
-  const listEl = document.getElementById('bellList');
-  if (!countEl || !listEl) return;
-
-  const withTech = (CUST_ROWS || []).filter(function (r) { return r.technician_id; });
-  if (!withTech.length) { countEl.style.display = 'none'; return; }
-
-  const ids = withTech.map(function (r) { return String(r.id); });
-  const { data, error } = await supabaseClient
-    .from('request_messages')
-    .select('request_id, sender_role, sender_name, body, created_at')
-    .in('request_id', ids)
-    .eq('sender_role', 'technician')
-    .order('created_at', { ascending: false })
-    .limit(40);
-
-  if (error || !data) { countEl.style.display = 'none'; return; }
-
-  const unseen = data.filter(function (m) {
-    return (m.created_at || '') > getSeen(String(m.request_id));
-  });
-
-  if (unseen.length) {
-    countEl.textContent = unseen.length > 9 ? '9+' : String(unseen.length);
-    countEl.style.display = 'flex';
-    const btn = document.getElementById('bellBtn');
-    if (btn && !btn.dataset.rung) {
-      btn.classList.add('ring');
-      btn.dataset.rung = '1';
-      setTimeout(function () { btn.classList.remove('ring'); }, 700);
-    }
-  } else {
-    countEl.style.display = 'none';
-  }
-
-  listEl.innerHTML = '';
-  if (!data.length) {
-    listEl.innerHTML = '<div class="bell-empty">مفيش إشعارات لسه</div>';
-    return;
-  }
-
-  const done = {};
-  data.forEach(function (m) {
-    const rid = String(m.request_id);
-    if (done[rid]) return;
-    done[rid] = true;
-
-    const req = CUST_ROWS.filter(function (r) { return String(r.id) === rid; })[0];
-    if (!req) return;
-
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'bell-item';
-    const nm = document.createElement('b');
-    nm.textContent = 'رسالة من ' + (m.sender_name || 'الفني');
-    const bd = document.createElement('span');
-    bd.textContent = (m.body || '').slice(0, 60);
-    const tm = document.createElement('em');
-    tm.textContent = (req.device_type || '') + (m.created_at ? ' — ' + new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
-    item.appendChild(nm);
-    item.appendChild(bd);
-    item.appendChild(tm);
-    item.addEventListener('click', function () {
-      const p = document.getElementById('bellPanel');
-      if (p) p.classList.remove('on');
-      openChat(rid, m.sender_name || 'الفني', req.device_type || '');
-    });
-    listEl.appendChild(item);
-  });
-
-  if (!listEl.children.length) listEl.innerHTML = '<div class="bell-empty">مفيش إشعارات لسه</div>';
-}
-
-document.addEventListener('click', function (e) {
-  if (!e.target) return;
-  const btn = e.target.closest ? e.target.closest('#bellBtn') : null;
-  if (btn) {
-    const p = document.getElementById('bellPanel');
-    if (p) p.classList.toggle('on');
-    if (p && p.classList.contains('on')) refreshBell();
-    return;
-  }
-  if (!e.target.closest || !e.target.closest('#bellPanel')) {
-    const p = document.getElementById('bellPanel');
-    if (p) p.classList.remove('on');
-  }
-});
-
-document.getElementById('logoutBtn').addEventListener('click', function (e) {
-  e.preventDefault();
-  supabaseClient.auth.signOut().then(function () { window.location.href = 'index.html'; });
-});
-
-boot().catch(function (e) {
-  list.textContent = 'حصل خطأ في التحميل: ' + e.message;
-});
+(async function init() {
+  const ok = await checkAuth();
+  if (!ok) return;
+  await load();
+})();
 </script>
 </body>
 </html>

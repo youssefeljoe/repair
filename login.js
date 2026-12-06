@@ -25,27 +25,10 @@ authForm.addEventListener('submit', async (e) => {
   }
 });
 
-// إنشاء حساب جديد
-signupBtn.addEventListener('click', async () => {
-  if (!emailInput.value.trim() || !passwordInput.value) {
-    authMessage.textContent = 'اكتب البريد الإلكتروني وكلمة المرور الأول.';
-    authMessage.style.color = 'red';
-    return;
-  }
-
-  authMessage.textContent = 'جاري إنشاء الحساب...';
-  authMessage.style.color = 'black';
-
-  const { data, error } = await supabaseClient.auth.signUp({
-    email: emailInput.value.trim(),
-    password: passwordInput.value
-  });
-
-  if (error) {
-    authMessage.textContent = 'حصل خطأ: ' + error.message;
-    authMessage.style.color = 'red';
-  } else {
-    authMessage.textContent = 'تم إنشاء الحساب بنجاح! لو مطلوب تأكيد الإيميل راجع بريدك.';
-    authMessage.style.color = 'green';
-  }
+// إنشاء حساب جديد: يوديه على صفحة التسجيل المناسبة حسب نوع الحساب
+signupBtn.addEventListener('click', function (e) {
+  e.preventDefault();
+  var roleEl = document.getElementById('userRole');
+  var role = roleEl ? roleEl.value : 'customer';
+  window.location.href = (role === 'technician') ? 'tech-account.html' : 'signup.html';
 });

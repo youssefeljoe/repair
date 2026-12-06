@@ -1,112 +1,759 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>REPAIR | لوحة التحكم</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-      .header-actions {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REPAIR | لوحة التحكم</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  * { box-sizing: border-box; }
 
-      .top-btn {
-        text-decoration: none;
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 700;
-        padding: 11px 18px;
-        border-radius: 8px;
-        white-space: nowrap;
-        transition: .2s;
-        display: inline-block;
-      }
+  .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .top-btn {
+    text-decoration:none; font-family:inherit; font-size:14px; font-weight:700;
+    padding:11px 18px; border-radius:8px; white-space:nowrap; transition:.2s; display:inline-block;
+  }
+  .top-btn.solid { background:#f49b36; color:#fff; border:2px solid #f49b36; }
+  .top-btn.line { background:#fff; color:#4C1D95; border:2px solid #E4DBF7; }
+  .top-btn.line:hover { border-color:#4C1D95; }
+  .top-btn.quit { background:#fff; color:#f49b36; border:2px solid #f49b36; }
+  .top-btn.quit:hover { background:#FFF6EC; }
 
-      .top-btn.solid { background: #f49b36; color: #fff; border: 2px solid #f49b36; }
-      .top-btn.solid:hover { background: #e08b28; border-color: #e08b28; }
+  /* ===== هيكل اللوحة: منيو جانبي + خانة لكل قسم ===== */
+  .adm-shell { display:flex; align-items:flex-start; min-height:calc(100vh - 76px); background:#f7f9fc; }
 
-      .top-btn.line { background: #fff; color: #4C1D95; border: 2px solid #E4DBF7; }
-      .top-btn.line:hover { border-color: #4C1D95; }
+  .adm-side {
+    width:236px; flex:0 0 236px; align-self:stretch;
+    background:#fff; border-left:1px solid #E4DBF7;
+    padding:18px 12px; position:sticky; top:0;
+  }
+  .adm-side h4 { font-size:12px; color:#94a3b8; font-weight:700; margin:0 8px 12px; letter-spacing:.3px; }
+  .adm-tab {
+    display:block; width:100%; padding:14px 16px; margin-bottom:8px;
+    border:none; border-radius:12px; background:#F7F3FF; color:#3B1578;
+    font-family:inherit; font-size:15px; font-weight:700; text-align:right;
+    cursor:pointer; transition:.16s;
+  }
+  .adm-tab:hover { background:#EDE7FB; }
+  .adm-tab.active { background:#4C1D95; color:#fff; box-shadow:0 4px 14px rgba(76,29,149,.25); }
 
-      .top-btn.quit { background: #fff; color: #f49b36; border: 2px solid #f49b36; }
-      .top-btn.quit:hover { background: #FFF6EC; }
+  .adm-main { flex:1; min-width:0; padding:26px 3% 60px; }
+  .adm-panel { display:none; }
+  .adm-panel.active { display:block; }
 
-      .dashboard .requests .request-card {
-        border-top: 5px solid #E4DBF7;
-        border-radius: 16px;
-        box-shadow: 0 4px 16px rgba(76, 29, 149, .07);
-      }
+  .adm-h { font-size:22px; color:#3B1578; margin:0 0 6px; }
+  .adm-sub { font-size:13.5px; color:#6B6480; margin:0 0 20px; }
 
-      .dashboard .requests .card-head { border-bottom: 1px dashed #EFEAF9; padding-bottom: 12px; }
-      .dashboard .requests .card-name { font-size: 16.5px; }
+  /* ===== شبكة الكروت (فنيين / عملاء) ===== */
+  .bar { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .bar input {
+    flex:1; min-width:220px; padding:12px 14px; border:1px solid #d8e0ee;
+    border-radius:10px; font-family:inherit; font-size:14px; background:#fff;
+  }
+  .count { color:#94a3b8; font-size:13px; align-self:center; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
+  .card {
+    background:#fff; border:1px solid #E4DBF7; border-radius:14px; padding:18px;
+    box-shadow:0 2px 10px rgba(76,29,149,.06);
+  }
+  .card .head {
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    border-bottom:1px solid #F0EAFB; padding-bottom:10px; margin-bottom:12px;
+  }
+  .card .mail { font-weight:700; color:#3B1578; font-size:14px; word-break:break-all; }
+  .card .meta { color:#94a3b8; font-size:12px; margin-bottom:10px; }
+  .card label { display:block; font-size:12px; font-weight:600; color:#6B6480; margin-bottom:4px; }
+  .card input.f {
+    width:100%; padding:9px 11px; border:1px solid #E0D8F2; border-radius:8px;
+    font-family:inherit; font-size:14px; margin-bottom:10px; color:#17243b;
+  }
+  .card .row { display:flex; gap:8px; align-items:center; margin-top:6px; }
+  .card .save { flex:1; padding:10px; border:none; border-radius:8px; background:#4C1D95; color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .card .del { padding:10px 16px; border:none; border-radius:8px; background:#fdeaea; color:#b91c1c; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .card .msg { font-size:12px; margin-top:8px; text-align:center; }
+  .state { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .state.on { background:#e7f6ee; color:#15803d; }
+  .state.off { background:#f1f5f9; color:#64748b; }
 
-      @media (max-width: 640px) {
-        header { flex-wrap: wrap; gap: 14px; }
-        .header-actions { width: 100%; justify-content: center; }
-        .stats { grid-template-columns: 1fr; }
-      }
-    </style>
+  /* ===== قسم الطلبات ===== */
+  .dashboard h1 { font-size:22px; color:#3B1578; margin:0 0 4px; }
+  .dashboard p { font-size:13.5px; color:#6B6480; margin:0 0 20px; }
+  .dashboard .requests .request-card {
+    border-top:5px solid #E4DBF7; border-radius:16px;
+    box-shadow:0 4px 16px rgba(76,29,149,.07);
+  }
+  .dashboard .requests .card-head { border-bottom:1px dashed #EFEAF9; padding-bottom:12px; }
+  .dashboard .requests .card-name { font-size:16.5px; }
+
+  @media (max-width: 820px) {
+    .adm-shell { flex-direction:column; }
+    .adm-side {
+      width:100%; flex:1 1 auto; position:static; align-self:stretch;
+      display:flex; gap:8px; overflow-x:auto; padding:12px;
+      border-left:none; border-bottom:1px solid #E4DBF7;
+    }
+    .adm-side h4 { display:none; }
+    .adm-tab { width:auto; flex:0 0 auto; margin-bottom:0; padding:11px 18px; white-space:nowrap; }
+    .adm-main { padding:18px 14px 50px; }
+    .grid { grid-template-columns:1fr; }
+    header { flex-wrap:wrap; gap:14px; }
+    .header-actions { width:100%; justify-content:center; }
+    .stats { grid-template-columns:1fr; }
+  }
+</style>
+<style>
+  /* ===== قسم الصفحة الرئيسية ===== */
+  .cn-box { background:#fff; border:1px solid #E4DBF7; border-radius:14px; padding:20px; margin-bottom:18px; box-shadow:0 2px 10px rgba(76,29,149,.05); }
+  .cn-box h3 { margin:0 0 12px; color:#3B1578; font-size:17px; }
+  .cn-box label { display:block; font-size:13px; color:#6B6480; margin:12px 0 6px; font-weight:700; }
+  .cn-box input[type=text], .cn-box textarea {
+    width:100%; padding:11px 13px; border:1px solid #d8e0ee; border-radius:10px;
+    font-family:inherit; font-size:14px; background:#fff; color:#17243b;
+  }
+  .cn-box textarea { resize:vertical; line-height:1.7; }
+  .cn-hint { font-size:12.5px; color:#8A83A3; margin:0 0 12px; line-height:1.8; }
+  .cn-save { margin-top:14px; padding:11px 22px; border:none; border-radius:10px; background:#4C1D95; color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .cn-save:hover { background:#3B1578; }
+  .cn-msg { margin-inline-start:12px; font-size:13px; font-weight:700; }
+  .cn-add { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:flex-start; }
+  .cn-add input[type=text] { flex:1; min-width:170px; width:auto; }
+  .cn-add .cn-save { margin-top:0; white-space:nowrap; }
+  .cn-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:10px 0; border-bottom:1px dashed #EFEAF9; }
+  .cn-row:last-child { border-bottom:none; }
+  .cn-row input[type=text] { width:auto; padding:9px 12px; }
+  .cn-row input.t { flex:2; min-width:150px; }
+  .cn-row input.g { flex:1.3; min-width:120px; }
+  .cn-chk { display:flex; align-items:center; gap:6px; font-size:13px; color:#6B6480; white-space:nowrap; margin:0; font-weight:700; }
+  .cn-chk input { width:16px; height:16px; accent-color:#4C1D95; }
+  .cn-mini { padding:9px 14px; border:1.5px solid #4C1D95; background:#fff; color:#4C1D95; border-radius:9px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .cn-mini.danger { border-color:#ef4444; color:#ef4444; }
+  @media (max-width:640px) {
+    .cn-row input.t, .cn-row input.g { flex:1 1 100%; }
+    .cn-add input[type=text] { flex:1 1 100%; }
+    .cn-add .cn-save { width:100%; }
+  }
+</style>
 </head>
 
 <body>
 
 <header>
-    <div class="logo">REPAIR<span>.</span></div>
-    <h3>لوحة تحكم الإدارة</h3>
-    <div class="header-actions">
-      <a href="admin-technicians.html" class="top-btn solid">الفنيين</a>
-      <a href="index.html" class="top-btn line">العودة للموقع</a>
-      <a href="#" id="adminLogout" class="top-btn quit">تسجيل خروج</a>
-    </div>
+  <div class="logo">REPAIR<span>.</span></div>
+  <h3>لوحة تحكم الإدارة</h3>
+  <div class="header-actions">
+    <a href="index.html" class="top-btn line">العودة للموقع</a>
+    <a href="#" id="adminLogout" class="top-btn quit">تسجيل خروج</a>
+  </div>
 </header>
 
-    <main class="dashboard">
+<div class="adm-shell" id="admShell" style="visibility:hidden">
 
-        <h1>لوحة التحكم</h1>
+  <aside class="adm-side">
+    <h4>أقسام اللوحة</h4>
+    <button type="button" class="adm-tab active" data-panel="requests">الطلبات</button>
+    <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
+    <button type="button" class="adm-tab" data-panel="customers">العملاء</button>
+    <button type="button" class="adm-tab" data-panel="content">الصفحة الرئيسية</button>
+  </aside>
+
+  <main class="adm-main">
+
+    <!-- ================= الطلبات ================= -->
+    <section class="adm-panel active" id="panel-requests">
+      <div class="dashboard">
+        <h1>الطلبات</h1>
         <p>إدارة ومتابعة طلبات فحص الأجهزة</p>
 
         <div class="stats">
-            <div class="stat-card">
-                <h3>إجمالي الطلبات</h3>
-                <strong id="totalRequests">0</strong>
-            </div>
-
-            <div class="stat-card">
-                <h3>طلبات جديدة</h3>
-                <strong id="newRequests">0</strong>
-            </div>
-
-            <div class="stat-card">
-                <h3>طلبات مكتملة</h3>
-                <strong id="completedRequests">0</strong>
-            </div>
+          <div class="stat-card"><h3>إجمالي الطلبات</h3><strong id="totalRequests">0</strong></div>
+          <div class="stat-card"><h3>طلبات جديدة</h3><strong id="newRequests">0</strong></div>
+          <div class="stat-card"><h3>طلبات مكتملة</h3><strong id="completedRequests">0</strong></div>
         </div>
 
         <section class="requests">
-            <h2>طلبات العملاء</h2>
-
-            <div id="requestsList">
-                لا توجد طلبات حتى الآن
-            </div>
+          <h2>طلبات العملاء</h2>
+          <div id="requestsList">لا توجد طلبات حتى الآن</div>
         </section>
+      </div>
+    </section>
 
-    </main>
+    <!-- ================= الفنيين ================= -->
+    <section class="adm-panel" id="panel-technicians">
+      <h2 class="adm-h">الفنيين</h2>
+      <p class="adm-sub">كل فني وبياناته قدامك — تعدّل وتحفظ، أو توقف حسابه.</p>
+      <div class="bar">
+        <input type="text" id="techSearch" placeholder="ابحث بالاسم أو الإيميل أو الموبايل أو المنطقة">
+        <span class="count" id="techCount"></span>
+      </div>
+      <div class="grid" id="techList"></div>
+    </section>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- ================= العملاء ================= -->
+    <section class="adm-panel" id="panel-customers">
+      <h2 class="adm-h">العملاء</h2>
+      <p class="adm-sub">كل عميل سجّل على الموقع بيظهر هنا أوتوماتيك.</p>
+      <div class="bar">
+        <input type="text" id="custSearch" placeholder="ابحث بالاسم أو الإيميل أو الموبايل">
+        <span class="count" id="custCount"></span>
+      </div>
+      <div class="grid" id="custList"></div>
+    </section>
+
+    <!-- ================= الصفحة الرئيسية ================= -->
+    <section class="adm-panel" id="panel-content">
+      <h2 class="adm-h">الصفحة الرئيسية</h2>
+      <p class="adm-sub">أي تعديل هنا بيظهر على الموقع بعد ما تعمل ريفريش.</p>
+
+      <div class="cn-box">
+        <h3>نصوص الصفحة</h3>
+        <label>الشريط الصغير فوق العنوان</label>
+        <input type="text" id="c_hero_tag">
+        <label>العنوان الكبير</label>
+        <input type="text" id="c_hero_title">
+        <label>السطر الملون تحت العنوان</label>
+        <input type="text" id="c_hero_highlight">
+        <label>الوصف</label>
+        <textarea id="c_hero_text" rows="3"></textarea>
+        <label>عنوان «من نحن»</label>
+        <input type="text" id="c_about_title">
+        <label>نص «من نحن»</label>
+        <textarea id="c_about_text" rows="4"></textarea>
+        <button type="button" class="cn-save" id="saveTexts">حفظ النصوص</button>
+        <span class="cn-msg" id="textsMsg"></span>
+      </div>
+
+      <div class="cn-box">
+        <h3>البنرات والإعلانات</h3>
+        <p class="cn-hint">البنر بيظهر تحت العنوان الكبير في الرئيسية. لو حطيت لينك صورة بتظهر الصورة، ولو حطيت لينك تحويل البنر يبقى دوسة تودّي على اللينك.</p>
+        <div class="cn-add">
+          <input type="text" id="b_title" placeholder="عنوان البنر (مطلوب)">
+          <input type="text" id="b_sub" placeholder="وصف قصير (اختياري)">
+          <input type="text" id="b_img" placeholder="لينك صورة (اختياري)">
+          <input type="text" id="b_link" placeholder="لينك تحويل (اختياري)">
+          <button type="button" class="cn-save" id="addBanner">+ إضافة بنر</button>
+        </div>
+        <span class="cn-msg" id="bannerMsg"></span>
+        <div id="bannerList"></div>
+      </div>
+
+      <div class="cn-box">
+        <h3>الخدمات</h3>
+        <p class="cn-hint">أي خدمة تضيفها هنا بتظهر في الرئيسية، وأول ما العميل يدوس عليها بيروح على الفورم والخدمة مختارة لوحدها. شيل علامة «ظاهرة» لو عايز تخفيها من غير ما تمسحها.</p>
+        <div class="cn-add">
+          <input type="text" id="s_title" placeholder="اسم الخدمة (مثال: غسالة)">
+          <input type="text" id="s_group" placeholder="المجموعة (مثال: أجهزة منزلية)">
+          <button type="button" class="cn-save" id="addService">+ إضافة خدمة</button>
+        </div>
+        <span class="cn-msg" id="svcMsg"></span>
+        <div id="serviceList"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-<script src="admin.js"></script>
+
 <script>
-  (function () {
-    var out = document.getElementById('adminLogout');
-    if (!out) return;
+/* ================= حماية الصفحة + التنقل بين الخانات ================= */
+(function () {
+  var ADMIN_EMAILS = ['yh1608171@gmail.com'];
+  var shell = document.getElementById('admShell');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.adm-tab'));
+
+  function show(name) {
+    tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.panel === name); });
+    Array.prototype.forEach.call(document.querySelectorAll('.adm-panel'), function (p) {
+      p.classList.toggle('active', p.id === 'panel-' + name);
+    });
+    if (history.replaceState) history.replaceState(null, '', '#' + name);
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      show(t.dataset.panel);
+      window.scrollTo(0, 0);
+    });
+  });
+
+  var start = (location.hash || '').replace('#', '');
+  show(['requests', 'technicians', 'customers', 'content'].indexOf(start) !== -1 ? start : 'requests');
+
+  var out = document.getElementById('adminLogout');
+  if (out) {
     out.addEventListener('click', function (e) {
       e.preventDefault();
       supabaseClient.auth.signOut().then(function () { window.location.href = 'index.html'; });
     });
+  }
+
+  supabaseClient.auth.getSession().then(function (res) {
+    var session = res && res.data ? res.data.session : null;
+    if (!session) { window.location.replace('login.html'); return; }
+    var email = (session.user.email || '').toLowerCase();
+    if (ADMIN_EMAILS.indexOf(email) === -1) {
+      alert('الصفحة دي للإدارة بس.');
+      window.location.replace('index.html');
+      return;
+    }
+    shell.style.visibility = 'visible';
+  });
+})();
+</script>
+
+<script>
+/* ================= قسم الفنيين ================= */
+(function () {
+  var listEl = document.getElementById('techList');
+  var searchEl = document.getElementById('techSearch');
+  var countEl = document.getElementById('techCount');
+  var all = [];
+  var ratingsAgg = {};
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function starsText(avg, n) {
+    if (!n) return '☆☆☆☆☆';
+    var full = Math.round(avg);
+    return '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full);
+  }
+
+  function render() {
+    var term = searchEl.value.trim().toLowerCase();
+    listEl.innerHTML = '';
+
+    var shown = all.filter(function (t) {
+      if (!term) return true;
+      return [t.full_name, t.phone, t.address, t.specialty, t.email].some(function (f) {
+        return f && String(f).toLowerCase().indexOf(term) !== -1;
+      });
+    });
+
+    if (countEl) countEl.textContent = shown.length + ' من ' + all.length;
+
+    if (!shown.length) {
+      listEl.appendChild(el('div', 'meta', 'مفيش فنيين مطابقين.'));
+      return;
+    }
+
+    shown.forEach(function (t) {
+      var a = ratingsAgg[t.id] || { sum: 0, n: 0 };
+      var avg = a.n ? a.sum / a.n : 0;
+
+      var card = el('div', 'card', '');
+
+      var head = el('div', 'head', '');
+      var nameEl = el('div', '', t.full_name || 'فني');
+      nameEl.style.cssText = 'font-weight:700;color:#3B1578;font-size:15px;';
+      head.appendChild(nameEl);
+      head.appendChild(el('span', 'state ' + (t.is_active === false ? 'off' : 'on'), t.is_active === false ? 'موقوف' : 'شغال'));
+      card.appendChild(head);
+
+      if (t.email) {
+        var mailEl = el('div', 'meta', t.email);
+        mailEl.style.cssText = 'color:#3B1578;font-weight:700;font-size:12.5px;word-break:break-all;margin-bottom:6px;';
+        card.appendChild(mailEl);
+      }
+
+      card.appendChild(el('div', 'meta', starsText(avg, a.n) + '  ' + (a.n ? avg.toFixed(1) + ' من 5 (' + a.n + ')' : 'لسه من غير تقييمات')));
+
+      var fields = [
+        ['الاسم', 'full_name', t.full_name || ''],
+        ['الموبايل', 'phone', t.phone || ''],
+        ['العنوان', 'address', t.address || ''],
+        ['التخصص', 'specialty', t.specialty || '']
+      ];
+
+      var inputs = {};
+      fields.forEach(function (f) {
+        card.appendChild(el('label', '', f[0]));
+        var inp = document.createElement('input');
+        inp.className = 'f';
+        inp.type = 'text';
+        inp.value = f[2];
+        inputs[f[1]] = inp;
+        card.appendChild(inp);
+      });
+
+      var activeWrap = el('label', '', '');
+      var activeChk = document.createElement('input');
+      activeChk.type = 'checkbox';
+      activeChk.checked = t.is_active !== false;
+      activeChk.style.cssText = 'margin-left:6px;';
+      activeWrap.appendChild(activeChk);
+      activeWrap.appendChild(document.createTextNode(' شغال (يظهر للعملاء)'));
+      activeWrap.style.cssText = 'font-size:13px;color:#334155;margin:2px 0 10px;';
+      card.appendChild(activeWrap);
+
+      var row = el('div', 'row', '');
+      var save = el('button', 'save', 'حفظ');
+      var del = el('button', 'del', 'حذف');
+      row.appendChild(save);
+      row.appendChild(del);
+      card.appendChild(row);
+
+      var msg = el('div', 'msg', '');
+      card.appendChild(msg);
+
+      save.addEventListener('click', async function () {
+        save.disabled = true;
+        msg.style.color = '#697589';
+        msg.textContent = 'جاري الحفظ...';
+
+        var res = await supabaseClient.from('technicians').update({
+          full_name: inputs.full_name.value.trim(),
+          phone: inputs.phone.value.trim(),
+          address: inputs.address.value.trim(),
+          specialty: inputs.specialty.value.trim(),
+          is_active: activeChk.checked
+        }).eq('id', t.id);
+
+        save.disabled = false;
+        if (res.error) { msg.style.color = '#b91c1c'; msg.textContent = 'حصل خطأ: ' + res.error.message; return; }
+        msg.style.color = '#15803d';
+        msg.textContent = 'تم الحفظ.';
+        await load();
+      });
+
+      del.addEventListener('click', async function () {
+        if (!confirm('متأكد إنك عايز تحذف الفني ده؟')) return;
+        var res = await supabaseClient.from('technicians').delete().eq('id', t.id);
+        if (res.error) { msg.style.color = '#b91c1c'; msg.textContent = 'حصل خطأ: ' + res.error.message; return; }
+        await load();
+      });
+
+      listEl.appendChild(card);
+    });
+  }
+
+  async function load() {
+    var res = await supabaseClient.from('technicians').select('*').order('created_at', { ascending: true });
+
+    if (res.error) {
+      listEl.innerHTML = '';
+      listEl.appendChild(el('div', 'meta', 'حصل خطأ في التحميل: ' + res.error.message));
+      return;
+    }
+
+    all = res.data || [];
+
+    var r = await supabaseClient.from('technician_ratings').select('technician_id, stars');
+    ratingsAgg = {};
+    (r.data || []).forEach(function (x) {
+      if (!ratingsAgg[x.technician_id]) ratingsAgg[x.technician_id] = { sum: 0, n: 0 };
+      ratingsAgg[x.technician_id].sum += x.stars;
+      ratingsAgg[x.technician_id].n += 1;
+    });
+
+    render();
+  }
+
+  searchEl.addEventListener('input', render);
+  window.__loadTechnicians = load;
+})();
+</script>
+
+<script>
+/* ================= قسم العملاء ================= */
+(function () {
+  var listEl = document.getElementById('custList');
+  var searchEl = document.getElementById('custSearch');
+  var countEl = document.getElementById('custCount');
+  var all = [];
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function fmtDate(v) {
+    if (!v) return '';
+    try { return new Date(v).toLocaleDateString('ar-EG'); } catch (e) { return ''; }
+  }
+
+  function render() {
+    var term = searchEl.value.trim().toLowerCase();
+    listEl.innerHTML = '';
+
+    var shown = all.filter(function (c) {
+      if (!term) return true;
+      return [c.full_name, c.email, c.phone, c.address].some(function (f) {
+        return f && String(f).toLowerCase().indexOf(term) !== -1;
+      });
+    });
+
+    if (countEl) countEl.textContent = shown.length + ' من ' + all.length;
+
+    if (!shown.length) {
+      listEl.appendChild(el('div', 'meta', 'مفيش عملاء مطابقين.'));
+      return;
+    }
+
+    shown.forEach(function (c) {
+      var card = el('div', 'card', '');
+
+      var head = el('div', 'head', '');
+      head.appendChild(el('div', 'mail', c.email || 'من غير إيميل'));
+      card.appendChild(head);
+
+      card.appendChild(el('div', 'meta', 'اتسجل في ' + fmtDate(c.created_at)));
+
+      var fields = [
+        ['الاسم', 'full_name', c.full_name || ''],
+        ['الموبايل', 'phone', c.phone || ''],
+        ['العنوان', 'address', c.address || '']
+      ];
+
+      var inputs = {};
+      fields.forEach(function (f) {
+        card.appendChild(el('label', '', f[0]));
+        var inp = document.createElement('input');
+        inp.className = 'f';
+        inp.type = 'text';
+        inp.value = f[2];
+        inputs[f[1]] = inp;
+        card.appendChild(inp);
+      });
+
+      var row = el('div', 'row', '');
+      var save = el('button', 'save', 'حفظ');
+      var del = el('button', 'del', 'حذف');
+      row.appendChild(save);
+      row.appendChild(del);
+      card.appendChild(row);
+
+      var msg = el('div', 'msg', '');
+      card.appendChild(msg);
+
+      save.addEventListener('click', async function () {
+        save.disabled = true;
+        msg.style.color = '#697589';
+        msg.textContent = 'جاري الحفظ...';
+
+        var res = await supabaseClient.from('customers').update({
+          full_name: inputs.full_name.value.trim(),
+          phone: inputs.phone.value.trim(),
+          address: inputs.address.value.trim()
+        }).eq('id', c.id);
+
+        save.disabled = false;
+        if (res.error) { msg.style.color = '#b91c1c'; msg.textContent = 'حصل خطأ: ' + res.error.message; return; }
+        msg.style.color = '#15803d';
+        msg.textContent = 'تم الحفظ.';
+        await load();
+      });
+
+      del.addEventListener('click', async function () {
+        if (!confirm('تحذف العميل ده من اللستة؟ (حسابه نفسه مش بيتحذف)')) return;
+        var res = await supabaseClient.from('customers').delete().eq('id', c.id);
+        if (res.error) { msg.style.color = '#b91c1c'; msg.textContent = 'حصل خطأ: ' + res.error.message; return; }
+        await load();
+      });
+
+      listEl.appendChild(card);
+    });
+  }
+
+  async function load() {
+    var res = await supabaseClient.from('customers')
+      .select('id, user_id, email, full_name, phone, address, created_at')
+      .order('created_at', { ascending: false });
+
+    if (res.error) {
+      listEl.innerHTML = '';
+      listEl.appendChild(el('div', 'meta', 'حصل خطأ في التحميل: ' + res.error.message + ' — لو الجدول مش موجود، نفّذ كود customers-sql.txt في Supabase.'));
+      return;
+    }
+
+    all = res.data || [];
+    render();
+  }
+
+  searchEl.addEventListener('input', render);
+  window.__loadCustomers = load;
+})();
+</script>
+
+<script src="admin.js"></script>
+<script>
+  (function () {
+    if (window.__loadTechnicians) window.__loadTechnicians();
+    if (window.__loadCustomers) window.__loadCustomers();
   })();
+</script>
+
+<script>
+/* ================= قسم الصفحة الرئيسية ================= */
+(function () {
+  var DEFAULT_ICON = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 18a8 8 0 1 1-10-7.5l4 4-3 3 4 4 3-3z"/><path d="M22 26L10 38l4 4 12-12"/></svg>';
+
+  function $(id) { return document.getElementById(id); }
+  function el(t, c, txt) { var n = document.createElement(t); if (c) n.className = c; if (txt != null) n.textContent = txt; return n; }
+  function flash(node, text, ok) {
+    if (!node) return;
+    node.textContent = text;
+    node.style.color = ok ? '#15803d' : '#b91c1c';
+    setTimeout(function () { if (node.textContent === text) node.textContent = ''; }, 4000);
+  }
+  function errText(e) { return e && e.message ? e.message : 'حصل خطأ'; }
+
+  /* ---------- النصوص ---------- */
+  var KEYS = ['hero_tag', 'hero_title', 'hero_highlight', 'hero_text', 'about_title', 'about_text'];
+
+  async function loadTexts() {
+    var res = await supabaseClient.from('site_content').select('key,value');
+    if (res.error) { flash($('textsMsg'), 'مش قادر أقرأ النصوص: ' + errText(res.error), false); return; }
+    var map = {};
+    (res.data || []).forEach(function (r) { map[r.key] = r.value; });
+    KEYS.forEach(function (k) {
+      var n = $('c_' + k);
+      if (n) n.value = map[k] || '';
+    });
+  }
+
+  $('saveTexts').addEventListener('click', async function () {
+    var rows = KEYS.map(function (k) { return { key: k, value: $('c_' + k).value }; });
+    var res = await supabaseClient.from('site_content').upsert(rows, { onConflict: 'key' });
+    flash($('textsMsg'), res.error ? 'مش اتحفظ: ' + errText(res.error) : 'اتحفظ ✓', !res.error);
+  });
+
+  /* ---------- الخدمات ---------- */
+  async function loadServices() {
+    var box = $('serviceList');
+    var res = await supabaseClient.from('services').select('*').order('sort_order', { ascending: true });
+    box.innerHTML = '';
+    if (res.error) { box.appendChild(el('div', 'cn-hint', 'مش قادر أقرأ الخدمات: ' + errText(res.error) + ' — اتأكد إنك شغّلت content-sql.txt')); return; }
+
+    var list = res.data || [];
+    if (!list.length) { box.appendChild(el('div', 'cn-hint', 'مفيش خدمات لسه — ضيف واحدة من فوق.')); return; }
+
+    list.forEach(function (s) {
+      var row = el('div', 'cn-row');
+      var t = document.createElement('input'); t.type = 'text'; t.className = 't'; t.value = s.title || '';
+      var g = document.createElement('input'); g.type = 'text'; g.className = 'g'; g.value = s.group_name || '';
+
+      var chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = s.is_active !== false;
+      var lab = el('label', 'cn-chk');
+      lab.appendChild(chk);
+      lab.appendChild(document.createTextNode('ظاهرة'));
+
+      var save = el('button', 'cn-mini', 'حفظ'); save.type = 'button';
+      var del = el('button', 'cn-mini danger', 'حذف'); del.type = 'button';
+
+      save.addEventListener('click', async function () {
+        if (!t.value.trim()) { flash($('svcMsg'), 'اسم الخدمة مينفعش يبقى فاضي', false); return; }
+        var r = await supabaseClient.from('services')
+          .update({ title: t.value.trim(), group_name: g.value.trim() || 'خدمات', is_active: chk.checked })
+          .eq('id', s.id);
+        flash($('svcMsg'), r.error ? 'مش اتحفظ: ' + errText(r.error) : 'اتحفظ ✓', !r.error);
+      });
+
+      del.addEventListener('click', async function () {
+        if (!confirm('تحذف خدمة «' + (s.title || '') + '» من الموقع؟')) return;
+        var r = await supabaseClient.from('services').delete().eq('id', s.id);
+        if (r.error) { flash($('svcMsg'), 'مش اتحذفت: ' + errText(r.error), false); return; }
+        flash($('svcMsg'), 'اتحذفت ✓', true);
+        loadServices();
+      });
+
+      row.appendChild(t); row.appendChild(g); row.appendChild(lab); row.appendChild(save); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  $('addService').addEventListener('click', async function () {
+    var title = $('s_title').value.trim();
+    if (!title) { flash($('svcMsg'), 'اكتب اسم الخدمة الأول', false); return; }
+    var group = $('s_group').value.trim() || 'خدمات';
+    var r = await supabaseClient.from('services').insert({
+      title: title, group_name: group, icon: DEFAULT_ICON,
+      sort_order: 1000 + (Date.now() % 100000), is_active: true
+    });
+    if (r.error) { flash($('svcMsg'), 'مش اتضافت: ' + errText(r.error), false); return; }
+    $('s_title').value = ''; $('s_group').value = '';
+    flash($('svcMsg'), 'اتضافت ✓', true);
+    loadServices();
+  });
+
+  /* ---------- البنرات ---------- */
+  async function loadBanners() {
+    var box = $('bannerList');
+    var res = await supabaseClient.from('banners').select('*').order('sort_order', { ascending: true });
+    box.innerHTML = '';
+    if (res.error) { box.appendChild(el('div', 'cn-hint', 'مش قادر أقرأ البنرات: ' + errText(res.error))); return; }
+
+    var list = res.data || [];
+    if (!list.length) { box.appendChild(el('div', 'cn-hint', 'مفيش بنرات لسه.')); return; }
+
+    list.forEach(function (b) {
+      var row = el('div', 'cn-row');
+      var t = document.createElement('input'); t.type = 'text'; t.className = 't'; t.value = b.title || '';
+      var sub = document.createElement('input'); sub.type = 'text'; sub.className = 'g'; sub.value = b.subtitle || '';
+      var img = document.createElement('input'); img.type = 'text'; img.className = 'g'; img.value = b.image_url || '';
+      var lnk = document.createElement('input'); lnk.type = 'text'; lnk.className = 'g'; lnk.value = b.link_url || '';
+
+      var chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = b.is_active !== false;
+      var lab = el('label', 'cn-chk');
+      lab.appendChild(chk);
+      lab.appendChild(document.createTextNode('ظاهر'));
+
+      var save = el('button', 'cn-mini', 'حفظ'); save.type = 'button';
+      var del = el('button', 'cn-mini danger', 'حذف'); del.type = 'button';
+
+      save.addEventListener('click', async function () {
+        if (!t.value.trim()) { flash($('bannerMsg'), 'عنوان البنر مطلوب', false); return; }
+        var r = await supabaseClient.from('banners').update({
+          title: t.value.trim(), subtitle: sub.value.trim() || null,
+          image_url: img.value.trim() || null, link_url: lnk.value.trim() || null,
+          is_active: chk.checked
+        }).eq('id', b.id);
+        flash($('bannerMsg'), r.error ? 'مش اتحفظ: ' + errText(r.error) : 'اتحفظ ✓', !r.error);
+      });
+
+      del.addEventListener('click', async function () {
+        if (!confirm('تحذف بنر «' + (b.title || '') + '»؟')) return;
+        var r = await supabaseClient.from('banners').delete().eq('id', b.id);
+        if (r.error) { flash($('bannerMsg'), 'مش اتحذف: ' + errText(r.error), false); return; }
+        flash($('bannerMsg'), 'اتحذف ✓', true);
+        loadBanners();
+      });
+
+      row.appendChild(t); row.appendChild(sub); row.appendChild(img); row.appendChild(lnk);
+      row.appendChild(lab); row.appendChild(save); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  $('addBanner').addEventListener('click', async function () {
+    var title = $('b_title').value.trim();
+    if (!title) { flash($('bannerMsg'), 'اكتب عنوان البنر الأول', false); return; }
+    var r = await supabaseClient.from('banners').insert({
+      title: title,
+      subtitle: $('b_sub').value.trim() || null,
+      image_url: $('b_img').value.trim() || null,
+      link_url: $('b_link').value.trim() || null,
+      sort_order: 1000 + (Date.now() % 100000),
+      is_active: true
+    });
+    if (r.error) { flash($('bannerMsg'), 'مش اتضاف: ' + errText(r.error), false); return; }
+    $('b_title').value = ''; $('b_sub').value = ''; $('b_img').value = ''; $('b_link').value = '';
+    flash($('bannerMsg'), 'اتضاف ✓', true);
+    loadBanners();
+  });
+
+  /* ---------- التشغيل ---------- */
+  loadTexts();
+  loadServices();
+  loadBanners();
+})();
 </script>
 
 </body>

@@ -483,6 +483,24 @@
             }
         }
     </style>
+<style>
+  /* ===== بنرات لوحة التحكم ===== */
+  #siteBanners { display:none; gap:14px; padding:0 8%; margin:26px auto 0; max-width:1200px; flex-wrap:wrap; }
+  .site-banner {
+    flex:1 1 300px; display:flex; align-items:center; gap:14px;
+    background:linear-gradient(135deg,#4C1D95,#6B3FB8); color:#fff;
+    border-radius:16px; padding:16px 18px; text-decoration:none;
+    box-shadow:0 6px 20px rgba(76,29,149,.18);
+  }
+  .site-banner img { width:64px; height:64px; border-radius:12px; object-fit:cover; flex:0 0 auto; }
+  .site-banner .sb-text { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .site-banner b { font-size:16px; }
+  .site-banner span { font-size:13px; opacity:.92; line-height:1.6; }
+  @media (max-width:640px) {
+    #siteBanners { padding:0 5%; }
+    .site-banner { flex:1 1 100%; }
+  }
+</style>
 </head>
 <body>
 <div id="refBanner" style="display:none;background:#f49b36;color:#fff;text-align:center;padding:11px 16px;font-weight:bold;font-size:14px;">
@@ -513,15 +531,15 @@
         <section class="hero" id="home">
 
             <div class="hero-content">
-                <span class="tag">خدمات فحص وصيانة الأجهزة المنزلية</span>
+                <span class="tag" id="heroTag">خدمات فحص وصيانة الأجهزة المنزلية</span>
 
-                <h1>
+                <h1 id="heroTitle">
                     جهازك محتاج صيانة؟
                     <br>
-                    <span>إحنا هنا علشانك.</span>
+                    <span id="heroHighlight">إحنا هنا علشانك.</span>
                 </h1>
 
-                <p>
+                <p id="heroText">
                     مع REPAIR هتقدر تطلب فحص جهازك المنزلي
                     وتعرف حالته وتكلفة إصلاحه بكل سهولة.
                 </p>
@@ -562,6 +580,9 @@
             </div>
 
         </section>
+
+        <!-- البنرات اللي بتتضاف من لوحة التحكم -->
+        <div id="siteBanners"></div>
 
         <section class="services" id="services">
             <h2>خدماتنا</h2>
@@ -787,8 +808,8 @@
         </section>
 
         <section class="about" id="about">
-            <h2>من نحن</h2>
-            <p>
+            <h2 id="aboutTitle">من نحن</h2>
+            <p id="aboutText">
                 REPAIR خدمة صيانة أجهزة منزلية بتوصلك بفني متخصص في نوع جهازك.
                 انت بتوصف العطل وتبعت صورة، وإحنا بنوصلك بأقرب فني شغال في منطقتك،
                 وبعد ما يخلص بتقيّمه عشان غيرك يعرف يختار مين.
@@ -1324,12 +1345,50 @@
 
         var ME_USER = null;
 
+        // إيميلات الأدمن — نفس اللستة اللي في admin.js
+        var ADMIN_EMAILS = ['yh1608171@gmail.com'];
+
+        function isAdmin(user) {
+            var em = String((user && user.email) || '').toLowerCase();
+            return ADMIN_EMAILS.indexOf(em) !== -1;
+        }
+
+        // الأدمن: «لوحة التحكم» في أي صفحة، ومفيش «طلباتي» ولا جرس
+        function showAdmin() {
+            if (done) return;
+            done = true;
+
+            Array.prototype.forEach.call(links, function (a) {
+                a.textContent = 'لوحة التحكم';
+                a.setAttribute('href', 'admin.html');
+            });
+
+            Array.prototype.forEach.call(document.querySelectorAll('.tech-signup-link'), function (a) {
+                a.style.display = 'none';
+            });
+
+            var head = document.querySelector('.header-actions .auth-link');
+            if (head && !document.getElementById('headLogout')) {
+                var out = document.createElement('a');
+                out.id = 'headLogout';
+                out.href = '#';
+                out.className = 'login-link logout-link';
+                out.textContent = 'تسجيل خروج';
+                head.parentNode.insertBefore(out, head.nextSibling);
+                doLogout(out);
+            }
+        }
+
         function check(session) {
             if (!session) return;
             ME_USER = session.user;
             var meta = session.user.user_metadata || {};
             if (meta.role === 'technician') {
                 location.replace('technician.html');
+                return;
+            }
+            if (isAdmin(session.user)) {
+                showAdmin();
                 return;
             }
             showLoggedIn(true, session.user.id);
@@ -1450,12 +1509,123 @@
                 if (!session) return;
                 var meta = session.user.user_metadata || {};
                 if (meta.role === 'technician') return; // الفني ليه لوحته
+                var em = String(session.user.email || '').toLowerCase();
+                if (em === 'yh1608171@gmail.com') return; // الأدمن مش عميل
                 load(session).catch(function () {});
             }).catch(function () {});
         } catch (e) {}
     })();
     </script>
 
-    <script src="script.js"></script>
+    <script>
+/* ===== محتوى الصفحة الرئيسية من لوحة التحكم ===== */
+(function () {
+  if (typeof supabaseClient === 'undefined') return;
+
+  var DEFAULT_ICON = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 18a8 8 0 1 1-10-7.5l4 4-3 3 4 4 3-3z"/><path d="M22 26L10 38l4 4 12-12"/></svg>';
+
+  function esc(s) { return String(s == null ? '' : s); }
+  function $(id) { return document.getElementById(id); }
+
+  function applyTexts(rows) {
+    var map = {};
+    (rows || []).forEach(function (r) { map[r.key] = r.value; });
+    if (map.hero_tag) $('heroTag').textContent = map.hero_tag;
+    if (map.hero_title || map.hero_highlight) {
+      $('heroTitle').innerHTML = esc(map.hero_title || '') + '<br><span id="heroHighlight">' + esc(map.hero_highlight || '') + '</span>';
+    }
+    if (map.hero_text) $('heroText').textContent = map.hero_text;
+    if (map.about_title && $('aboutTitle')) $('aboutTitle').textContent = map.about_title;
+    if (map.about_text && $('aboutText')) $('aboutText').textContent = map.about_text;
+  }
+
+  function renderBanners(list) {
+    var wrap = $('siteBanners');
+    if (!wrap) return;
+    list = (list || []).filter(function (b) { return b.is_active !== false; });
+    if (!list.length) { wrap.style.display = 'none'; return; }
+
+    wrap.innerHTML = '';
+    list.forEach(function (b) {
+      var node = document.createElement(b.link_url ? 'a' : 'div');
+      node.className = 'site-banner';
+      if (b.link_url) {
+        node.href = b.link_url;
+        node.target = '_blank';
+        node.rel = 'noopener';
+      }
+      var html = '';
+      if (b.image_url) html += '<img src="' + esc(b.image_url) + '" alt="">';
+      html += '<div class="sb-text"><b>' + esc(b.title) + '</b>';
+      if (b.subtitle) html += '<span>' + esc(b.subtitle) + '</span>';
+      html += '</div>';
+      node.innerHTML = html;
+      wrap.appendChild(node);
+    });
+    wrap.style.display = 'flex';
+  }
+
+  function renderServices(list) {
+    var sec = $('services');
+    if (!sec) return;
+    list = (list || []).filter(function (s) { return s.is_active !== false; });
+    if (!list.length) return;   // مفيش بيانات → سيب الخدمات المكتوبة في الصفحة زي ما هي
+
+    var order = [], groups = {};
+    list.forEach(function (s) {
+      var g = s.group_name || 'خدمات';
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(s);
+    });
+
+    var html = '';
+    var h2 = sec.querySelector('h2');
+    var sub = sec.querySelector('p');
+    if (h2) html += h2.outerHTML;
+    if (sub) html += sub.outerHTML;
+
+    order.forEach(function (g) {
+      html += '<div class="service-group"><h3 class="service-group-title">' + esc(g) + '</h3><div class="service-list">';
+      groups[g].forEach(function (s) {
+        html += '<div class="service-card" data-device="' + esc(s.title) + '">'
+              + '<span class="svc-icon">' + (s.icon || DEFAULT_ICON) + '</span>'
+              + '<h3>' + esc(s.title) + '</h3></div>';
+      });
+      html += '</div></div>';
+    });
+
+    sec.innerHTML = html;
+
+    // نضيف أي خدمة جديدة في قايمة الفورم
+    var sel = $('deviceType');
+    if (sel) {
+      list.forEach(function (s) {
+        var found = Array.prototype.some.call(sel.options, function (o) { return o.value === s.title; });
+        if (!found) {
+          var o = document.createElement('option');
+          o.value = s.title;
+          o.textContent = s.title;
+          sel.appendChild(o);
+        }
+      });
+    }
+  }
+
+  (async function () {
+    try {
+      var c = await supabaseClient.from('site_content').select('key,value');
+      if (!c.error && c.data) applyTexts(c.data);
+
+      var b = await supabaseClient.from('banners').select('*').order('sort_order', { ascending: true });
+      if (!b.error && b.data) renderBanners(b.data);
+
+      var s = await supabaseClient.from('services').select('*').order('sort_order', { ascending: true });
+      if (!s.error && s.data) renderServices(s.data);
+    } catch (e) {}
+  })();
+})();
+</script>
+
+<script src="script.js"></script>
 </body>
 </html>

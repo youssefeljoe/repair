@@ -32,7 +32,10 @@
 <body>
 <div class="top">
   <h1>الفنيين</h1>
-  <a href="admin.html">رجوع للطلبات</a>
+  <nav style="display:flex;gap:14px;flex-wrap:wrap;">
+    <a href="admin.html">الطلبات</a>
+    <a href="customers.html">العملاء</a>
+  </nav>
 </div>
 
 <div class="wrap">
@@ -83,7 +86,7 @@ function render() {
 
   const shown = all.filter(function (t) {
     if (!term) return true;
-    return [t.full_name, t.phone, t.address, t.specialty].some(function (f) {
+    return [t.full_name, t.phone, t.address, t.specialty, t.email].some(function (f) {
       return f && String(f).toLowerCase().indexOf(term) !== -1;
     });
   });
@@ -107,6 +110,13 @@ function render() {
     const badge = el('span', 'state ' + (t.is_active === false ? 'off' : 'on'), t.is_active === false ? 'موقوف' : 'شغال');
     head.appendChild(badge);
     card.appendChild(head);
+
+    if (t.email) {
+      const mailEl = el('div', 'meta', '');
+      mailEl.textContent = t.email;
+      mailEl.style.cssText = 'color:#0d3276;font-weight:700;font-size:12.5px;word-break:break-all;margin-bottom:6px;';
+      card.appendChild(mailEl);
+    }
 
     const ratingRow = el('div', 'meta', '');
     ratingRow.textContent = starsText(avg, a.n) + '  ' + (a.n ? avg.toFixed(1) + ' من 5 (' + a.n + ')' : 'لسه من غير تقييمات');
@@ -202,7 +212,7 @@ function render() {
 async function load() {
   const { data: techs, error } = await supabaseClient
     .from('technicians')
-    .select('id, user_id, full_name, phone, address, specialty, photo_url, is_active, created_at')
+    .select('*')
     .order('created_at', { ascending: true });
 
   if (error) {
