@@ -1,0 +1,202 @@
+/* ============================================================
+   REPAIR — زرار «ثبّت التطبيق»
+   - بيسجّل الـservice worker
+   - بيوريك الزرار بس لما التثبيت يكون متاح فعلاً
+   - بيختفي خلاص بعد ما التطبيق يتثبت
+   - على الآيفون (سفاري) مفيش beforeinstallprompt، فبنقول له
+     يعمل إيه بدل ما الزرار يبقى ميت
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var INSTALLED_KEY = 'repair_app_installed';
+  var deferredPrompt = null;
+  var btn = null;
+  var toastTimer = null;
+
+  function byId(id) { return document.getElementById(id); }
+
+  function isStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    return window.navigator.standalone === true;
+  }
+
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+
+  function isIOSSafari() {
+    var ua = navigator.userAgent || '';
+    if (!isIOS()) return false;
+    /* كروم وفايرفوكس على الآيفون بيحطوا CriOS / FxiOS */
+    return /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  }
+
+  function flagInstalled() {
+    try { localStorage.setItem(INSTALLED_KEY, '1'); } catch (e) {}
+  }
+  function wasInstalled() {
+    try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (e) { return false; }
+  }
+  function clearInstalled() {
+    try { localStorage.removeItem(INSTALLED_KEY); } catch (e) {}
+  }
+
+  function hide() { if (btn) btn.hidden = true; }
+
+  function show() {
+    if (!btn) return;
+    if (isStandalone()) { hide(); return; }
+    if (wasInstalled() && !deferredPrompt) { hide(); return; }
+    btn.hidden = false;
+  }
+
+  /* الزرار موجود في الهيدر، ولو مش موجود بنعمله بنفسنا */
+  function ensureButton() {
+    btn = byId('pwaInstall');
+    if (btn) {
+      /* علامة على الهيدر بتخلي الزرار ينزل سطر لوحده على الموبايل */
+      if (btn.parentNode && btn.parentNode.classList) btn.parentNode.classList.add('has-pwa');
+      return btn;
+    }
+
+    var holder = document.querySelector('.header-actions');
+    if (!holder) return null;
+
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'pwaInstall';
+    btn.className = 'pwa-install';
+    btn.hidden = true;
+    btn.setAttribute('aria-label', 'ثبّت التطبيق');
+    btn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 3v11"></path><path d="M7 11l5 5 5-5"></path><path d="M4 21h16"></path></svg>' +
+      '<span>ثبّت التطبيق</span>';
+    holder.classList.add('has-pwa');
+    holder.insertBefore(btn, holder.firstChild);
+    return btn;
+  }
+
+  function toast(message) {
+    var old = byId('pwaToast');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (toastTimer) clearTimeout(toastTimer);
+
+    var box = document.createElement('div');
+    box.id = 'pwaToast';
+    box.setAttribute('role', 'status');
+    box.style.cssText = [
+      'position:fixed', 'left:50%', 'bottom:22px', 'transform:translateX(-50%)',
+      'z-index:2147483000', 'width:330px', 'max-width:calc(100vw - 28px)',
+      'background:#fff', 'color:#3B1578', 'border:1px solid #E4DBF7',
+      'border-radius:14px', 'box-shadow:0 18px 46px rgba(76,29,149,.22)',
+      'padding:14px 16px', 'font-family:Arial,sans-serif', 'font-size:14px',
+      'line-height:1.7', 'text-align:right', 'direction:rtl'
+    ].join(';');
+
+    var head = document.createElement('b');
+    head.textContent = 'ثبّت REPAIR على شاشتك';
+    head.style.cssText = 'display:block;margin-bottom:6px;color:#4C1D95;font-size:15px';
+
+    var body = document.createElement('span');
+    body.textContent = message;
+
+    box.appendChild(head);
+    box.appendChild(body);
+    document.body.appendChild(box);
+
+    toastTimer = setTimeout(function () {
+      if (box.parentNode) box.parentNode.removeChild(box);
+    }, 11000);
+  }
+
+  function iosHint() {
+    if (!isIOSSafari()) {
+      toast('التثبيت شغال من سفاري بس على الآيفون. افتح الموقع في سفاري وجرّب تاني.');
+      return;
+    }
+    toast('دوس على زرار المشاركة (المربع اللي فيه سهم لفوق) في سفاري، وبعدين اختار «إضافة إلى الشاشة الرئيسية».');
+  }
+
+  function onButtonClick() {
+    if (deferredPrompt) {
+      var prompt = deferredPrompt;
+      deferredPrompt = null;
+      hide();
+      prompt.prompt();
+      var choice = prompt.userChoice;
+      if (choice && choice.then) {
+        choice.then(function (res) {
+          if (res && res.outcome === 'accepted') {
+            flagInstalled();
+            hide();
+          } else {
+            show();
+          }
+        }).catch(function () {});
+      }
+      return;
+    }
+
+    if (isIOS()) { iosHint(); return; }
+
+    toast('المتصفح ده مش بيسمح بالتثبيت من هنا. جرّب كروم أو إيدج، أو من قائمة المتصفح اختار «تثبيت التطبيق».');
+  }
+
+  function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    } catch (e) {}
+  }
+
+  /* ===== التشغيل ===== */
+  registerSW();
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    /* المتصفح بيقول إن التثبيت متاح، يعني التطبيق مش متثبت دلوقتي */
+    clearInstalled();
+    show();
+  });
+
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    flagInstalled();
+    hide();
+  });
+
+  function boot() {
+    ensureButton();
+    if (!btn) return;
+
+    btn.addEventListener('click', onButtonClick);
+
+    /* لو المتصفح قال إن التثبيت متاح قبل ما الصفحة تخلص تحميل */
+    if (deferredPrompt) show();
+
+    if (isStandalone()) {
+      /* التطبيق شغال كتطبيق — الزرار ملوش لازمة */
+      hide();
+      return;
+    }
+
+    /* على الآيفون الزرار بيظهر عشان نشرح له الطريقة */
+    if (isIOS() && !wasInstalled()) {
+      btn.hidden = false;
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

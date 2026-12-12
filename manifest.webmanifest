@@ -1,0 +1,34 @@
+{
+  "id": "./",
+  "name": "REPAIR - ريبير",
+  "short_name": "ريبير",
+  "description": "اطلب فحص وصيانة أجهزتك المنزلية من فنيين متاحين، وتابع طلبك والمحادثة من التطبيق.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F3FF",
+  "theme_color": "#4C1D95",
+  "categories": ["business", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
