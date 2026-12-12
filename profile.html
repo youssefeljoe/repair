@@ -28,6 +28,13 @@
   .avatar-box { text-align:center; margin-bottom:14px; }
   .avatar { width:110px; height:110px; border-radius:50%; object-fit:cover; background:#EDE7FB; border:3px solid #fff; box-shadow:0 2px 12px rgba(76,29,149,.15); }
   .hint { color:#94a3b8; font-size:12px; margin:-8px 0 14px; line-height:1.7; }
+  select { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  select:disabled { background:#f1f5f9; color:#94a3b8; }
+  .tag-box { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border:1px solid #d8e0ee; border-radius:10px; padding:10px; margin-bottom:14px; background:#fff; }
+  .tag-box input { flex:1 1 130px; border:none; outline:none; margin:0; padding:4px 2px; font-size:15px; background:transparent; min-width:110px; color:#17243b; }
+  .tag { display:inline-flex; align-items:center; gap:6px; background:#EDE7FB; color:#4C1D95; border:1px solid #d9cdf5; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
+  .tag button { border:none; background:transparent; color:#8b7ab8; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; }
+  .tag button:hover { color:#b91c1c; }
 </style>
 </head>
 <body>
@@ -56,12 +63,41 @@
     <label for="pPhone">رقم الموبايل</label>
     <input type="tel" id="pPhone">
 
-    <label for="pAddress">العنوان</label>
-    <input type="text" id="pAddress">
+    <label for="pGov">المحافظة</label>
+    <select id="pGov">
+      <option value="">اختار المحافظة</option>
+    </select>
+
+    <label for="pCity">المدينة / المركز</label>
+    <select id="pCity" disabled>
+      <option value="">اختار المحافظة الأول</option>
+    </select>
+
+    <label for="pAddress">العنوان بالتفصيل</label>
+    <input type="text" id="pAddress" placeholder="الشارع والعلامة المميزة">
 
     <label for="pSpec">تخصصاتك</label>
-    <input type="text" id="pSpec" placeholder="مثال: تكييفات، غسالات، كهرباء">
-    <p class="hint">اكتب أكتر من تخصص بفاصلة — مفيش حد على عدد التخصصات.</p>
+    <div class="tag-box" id="specBox">
+      <span id="specTags"></span>
+      <input type="text" id="pSpec" list="specList" placeholder="اكتب أو اختار تخصص" autocomplete="off">
+    </div>
+    <datalist id="specList">
+      <option value="غسالات"></option><option value="ثلاجات"></option><option value="تكييفات"></option>
+      <option value="شاشات"></option><option value="بوتاجازات"></option><option value="سخانات"></option>
+      <option value="ميكروويف"></option><option value="ديب فريزر"></option><option value="غسالات أطباق"></option>
+      <option value="أجهزة منزلية"></option><option value="كهرباء"></option><option value="تأسيس كهرباء"></option>
+      <option value="سباكة"></option><option value="تسليك مجاري"></option><option value="نجارة"></option>
+      <option value="حداد"></option><option value="لحام"></option><option value="ألمنيوم"></option>
+      <option value="دهانات"></option><option value="محارة"></option><option value="سيراميك وبلاط"></option>
+      <option value="رخام وجرانيت"></option><option value="مقاولات"></option><option value="ترميم"></option>
+      <option value="تركيب أثاث"></option><option value="نقل أثاث"></option><option value="أقفال"></option>
+      <option value="زجاج"></option><option value="فني شبكات"></option><option value="كاميرات مراقبة"></option>
+      <option value="ستلايت ودش"></option><option value="صيانة موبايل"></option><option value="صيانة كمبيوتر"></option>
+      <option value="صيانة مصاعد"></option><option value="ميكانيكي"></option><option value="كهربائي سيارات"></option>
+      <option value="سمكري سيارات"></option><option value="تنجيد سيارات"></option><option value="مكافحة حشرات"></option>
+      <option value="تنظيف"></option><option value="حرفة أخرى"></option>
+    </datalist>
+    <p class="hint">ضيف كل تخصص لوحده، وتقدر تشيل أي واحد بالضغط على ×.</p>
 
     <label for="pBio">نبذة عنك / سيرة ذاتية</label>
     <textarea id="pBio" rows="5" placeholder="اكتب خبرتك، عدد سنين الشغل، المناطق اللي بتشتغل فيها، وأي حاجة تحب العميل يعرفها."></textarea>
@@ -95,6 +131,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script>
+var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","حلوان","وسط البلد","شبرا","الزيتون","عين شمس","المطرية","السيدة زينب","مصر القديمة","الخليفة","الدرب الأحمر","بولاق","الزاوية الحمراء","الشرابية","روض الفرج","منشية ناصر","التبين","طرة","النزهة","حدائق القبة","الوايلي","الأميرية","الساحل","العجوزة","الدقي","المهندسين","الأزبكية","عابدين","الجمالية","الموسكي","المقطم","التجمع الخامس","القاهرة الجديدة"],"الجيزة": ["الجيزة","الدقي","المهندسين","العجوزة","الهرم","فيصل","بولاق الدكرور","الحوامدية","البدرشين","الصف","أطفيح","العياط","الواحات البحرية","6 أكتوبر","الشيخ زايد","أبو النمرس","منشأة القناطر","أوسيم","كرداسة","ناهيا"],"القليوبية": ["بنها","الخانكة","كفر شكر","قليوب","القناطر الخيرية","شبين القناطر","طوخ","قها","العبور","الخصوص"],"الإسكندرية": ["الإسكندرية","المنتزه","شرق","وسط","غرب","العجمي","العامرية","برج العرب","الدخيلة","أبو قير","سيدي بشر","المندرة","العصافرة","كرموز","محرم بك","سموحة","سيدي جابر","العطارين","الجمرك","اللبان","المكس"],"الدقهلية": ["المنصورة","ميت غمر","طلخا","دكرنس","أجا","منية النصر","السنبلاوين","تمي الأمديد","الجمالية","شربين","بلقاس","المطرية","بني عبيد","الكردي","نبروه","جمصة"],"الشرقية": ["الزقازيق","بلبيس","منيا القمح","أبو حماد","ههيا","أبو كبير","فاقوس","كفر صقر","أولاد صقر","الحسينية","ديرب نجم","مشتول السوق","الإبراهيمية","القرين","صان الحجر","منشأة أبو عمر"],"البحيرة": ["دمنهور","كفر الدوار","رشيد","إدكو","أبو المطامير","أبو حمص","الدلنجات","المحمودية","الرحمانية","إيتاي البارود","حوش عيسى","شبراخيت","كوم حمادة","بدر","وادي النطرون","النوبارية"],"المنوفية": ["شبين الكوم","منوف","أشمون","الباجور","قويسنا","بركة السبع","تلا","الشهداء","السادات","سرس الليان"],"الغربية": ["طنطا","المحلة الكبرى","كفر الزيات","زفتى","السنطة","بسيون","سمنود","قطور"],"كفر الشيخ": ["كفر الشيخ","دسوق","فوه","مطوبس","سيدي سالم","قلين","بيلا","الرياض","الحامول","بلطيم"],"دمياط": ["دمياط","رأس البر","فارسكور","كفر سعد","الزرقا","السرو","كفر البطيخ","ميت أبو غالب"],"بورسعيد": ["بورسعيد","بورفؤاد","المناخ","الزهور","الشرق","الضواحي","الجنوب","العرب"],"الإسماعيلية": ["الإسماعيلية","فايد","القنطرة شرق","القنطرة غرب","التل الكبير","أبو صوير","القصاصين"],"السويس": ["السويس","الأربعين","عتاقة","فيصل","الجناين"],"شمال سيناء": ["العريش","بئر العبد","الشيخ زويد","رفح","الحسنة","نخل"],"جنوب سيناء": ["الطور","شرم الشيخ","دهب","نويبع","سانت كاترين","أبو رديس","أبو زنيمة","رأس سدر"],"بني سويف": ["بني سويف","الواسطى","ناصر","إهناسيا","ببا","الفشن","سمسطا"],"الفيوم": ["الفيوم","سنورس","إطسا","طامية","يوسف الصديق","أبشواي"],"المنيا": ["المنيا","ملوي","سمالوط","بني مزار","مطاي","أبوقرقاص","مغاغة","دير مواس","العدوة","المنيا الجديدة"],"أسيوط": ["أسيوط","ديروط","القوصية","منفلوط","أبنوب","أبو تيج","الغنايم","ساحل سليم","البداري","صدفا","أسيوط الجديدة"],"سوهاج": ["سوهاج","طهطا","جرجا","المراغة","المنشاة","البلينا","أخميم","ساقلته","دار السلام","جهينة","العسيرات","سوهاج الجديدة"],"قنا": ["قنا","نجع حمادي","قفط","دشنا","الوقف","فرشوط","أبو تشت","قنا الجديدة"],"الأقصر": ["الأقصر","إسنا","أرمنت","الطود","البياضية","القرنة","الزينية"],"أسوان": ["أسوان","كوم أمبو","دراو","إدفو","نصر النوبة","أسوان الجديدة","أبو سمبل"],"البحر الأحمر": ["الغردقة","سفاجا","القصير","مرسى علم","رأس غارب","حلايب","شلاتين"],"الوادي الجديد": ["الخارجة","الداخلة","الفرافرة","باريس","بلاط"],"مطروح": ["مرسى مطروح","الحمام","العلمين","الضبعة","سيدي براني","السلوم","النجيلة","سيوة"]};
+
 const $ = function (id) { return document.getElementById(id); };
 let ME = null;
 let TECH = null;
@@ -105,6 +143,107 @@ function say(el, text, color) {
 }
 
 function digitsOnly(v) { return (v || '').replace(/\D/g, ''); }
+
+// ---------- المحافظات ----------
+var govSel = $('pGov');
+var citySel = $('pCity');
+
+(function () {
+  for (var name in GOVS) {
+    var o = document.createElement('option');
+    o.value = name;
+    o.textContent = name;
+    govSel.appendChild(o);
+  }
+})();
+
+function fillCities(gov, keep) {
+  citySel.innerHTML = '';
+  var first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'اختار المدينة';
+  citySel.appendChild(first);
+
+  if (!gov || !GOVS[gov]) {
+    citySel.disabled = true;
+    first.textContent = 'اختار المحافظة الأول';
+    return;
+  }
+
+  citySel.disabled = false;
+  GOVS[gov].forEach(function (c) {
+    var o = document.createElement('option');
+    o.value = c;
+    o.textContent = c;
+    citySel.appendChild(o);
+  });
+
+  if (keep) citySel.value = keep;
+}
+
+govSel.addEventListener('change', function () { fillCities(govSel.value); });
+
+// ---------- التخصصات كشرائح ----------
+var specTags = $('specTags');
+var specInput = $('pSpec');
+var specs = [];
+
+function renderSpecs() {
+  specTags.innerHTML = '';
+  specs.forEach(function (s, i) {
+    var chip = document.createElement('span');
+    chip.className = 'tag';
+
+    var txt = document.createElement('span');
+    txt.textContent = s;
+
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.innerHTML = '&times;';
+    x.addEventListener('click', function () {
+      specs.splice(i, 1);
+      renderSpecs();
+    });
+
+    chip.appendChild(txt);
+    chip.appendChild(x);
+    specTags.appendChild(chip);
+  });
+}
+
+function addSpec(v) {
+  v = (v || '').trim().replace(/[،,]+$/, '').trim();
+  if (!v) return;
+  if (specs.indexOf(v) === -1) {
+    specs.push(v);
+    renderSpecs();
+  }
+  specInput.value = '';
+}
+
+specInput.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === ',' || e.key === '،') {
+    e.preventDefault();
+    addSpec(specInput.value);
+  }
+  if (e.key === 'Backspace' && !specInput.value && specs.length) {
+    specs.pop();
+    renderSpecs();
+  }
+});
+
+specInput.addEventListener('change', function () {
+  if (specInput.value.trim()) addSpec(specInput.value);
+});
+
+function setSpecs(text) {
+  specs = [];
+  (text || '').split(/[،,]/).forEach(function (p) {
+    var v = p.trim();
+    if (v && specs.indexOf(v) === -1) specs.push(v);
+  });
+  renderSpecs();
+}
 
 function fillPhoto(url) {
   const img = $('avatar');
@@ -126,16 +265,45 @@ async function loadTech() {
   if (TECH) {
     $('pName').value = TECH.full_name || '';
     $('pPhone').value = TECH.phone || '';
-    $('pAddress').value = TECH.address || '';
-    $('pSpec').value = TECH.specialty || '';
+    var addr = TECH.address || '';
+    var gov = TECH.governorate || '';
+    var city = TECH.city || '';
+
+    // لو الأعمدة الجديدة لسه مش موجودة، نفك العنوان القديم "محافظة - مدينة - عنوان"
+    if (!gov && addr.indexOf(' - ') !== -1) {
+      var parts = addr.split(' - ');
+      if (GOVS[parts[0]]) {
+        gov = parts[0];
+        city = parts[1] || '';
+        addr = parts.slice(2).join(' - ');
+      }
+    }
+
+    govSel.value = gov || '';
+    fillCities(gov, city);
+    $('pAddress').value = addr;
+    setSpecs(TECH.specialty || '');
     $('pBio').value = TECH.bio || '';
     fillPhoto(TECH.photo_url);
   } else {
     const meta = ME.user_metadata || {};
     $('pName').value = meta.full_name || '';
     $('pPhone').value = meta.phone || '';
-    $('pAddress').value = meta.address || '';
-    $('pSpec').value = '';
+    var maddr = meta.address || '';
+    var mgov = meta.governorate || '';
+    var mcity = meta.city || '';
+    if (!mgov && maddr.indexOf(' - ') !== -1) {
+      var mparts = maddr.split(' - ');
+      if (GOVS[mparts[0]]) {
+        mgov = mparts[0];
+        mcity = mparts[1] || '';
+        maddr = mparts.slice(2).join(' - ');
+      }
+    }
+    govSel.value = mgov || '';
+    fillCities(mgov, mcity);
+    $('pAddress').value = maddr;
+    setSpecs(meta.specialty || '');
     $('pBio').value = meta.bio || '';
   }
 }
@@ -155,17 +323,22 @@ $('saveBtn').addEventListener('click', async function () {
 
   const name = $('pName').value.trim();
   const phone = digitsOnly($('pPhone').value);
+  addSpec(specInput.value);
+  const gov = govSel.value;
+  const city = citySel.value;
   const address = $('pAddress').value.trim();
-  const spec = $('pSpec').value.trim();
+  const spec = specs.join('، ');
 
   if (!name) { say(msg, 'اكتب الاسم.'); return; }
   if (phone.length < 10) { say(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
+  if (!gov) { say(msg, 'اختار المحافظة.'); return; }
+  if (!city) { say(msg, 'اختار المدينة.'); return; }
 
   btn.disabled = true;
   say(msg, 'جاري الحفظ...', '#697589');
 
   const bio = $('pBio').value.trim();
-  const payload = { full_name: name, phone: phone, address: address, specialty: spec, bio: bio };
+  const payload = { full_name: name, phone: phone, governorate: gov, city: city, address: address, specialty: spec, bio: bio };
 
   async function save(obj) {
     if (TECH && TECH.id) {
@@ -176,10 +349,14 @@ $('saveBtn').addEventListener('click', async function () {
 
   let error = await save(payload);
 
-  // لو عمود bio لسه مش موجود في الجدول
+  // لو أعمدة governorate/city أو bio لسه مش موجودة في الجدول
   if (error && String(error.message || '').toLowerCase().indexOf('column') !== -1) {
-    const { bio: _drop, ...withoutBio } = payload;
-    error = await save(withoutBio);
+    const { bio: _b, governorate: _g, city: _c, ...lean } = payload;
+    error = await save(lean);
+    if (error && String(error.message || '').toLowerCase().indexOf('column') !== -1) {
+      const { bio: _b2, ...lean2 } = payload;
+      error = await save(lean2);
+    }
   }
 
   btn.disabled = false;

@@ -7,7 +7,14 @@ async function checkAuth() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { window.location.replace('login.html'); return false; }
   const email = (session.user.email || '').toLowerCase();
-  if (!ADMIN_EMAILS.includes(email)) {
+  let isAdm = ADMIN_EMAILS.includes(email);
+  if (!isAdm) {
+    try {
+      const r = await supabaseClient.rpc('is_admin');
+      if (r && !r.error && r.data === true) isAdm = true;
+    } catch (e) {}
+  }
+  if (!isAdm) {
     alert('الصفحة دي للإدارة بس.');
     window.location.replace('index.html');
     return false;
@@ -464,4 +471,68 @@ async function loadRepairRequests() {
 
   setTimeout(refresh, 1200);
   setInterval(refresh, 20000);
+})();
+
+
+// ================== حسابي: تغيير الإيميل والباسورد ==================
+(function () {
+  var now = document.getElementById('accEmailNow');
+  var emIn = document.getElementById('accEmail');
+  var emBtn = document.getElementById('accEmailSave');
+  var emMsg = document.getElementById('accEmailMsg');
+  var pIn = document.getElementById('accPass');
+  var pIn2 = document.getElementById('accPass2');
+  var pBtn = document.getElementById('accPassSave');
+  var pMsg = document.getElementById('accPassMsg');
+
+  if (!emBtn && !pBtn) return;
+
+  function say(el, text, ok) {
+    if (!el) return;
+    el.style.color = ok ? '#15803d' : '#b91c1c';
+    el.textContent = text;
+  }
+
+  supabaseClient.auth.getUser().then(function (r) {
+    var u = r && r.data ? r.data.user : null;
+    if (now) now.textContent = (u && u.email) ? u.email : '—';
+    if (emIn && u && u.email) emIn.value = u.email;
+  }).catch(function () {});
+
+  if (emBtn) {
+    emBtn.addEventListener('click', async function () {
+      var v = (emIn.value || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) {
+        say(emMsg, 'اكتب إيميل صحيح', false);
+        return;
+      }
+      emBtn.disabled = true;
+      say(emMsg, 'جاري الحفظ...', true);
+
+      var res = await supabaseClient.auth.updateUser({ email: v });
+      emBtn.disabled = false;
+
+      if (res.error) { say(emMsg, 'حصل خطأ: ' + res.error.message, false); return; }
+      say(emMsg, 'تم. بص على إيميلك الجديد ودوس على لينك التأكيد.', true);
+    });
+  }
+
+  if (pBtn) {
+    pBtn.addEventListener('click', async function () {
+      var a = pIn.value || '';
+      var b = pIn2.value || '';
+      if (a.length < 6) { say(pMsg, 'الباسورد 6 حروف على الأقل', false); return; }
+      if (a !== b) { say(pMsg, 'الباسوردين مش زي بعض', false); return; }
+
+      pBtn.disabled = true;
+      say(pMsg, 'جاري الحفظ...', true);
+      var res = await supabaseClient.auth.updateUser({ password: a });
+      pBtn.disabled = false;
+
+      if (res.error) { say(pMsg, 'حصل خطأ: ' + res.error.message, false); return; }
+      pIn.value = '';
+      pIn2.value = '';
+      say(pMsg, 'تم تغيير الباسورد ✓', true);
+    });
+  }
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>REPAIR | حساب عميل جديد</title>
+<title>REPAIR | إنشاء حساب جديد</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
@@ -24,14 +24,45 @@
   .pass-wrap input { margin-bottom:0; padding-left:46px; }
   .eye-btn { position:absolute; left:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:#94a3b8; padding:6px; display:flex; align-items:center; }
   .eye-btn:hover { color:#0d3276; }
+  .role-pick { display:flex; gap:10px; margin-bottom:8px; }
+  .role-btn { flex:1; display:flex; flex-direction:column; gap:2px; align-items:center; padding:14px 8px; border:2px solid #d8e0ee; border-radius:12px; background:#fff; cursor:pointer; font-family:inherit; transition:.15s; }
+  .role-btn strong { font-size:16px; color:#0d3276; font-weight:700; }
+  .role-btn span { font-size:12px; color:#94a3b8; }
+  .role-btn:hover { border-color:#a9bcdd; }
+  .role-btn.active { border-color:#0d3276; background:#eef2f9; }
+  .role-btn.active span { color:#4b5f7d; }
+  .role-hint { font-size:12px; color:#94a3b8; margin:0 0 16px; }
+  .role-hint.err { color:#b91c1c; font-weight:600; }
+  select { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  select:disabled { background:#f1f5f9; color:#94a3b8; }
+  .tag-box { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border:1px solid #d8e0ee; border-radius:10px; padding:10px; margin-bottom:14px; background:#fff; }
+  .tag-box input { flex:1 1 130px; border:none; outline:none; margin:0; padding:4px 2px; font-size:15px; background:transparent; min-width:110px; color:#17243b; }
+  .tag { display:inline-flex; align-items:center; gap:6px; background:#eef2f9; color:#0d3276; border:1px solid #c9d7ef; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
+  .tag button { border:none; background:transparent; color:#7b8aa3; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; }
+  .tag button:hover { color:#b91c1c; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>حساب عميل جديد</h1>
-  <p class="sub">املا بياناتك عشان طلباتك تبقى أسهل في المرة الجاية</p>
+  <h1 id="pageTitle">إنشاء حساب جديد</h1>
+  <p class="sub" id="pageSub">اختار نوع الحساب الأول، وبعدين املا بياناتك</p>
 
   <div class="card">
+    <label>نوع الحساب</label>
+    <div class="role-pick" id="rolePick">
+      <button type="button" class="role-btn" data-role="customer">
+        <strong>عميل</strong>
+        <span>أطلب صيانة</span>
+      </button>
+      <button type="button" class="role-btn" data-role="technician">
+        <strong>فني</strong>
+        <span>أستقبل طلبات</span>
+      </button>
+    </div>
+    <p class="role-hint" id="roleHint">لازم تختار نوع الحساب الأول.</p>
+
+    <div id="formFields" style="display:none">
+
     <label for="sName">الاسم</label>
     <input type="text" id="sName" placeholder="محمد أحمد">
 
@@ -49,11 +80,74 @@
     <label for="sPhone">رقم الموبايل</label>
     <input type="tel" id="sPhone" placeholder="01xxxxxxxxx">
 
-    <label for="sAddress">العنوان</label>
+    <label for="sGov">المحافظة</label>
+    <select id="sGov">
+      <option value="">اختار المحافظة</option>
+    </select>
+
+    <label for="sCity">المدينة / المركز</label>
+    <select id="sCity" disabled>
+      <option value="">اختار المحافظة الأول</option>
+    </select>
+
+    <label for="sAddress">العنوان بالتفصيل</label>
     <input type="text" id="sAddress" placeholder="بنها، شارع الجيش">
+
+    <div id="specWrap" style="display:none">
+      <label for="sSpec">التخصصات</label>
+      <div class="tag-box" id="specBox">
+        <span id="specTags"></span>
+        <input type="text" id="sSpec" list="specList" placeholder="اكتب أو اختار تخصص" autocomplete="off">
+      </div>
+      <datalist id="specList">
+        <option value="غسالات"></option>
+        <option value="ثلاجات"></option>
+        <option value="تكييفات"></option>
+        <option value="شاشات"></option>
+        <option value="بوتاجازات"></option>
+        <option value="سخانات"></option>
+        <option value="ميكروويف"></option>
+        <option value="ديب فريزر"></option>
+        <option value="غسالات أطباق"></option>
+        <option value="أجهزة منزلية"></option>
+        <option value="كهرباء"></option>
+        <option value="تأسيس كهرباء"></option>
+        <option value="سباكة"></option>
+        <option value="تسليك مجاري"></option>
+        <option value="نجارة"></option>
+        <option value="حداد"></option>
+        <option value="لحام"></option>
+        <option value="ألمنيوم"></option>
+        <option value="دهانات"></option>
+        <option value="محارة"></option>
+        <option value="سيراميك وبلاط"></option>
+        <option value="رخام وجرانيت"></option>
+        <option value="مقاولات"></option>
+        <option value="ترميم"></option>
+        <option value="تركيب أثاث"></option>
+        <option value="نقل أثاث"></option>
+        <option value="أقفال"></option>
+        <option value="زجاج"></option>
+        <option value="فني شبكات"></option>
+        <option value="كاميرات مراقبة"></option>
+        <option value="ستلايت ودش"></option>
+        <option value="صيانة موبايل"></option>
+        <option value="صيانة كمبيوتر"></option>
+        <option value="صيانة مصاعد"></option>
+        <option value="ميكانيكي"></option>
+        <option value="كهربائي سيارات"></option>
+        <option value="سمكري سيارات"></option>
+        <option value="تنجيد سيارات"></option>
+        <option value="مكافحة حشرات"></option>
+        <option value="تنظيف"></option>
+        <option value="حرفة أخرى"></option>
+      </datalist>
+      <p class="hint">ضيف كل تخصص لوحده. تقدر تشيل أي واحد بالضغط على ×.</p>
+    </div>
 
     <button class="main" id="signupBtn">إنشاء الحساب</button>
     <div class="msg" id="signupMsg"></div>
+    </div>
   </div>
 
   <p class="foot">عندك حساب خلاص؟ <a href="login.html">ادخل من هنا</a></p>
@@ -62,6 +156,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script>
+var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","حلوان","وسط البلد","شبرا","الزيتون","عين شمس","المطرية","السيدة زينب","مصر القديمة","الخليفة","الدرب الأحمر","بولاق","الزاوية الحمراء","الشرابية","روض الفرج","منشية ناصر","التبين","طرة","النزهة","حدائق القبة","الوايلي","الأميرية","الساحل","العجوزة","الدقي","المهندسين","الأزبكية","عابدين","الجمالية","الموسكي","المقطم","التجمع الخامس","القاهرة الجديدة"],"الجيزة": ["الجيزة","الدقي","المهندسين","العجوزة","الهرم","فيصل","بولاق الدكرور","الحوامدية","البدرشين","الصف","أطفيح","العياط","الواحات البحرية","6 أكتوبر","الشيخ زايد","أبو النمرس","منشأة القناطر","أوسيم","كرداسة","ناهيا"],"القليوبية": ["بنها","الخانكة","كفر شكر","قليوب","القناطر الخيرية","شبين القناطر","طوخ","قها","العبور","الخصوص"],"الإسكندرية": ["الإسكندرية","المنتزه","شرق","وسط","غرب","العجمي","العامرية","برج العرب","الدخيلة","أبو قير","سيدي بشر","المندرة","العصافرة","كرموز","محرم بك","سموحة","سيدي جابر","العطارين","الجمرك","اللبان","المكس"],"الدقهلية": ["المنصورة","ميت غمر","طلخا","دكرنس","أجا","منية النصر","السنبلاوين","تمي الأمديد","الجمالية","شربين","بلقاس","المطرية","بني عبيد","الكردي","نبروه","جمصة"],"الشرقية": ["الزقازيق","بلبيس","منيا القمح","أبو حماد","ههيا","أبو كبير","فاقوس","كفر صقر","أولاد صقر","الحسينية","ديرب نجم","مشتول السوق","الإبراهيمية","القرين","صان الحجر","منشأة أبو عمر"],"البحيرة": ["دمنهور","كفر الدوار","رشيد","إدكو","أبو المطامير","أبو حمص","الدلنجات","المحمودية","الرحمانية","إيتاي البارود","حوش عيسى","شبراخيت","كوم حمادة","بدر","وادي النطرون","النوبارية"],"المنوفية": ["شبين الكوم","منوف","أشمون","الباجور","قويسنا","بركة السبع","تلا","الشهداء","السادات","سرس الليان"],"الغربية": ["طنطا","المحلة الكبرى","كفر الزيات","زفتى","السنطة","بسيون","سمنود","قطور"],"كفر الشيخ": ["كفر الشيخ","دسوق","فوه","مطوبس","سيدي سالم","قلين","بيلا","الرياض","الحامول","بلطيم"],"دمياط": ["دمياط","رأس البر","فارسكور","كفر سعد","الزرقا","السرو","كفر البطيخ","ميت أبو غالب"],"بورسعيد": ["بورسعيد","بورفؤاد","المناخ","الزهور","الشرق","الضواحي","الجنوب","العرب"],"الإسماعيلية": ["الإسماعيلية","فايد","القنطرة شرق","القنطرة غرب","التل الكبير","أبو صوير","القصاصين"],"السويس": ["السويس","الأربعين","عتاقة","فيصل","الجناين"],"شمال سيناء": ["العريش","بئر العبد","الشيخ زويد","رفح","الحسنة","نخل"],"جنوب سيناء": ["الطور","شرم الشيخ","دهب","نويبع","سانت كاترين","أبو رديس","أبو زنيمة","رأس سدر"],"بني سويف": ["بني سويف","الواسطى","ناصر","إهناسيا","ببا","الفشن","سمسطا"],"الفيوم": ["الفيوم","سنورس","إطسا","طامية","يوسف الصديق","أبشواي"],"المنيا": ["المنيا","ملوي","سمالوط","بني مزار","مطاي","أبوقرقاص","مغاغة","دير مواس","العدوة","المنيا الجديدة"],"أسيوط": ["أسيوط","ديروط","القوصية","منفلوط","أبنوب","أبو تيج","الغنايم","ساحل سليم","البداري","صدفا","أسيوط الجديدة"],"سوهاج": ["سوهاج","طهطا","جرجا","المراغة","المنشاة","البلينا","أخميم","ساقلته","دار السلام","جهينة","العسيرات","سوهاج الجديدة"],"قنا": ["قنا","نجع حمادي","قفط","دشنا","الوقف","فرشوط","أبو تشت","قنا الجديدة"],"الأقصر": ["الأقصر","إسنا","أرمنت","الطود","البياضية","القرنة","الزينية"],"أسوان": ["أسوان","كوم أمبو","دراو","إدفو","نصر النوبة","أسوان الجديدة","أبو سمبل"],"البحر الأحمر": ["الغردقة","سفاجا","القصير","مرسى علم","رأس غارب","حلايب","شلاتين"],"الوادي الجديد": ["الخارجة","الداخلة","الفرافرة","باريس","بلاط"],"مطروح": ["مرسى مطروح","الحمام","العلمين","الضبعة","سيدي براني","السلوم","النجيلة","سيوة"]};
+
 function digitsOnly(v) { return (v || '').replace(/\D/g, ''); }
 
 function show(el, text, color) {
@@ -69,39 +165,185 @@ function show(el, text, color) {
   el.textContent = text;
 }
 
+var chosenRole = '';
+
+var rolePick = document.getElementById('rolePick');
+var roleHint = document.getElementById('roleHint');
+var specWrap = document.getElementById('specWrap');
+var formFields = document.getElementById('formFields');
+var pageTitle = document.getElementById('pageTitle');
+var pageSub = document.getElementById('pageSub');
+var specTags = document.getElementById('specTags');
+var specInput = document.getElementById('sSpec');
+var specs = [];
+
+function renderSpecs() {
+  specTags.innerHTML = '';
+  specs.forEach(function (s, i) {
+    var chip = document.createElement('span');
+    chip.className = 'tag';
+
+    var txt = document.createElement('span');
+    txt.textContent = s;
+
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.innerHTML = '&times;';
+    x.addEventListener('click', function () {
+      specs.splice(i, 1);
+      renderSpecs();
+    });
+
+    chip.appendChild(txt);
+    chip.appendChild(x);
+    specTags.appendChild(chip);
+  });
+}
+
+function addSpec(v) {
+  v = (v || '').trim().replace(/[،,]+$/, '').trim();
+  if (!v) return;
+  if (specs.indexOf(v) === -1) {
+    specs.push(v);
+    renderSpecs();
+  }
+  specInput.value = '';
+}
+
+specInput.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === ',' || e.key === '،') {
+    e.preventDefault();
+    addSpec(specInput.value);
+  }
+  if (e.key === 'Backspace' && !specInput.value && specs.length) {
+    specs.pop();
+    renderSpecs();
+  }
+});
+
+specInput.addEventListener('change', function () {
+  if (specInput.value.trim()) addSpec(specInput.value);
+});
+
+var govSel = document.getElementById('sGov');
+var citySel = document.getElementById('sCity');
+
+// المحافظات
+(function () {
+  for (var name in GOVS) {
+    var o = document.createElement('option');
+    o.value = name;
+    o.textContent = name;
+    govSel.appendChild(o);
+  }
+})();
+
+function fillCities(gov) {
+  citySel.innerHTML = '';
+  var first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'اختار المدينة';
+  citySel.appendChild(first);
+
+  if (!gov || !GOVS[gov]) {
+    citySel.disabled = true;
+    first.textContent = 'اختار المحافظة الأول';
+    return;
+  }
+
+  citySel.disabled = false;
+  var cities = GOVS[gov];
+  for (var i = 0; i < cities.length; i++) {
+    var o = document.createElement('option');
+    o.value = cities[i];
+    o.textContent = cities[i];
+    citySel.appendChild(o);
+  }
+}
+
+govSel.addEventListener('change', function () { fillCities(govSel.value); });
+
+function pickRole(role) {
+  chosenRole = role;
+
+  var btns = rolePick.querySelectorAll('.role-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i].getAttribute('data-role') === role);
+  }
+
+  roleHint.classList.remove('err');
+  formFields.style.display = 'block';
+
+  if (role === 'technician') {
+    roleHint.textContent = 'حساب فني: هتستقبل طلبات الصيانة من العملاء.';
+    specWrap.style.display = 'block';
+    pageTitle.textContent = 'حساب فني جديد';
+    pageSub.textContent = 'املا بياناتك عشان العملاء يلاقوك';
+  } else {
+    roleHint.textContent = 'حساب عميل: هتطلب صيانة وتتابع طلباتك.';
+    specWrap.style.display = 'none';
+    pageTitle.textContent = 'حساب عميل جديد';
+    pageSub.textContent = 'املا بياناتك عشان طلباتك تبقى أسهل في المرة الجاية';
+  }
+}
+
+rolePick.addEventListener('click', function (e) {
+  var b = e.target;
+  while (b && b !== rolePick && !b.getAttribute('data-role')) { b = b.parentNode; }
+  if (b && b !== rolePick) pickRole(b.getAttribute('data-role'));
+});
+
 document.getElementById('signupBtn').addEventListener('click', async function () {
   const btn = this;
   const msg = document.getElementById('signupMsg');
+
+  if (!chosenRole) {
+    roleHint.textContent = 'اختار نوع الحساب الأول (عميل ولا فني).';
+    roleHint.classList.add('err');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
 
   const name = document.getElementById('sName').value.trim();
   const email = document.getElementById('sEmail').value.trim();
   const pass = document.getElementById('sPass').value;
   const phone = digitsOnly(document.getElementById('sPhone').value);
-  const address = document.getElementById('sAddress').value.trim();
+  const gov = govSel.value;
+  const city = citySel.value;
+  const street = document.getElementById('sAddress').value.trim();
+  addSpec(specInput.value);
+  const spec = specs.join('، ');
 
   if (!name) { show(msg, 'اكتب الاسم.'); return; }
   if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { show(msg, 'اكتب إيميل صح.'); return; }
   if (pass.length < 6) { show(msg, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
   if (phone.length < 10) { show(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
-  if (!address) { show(msg, 'اكتب العنوان.'); return; }
+  if (!gov) { show(msg, 'اختار المحافظة.'); return; }
+  if (!city) { show(msg, 'اختار المدينة.'); return; }
+  if (!street) { show(msg, 'اكتب العنوان بالتفصيل.'); return; }
+  if (chosenRole === 'technician' && !specs.length) { show(msg, 'ضيف تخصص واحد على الأقل.'); return; }
+
+  const fullAddress = gov + ' - ' + city + ' - ' + street;
 
   btn.disabled = true;
   show(msg, 'جاري إنشاء الحساب...', '#697589');
 
-  // بعد ما يدوس لينك التأكيد في الإيميل، يرجّع على الصفحة الرئيسية
   var backTo = '';
   if (window.location.protocol !== 'file:') {
     backTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'index.html';
   }
 
-  var opts = {
-    data: {
-      role: 'customer',
-      full_name: name,
-      phone: phone,
-      address: address
-    }
+  var meta = {
+    role: chosenRole,
+    full_name: name,
+    phone: phone,
+    governorate: gov,
+    city: city,
+    address: fullAddress
   };
+  if (chosenRole === 'technician') meta.specialty = spec;
+
+  var opts = { data: meta };
   if (backTo) opts.emailRedirectTo = backTo;
 
   const { data, error } = await supabaseClient.auth.signUp({
@@ -110,9 +352,8 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
     options: opts
   });
 
-  btn.disabled = false;
-
   if (error) {
+    btn.disabled = false;
     if (String(error.message).indexOf('already') !== -1 || String(error.message).indexOf('registered') !== -1) {
       show(msg, 'الإيميل ده متسجل قبل كده. ادخل من صفحة الدخول.');
     } else {
@@ -121,20 +362,79 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
     return;
   }
 
-  // بنحفظ بيانات العميل محليًا كمان عشان الفورم يملاها لوحده
-  try {
-    localStorage.setItem('repair_customer_v1', JSON.stringify({
-      name: name, phone: phone, address: address
-    }));
-  } catch (e) {}
+  const uid = data.user ? data.user.id : null;
 
-  if (!data.session) {
-    show(msg, 'تم إنشاء الحساب. بعتنالك لينك تأكيد على ' + email + ' — افتح الإيميل واضغط اللينك، وبعدها ادخل من صفحة الدخول.', '#15803d');
-    return;
+  // بنسجّل الحساب في جدول accounts بحالة «مستني موافقة» — مش هيدخل غير لما الإدارة توافق
+  if (uid) {
+    try {
+      await supabaseClient.from('accounts').insert([{
+        id: uid,
+        email: email,
+        full_name: name,
+        phone: phone,
+        role: chosenRole,
+        governorate: gov,
+        city: city,
+        specialty: (chosenRole === 'technician' ? spec : null),
+        status: 'pending'
+      }]);
+    } catch (accErr) {}
   }
 
-  show(msg, 'تم! جاري تحويلك للصفحة الرئيسية...', '#15803d');
-  setTimeout(function () { window.location.href = 'index.html'; }, 1200);
+  // الفني: نسجله في جدول الفنيين
+  if (chosenRole === 'technician' && uid) {
+    const { data: existing } = await supabaseClient
+      .from('technicians')
+      .select('id')
+      .eq('user_id', uid)
+      .maybeSingle();
+
+    let saveError = null;
+
+    async function saveTech(obj) {
+      if (existing) {
+        return (await supabaseClient.from('technicians').update(obj).eq('id', existing.id)).error;
+      }
+      return (await supabaseClient.from('technicians').insert([Object.assign({ user_id: uid, is_active: true }, obj)])).error;
+    }
+
+    const techPayload = { full_name: name, phone: phone, governorate: gov, city: city, address: street, specialty: spec };
+
+    saveError = await saveTech(techPayload);
+
+    // لو أعمدة governorate/city لسه مش موجودة في الجدول
+    if (saveError && String(saveError.message || '').toLowerCase().indexOf('column') !== -1) {
+      const { governorate: _g, city: _c, ...lean } = techPayload;
+      lean.address = fullAddress;
+      saveError = await saveTech(lean);
+    }
+
+    if (saveError) {
+      btn.disabled = false;
+      show(msg, 'الحساب اتعمل، بس حصل خطأ في حفظ البيانات: ' + saveError.message);
+      return;
+    }
+  }
+
+  // العميل: نحفظ بياناته محليًا عشان الفورم يملاها لوحده
+  if (chosenRole === 'customer') {
+    try {
+      localStorage.setItem('repair_customer_v1', JSON.stringify({
+        name: name, phone: phone, governorate: gov, city: city, address: fullAddress
+      }));
+    } catch (e) {}
+  }
+
+  btn.disabled = false;
+
+  // مفيش دخول أوتوماتيك: الحساب بيقف لحد موافقة الإدارة
+  show(msg, 'تم إنشاء حسابك ✓ استنى لحظات بس وهنفعّلهولك — عادةً في خلال ١٠ دقايق.', '#15803d');
+
+  try { await supabaseClient.auth.signOut(); } catch (e) {}
+
+  setTimeout(function () {
+    window.location.href = 'login.html';
+  }, 4500);
 });
 </script>
 <script>

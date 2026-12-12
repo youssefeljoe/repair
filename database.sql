@@ -19,3 +19,14 @@ CREATE TABLE notifications (
     FOREIGN KEY (customer_id) REFERENCES users(id),
     FOREIGN KEY (technician_id) REFERENCES users(id)
 );
+-- تسجيل عميل جديد
+INSERT INTO users (full_name, email, phone, password_hash, role)
+VALUES ('أحمد محمد', 'ahmed@example.com', '01000000000', 'hashed_password_here', 'customer');
+
+-- تسجيل فني جديد (مع تحديد تخصصه وموقعه)
+INSERT INTO users (full_name, email, phone, password_hash, role, specialty, latitude, longitude)
+VALUES ('محمود السباك', 'mahmoud@example.com', '01100000000', 'hashed_password_here', 'technician', 'سباكة', 30.0444, 31.2357);
+SELECT id, full_name, role, status
+FROM users
+WHERE email = 'ahmed@example.com' 
+  AND password_hash = 'hashed_password_here';

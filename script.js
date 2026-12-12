@@ -19,7 +19,9 @@ devices.forEach(function(device) {
 
         const name = device.querySelector("h3").textContent.trim();
 
-        deviceSelect.value = deviceNames[name];
+        // مبنكتبش قيمة فاضية: كروت «حاجة تانية» ليها data-device
+        const chosen = device.getAttribute("data-device") || deviceNames[name];
+        if (chosen && deviceSelect) deviceSelect.value = chosen;
 
         document.getElementById("contact").scrollIntoView({
             behavior: "smooth"
@@ -41,6 +43,21 @@ repairForm.addEventListener('submit', async (e) => {
     const device_type = document.getElementById('deviceType').value;
     const problem = document.getElementById('problem').value;
     const customer_address = document.getElementById('customerAddress').value;
+    const govEl = document.getElementById('customerGov');
+    const cityEl = document.getElementById('customerCity');
+    const customer_gov = govEl ? govEl.value : '';
+    const customer_city = cityEl ? cityEl.value : '';
+
+    if (!customer_gov) {
+        formMessage.style.color = 'red';
+        formMessage.textContent = 'اختار المحافظة.';
+        return;
+    }
+    if (!customer_city) {
+        formMessage.style.color = 'red';
+        formMessage.textContent = 'اختار المدينة.';
+        return;
+    }
 
     formMessage.style.color = '';
     formMessage.textContent = 'جاري إرسال الطلب...';
@@ -80,18 +97,47 @@ repairForm.addEventListener('submit', async (e) => {
     formMessage.textContent = 'جاري إرسال الطلب...';
 
     // 3. بنبعت البيانات لجدول repair_requests
-    const { data, error } = await supabaseClient
-        .from('repair_requests')
-        .insert([
-            {
-                customer_name: customer_name,
-                customer_phone: customer_phone,
-                device_type: device_type,
-                problem: problem,
-                customer_address: customer_address,
-                image_url: image_url
-            }
-        ]);
+    const fullAddress = customer_gov + ' - ' + customer_city + ' - ' + customer_address;
+
+    // لو اختار «حاجة تانية» — نضيف نوع الجهاز/العربية/الحرفة والماركة والموديل
+    let deviceFinal = device_type;
+    if (device_type === 'مشكلة أخرى') {
+        const el = (id) => (document.getElementById(id) || {}).value || '';
+        const nm = el('otherName').trim();
+        const br = el('otherBrand').trim();
+        const md = el('otherModel').trim();
+
+        if (!nm) {
+            formMessage.textContent = 'اكتب نوع الجهاز أو العربية أو الحرفة الأول';
+            formMessage.style.color = 'red';
+            const f = document.getElementById('otherName');
+            if (f) f.focus();
+            return;
+        }
+
+        deviceFinal = nm + (br ? ' - ' + br : '') + (md ? ' / ' + md : '');
+    }
+
+    const row = {
+        customer_name: customer_name,
+        customer_phone: customer_phone,
+        device_type: deviceFinal,
+        problem: problem,
+        governorate: customer_gov,
+        city: customer_city,
+        customer_address: fullAddress,
+        image_url: image_url
+    };
+
+    let { data, error } = await supabaseClient.from('repair_requests').insert([row]);
+
+    // لو أعمدة governorate/city لسه مش موجودة في الجدول
+    if (error && String(error.message || '').toLowerCase().indexOf('column') !== -1) {
+        const { governorate: _g, city: _c, ...lean } = row;
+        const retry = await supabaseClient.from('repair_requests').insert([lean]);
+        data = retry.data;
+        error = retry.error;
+    }
 
     // 4. بنشوف النتيجة
     if (error) {
@@ -102,6 +148,8 @@ repairForm.addEventListener('submit', async (e) => {
         formMessage.textContent = 'تم إرسال طلبك بنجاح! هنتواصل معاك قريب.';
         formMessage.style.color = 'green';
         repairForm.reset(); // بيمسح الخانات بعد الإرسال
+        const ob = document.getElementById('otherBox');
+        if (ob) ob.style.display = 'none';
         if (imageInput) imageInput.value = '';
         const prev = document.getElementById('imagePreview');
         if (prev) { prev.src = ''; prev.style.display = 'none'; }

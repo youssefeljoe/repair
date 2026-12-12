@@ -1,3 +1,12 @@
+/* REPAIR — تحميل سكربت الإشعارات */
+(function () {
+  if (window.repairPush || document.querySelector('script[src="push.js"]')) return;
+  var s = document.createElement('script');
+  s.src = 'push.js';
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
+
 async function checkAuth() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) {
@@ -57,8 +66,26 @@ function matchesSpecialty(spec, device) {
   return false;
 }
 
+// اسم الفني اللي العميل طلبه بالاسم من صفحة الفنيين
+function wantedTech(req) {
+  var txt = String(req.problem || req.problem_description || '');
+  var m = txt.match(/(?:^|\n)\s*عايز الفني\s*[:\uFF1A]\s*([^\n\r]+)/);
+  return m ? m[1].trim() : '';
+}
+
+function isForMe(req) {
+  var w = wantedTech(req);
+  if (!w || !myName) return false;
+  var a = norm(w), b = norm(myName);
+  if (!a || !b) return false;
+  return a.indexOf(b) !== -1 || b.indexOf(a) !== -1;
+}
+
 function sortForTech(rows, spec) {
   return rows.slice().sort(function (x, y) {
+    var fx = isForMe(x) ? 0 : 1;
+    var fy = isForMe(y) ? 0 : 1;
+    if (fx !== fy) return fx - fy;
     var mx = matchesSpecialty(spec, x.device_type) ? 0 : 1;
     var my = matchesSpecialty(spec, y.device_type) ? 0 : 1;
     if (mx !== my) return mx - my;
@@ -130,6 +157,21 @@ function buildCard(req, withAccept, userId) {
     mine.className = 'mine-tag';
     mine.textContent = 'من تخصصك';
     card.appendChild(mine);
+  }
+
+  // العميل اختار فني معين؟ الطلب بيوصل للكل بس بنوريه هنا
+  const wanted = wantedTech(req);
+  if (wanted) {
+    const wt = document.createElement('span');
+    wt.className = 'mine-tag';
+    if (isForMe(req)) {
+      wt.textContent = 'العميل طالبك بالاسم';
+      wt.style.background = '#FEF0DC';
+      wt.style.color = '#b45309';
+    } else {
+      wt.textContent = 'العميل عايز: ' + wanted;
+    }
+    card.appendChild(wt);
   }
 
   card.appendChild(row('رقم الطلب', req.order_no ? ('#' + req.order_no) : ''));
@@ -220,6 +262,7 @@ async function acceptRequest(id, userId, btn) {
     return;
   }
 
+  if (window.repairPush) repairPush.notify(id, 'update');
   await loadRequests(userId);
 }
 
@@ -238,6 +281,7 @@ async function setStatus(id, status, btn, userId) {
     return;
   }
 
+  if (window.repairPush) repairPush.notify(id, 'update');
   await loadRequests(userId);
 }
 
@@ -473,6 +517,7 @@ document.addEventListener('click', async function (e) {
     alert('الرسالة مبعتتش: ' + error.message);
     return;
   }
+  if (window.repairPush) repairPush.notify(chatReq.id, 'chat');
   ta.value = '';
   await loadChat();
   const body = document.getElementById('chatBody');

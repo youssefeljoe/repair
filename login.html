@@ -216,14 +216,6 @@
     <div class="auth-body">
       <form id="authForm">
         <div class="form-group">
-          <label for="userRole">نوع الحساب</label>
-          <select id="userRole">
-            <option value="customer">عميل (أطلب صيانة)</option>
-            <option value="technician">فني صيانة</option>
-          </select>
-        </div>
-
-        <div class="form-group">
           <label for="email">البريد الإلكتروني</label>
           <input type="email" id="email" placeholder="example@gmail.com" required />
         </div>
@@ -265,24 +257,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-
-  <!-- زرار «إنشاء حساب جديد»: فني → tech-account.html ، عميل → signup.html -->
-  <script>
-    (function () {
-      var btn = document.getElementById('signupBtn');
-      var role = document.getElementById('userRole');
-      if (!btn || !role) return;
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (role.value === 'technician') {
-          window.location.href = 'tech-account.html';
-        } else {
-          window.location.href = 'signup.html';
-        }
-      }, true);
-    })();
-  </script>
 
   <!-- نسيان كلمة السر: يبعت لينك على الإيميل يودي على reset.html -->
   <script>

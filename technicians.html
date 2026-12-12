@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REPAIR | الفنيين</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; padding:0 0 60px; }
+
+  .top { display:flex; align-items:center; justify-content:space-between; padding:16px 6%; background:#fff; border-bottom:1px solid #EDE7FB; position:sticky; top:0; z-index:20; }
+  .top .logo { font-size:24px; font-weight:bold; color:#4C1D95; letter-spacing:1px; }
+  .top .logo span { color:#f49b36; }
+  .top a { color:#4C1D95; font-weight:700; text-decoration:none; font-size:14px; }
+
+  .wrap { max-width:1050px; margin:0 auto; padding:22px 16px 0; }
+  h1 { color:#3B1578; font-size:24px; margin-bottom:6px; }
+  .sub { color:#6B6480; font-size:14px; margin-bottom:18px; }
+
+  .search-box { position:relative; margin-bottom:14px; }
+  .search-box input { width:100%; padding:14px 16px 14px 44px; border:1px solid #d8e0ee; border-radius:12px; font-family:inherit; font-size:15px; background:#fff; }
+  .search-box input:focus { outline:none; border-color:#4C1D95; }
+  .search-box::before { content:'🔍'; position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:16px; opacity:.6; }
+
+  .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px; -webkit-overflow-scrolling:touch; }
+  .chip { flex:0 0 auto; padding:9px 16px; border-radius:999px; border:1px solid #d8e0ee; background:#fff; color:#3B1578; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
+  .chip.on { background:#4C1D95; border-color:#4C1D95; color:#fff; }
+
+  .row { display:flex; gap:10px; margin-bottom:18px; }
+  .row select { flex:1; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:14px; background:#fff; color:#17243b; }
+
+  .count { color:#94a3b8; font-size:13px; margin-bottom:12px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+
+  .card { background:#fff; border:1px solid #EDE7FB; border-radius:16px; padding:18px; box-shadow:0 2px 10px rgba(76,29,149,.05); }
+  .avatar { width:60px; height:60px; border-radius:50%; margin:0 auto 10px; background:#EDE7FB; color:#4C1D95; font-size:24px; font-weight:700; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .name { font-weight:700; color:#3B1578; font-size:16px; text-align:center; margin-bottom:6px; }
+  .spec { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:8px; }
+  .spec span { background:#F7F3FF; color:#6D28D9; font-size:11px; font-weight:600; padding:4px 9px; border-radius:999px; }
+  .area { color:#334155; font-size:13px; text-align:center; margin-bottom:8px; }
+  .stars { text-align:center; color:#f49b36; font-size:15px; letter-spacing:2px; }
+  .meta { text-align:center; color:#94a3b8; font-size:12px; margin-top:4px; }
+  .badge { display:inline-block; margin:0 auto 8px; background:#ECFDF5; color:#047857; font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; }
+  .badge-wrap { text-align:center; }
+
+  .act { display:block; width:100%; margin-top:12px; padding:11px; border:none; border-radius:10px; background:#f49b36; color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .act:hover { background:#e08a25; }
+  .empty { text-align:center; color:#94a3b8; padding:40px 0; }
+  .msg { text-align:center; color:#94a3b8; padding:30px 0; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo">REPAIR<span>.</span></div>
+  <a href="index.html">رجوع للرئيسية</a>
+</div>
+
+<div class="wrap">
+  <h1>الفنيين</h1>
+  <p class="sub">اختار الفني الأقرب لك والأعلى تقييماً</p>
+
+  <div class="search-box">
+    <input type="text" id="q" placeholder="ابحث باسم الفني أو التخصص">
+  </div>
+
+  <div class="chips" id="chips">
+    <button type="button" class="chip on" data-cat="all">الكل</button>
+    <button type="button" class="chip" data-cat="home">أجهزة منزلية</button>
+    <button type="button" class="chip" data-cat="craft">حرف ومرافق</button>
+    <button type="button" class="chip" data-cat="tech">فنيين وتقنيات</button>
+    <button type="button" class="chip" data-cat="cars">سيارات</button>
+  </div>
+
+  <div class="row">
+    <select id="gov">
+      <option value="">كل المحافظات</option>
+    </select>
+    <select id="sort">
+      <option value="rating">الأعلى تقييماً</option>
+      <option value="near">الأقرب لمنطقتي</option>
+    </select>
+  </div>
+
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"><div class="msg">جاري التحميل...</div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+var CATS = {
+  home: ['ثلاجة','غسالة','شاشة','تكييف','بوتاجاز','سخان','ميكروويف','ديب فريزر','فلتر مياه','أجهزة منزلية','غسالات','ثلاجات','شاشات','تكييفات'],
+  craft: ['كهرباء','سباكة','نجارة','دهانات','ألمنيوم','أقفال','حداد','لحام','محارة','سيراميك','بلاط','رخام','جرانيت','مقاولات','ترميم','زجاج','عزل'],
+  tech: ['شبكات','كاميرات','موبايل','كمبيوتر','ستلايت','دش','مصاعد'],
+  cars: ['ميكانيكي','سيارات','سمكري','تنجيد','كهربائي سيارات']
+};
+
+var ALL = [];
+var myGov = '';
+var myCity = '';
+
+try {
+  var saved = JSON.parse(localStorage.getItem('repair_customer_v1') || 'null');
+  if (saved) { myGov = saved.governorate || ''; myCity = saved.city || ''; }
+} catch (e) {}
+
+function starsHtml(avg, n) {
+  if (!n) return '☆☆☆☆☆';
+  var full = Math.round(avg);
+  return '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full);
+}
+
+function catOf(spec) {
+  var s = (spec || '').toLowerCase();
+  var hits = [];
+  for (var k in CATS) {
+    for (var i = 0; i < CATS[k].length; i++) {
+      if (s.indexOf(CATS[k][i]) !== -1) { hits.push(k); break; }
+    }
+  }
+  return hits;
+}
+
+function nearScore(t) {
+  var g = (t.governorate || '').trim();
+  var c = (t.city || '').trim();
+  var score = 0;
+  if (myCity && c && c === myCity) score += 2;
+  if (myGov && g && g === myGov) score += 1;
+  return score;
+}
+
+function render() {
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  var cat = document.querySelector('.chip.on').getAttribute('data-cat');
+  var gov = document.getElementById('gov').value;
+  var sort = document.getElementById('sort').value;
+
+  var list = ALL.filter(function (t) {
+    if (gov && (t.governorate || '') !== gov) return false;
+
+    if (cat !== 'all') {
+      var cats = catOf(t.specialty);
+      if (cats.indexOf(cat) === -1) return false;
+    }
+
+    if (q) {
+      var hay = ((t.full_name || '') + ' ' + (t.specialty || '') + ' ' + (t.city || '') + ' ' + (t.governorate || '')).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+
+    return true;
+  });
+
+  list.sort(function (a, b) {
+    if (sort === 'near') {
+      var d = nearScore(b) - nearScore(a);
+      if (d !== 0) return d;
+    }
+    return b.avg - a.avg || b.n - a.n;
+  });
+
+  var grid = document.getElementById('grid');
+  document.getElementById('count').textContent = list.length ? (list.length + ' فني') : '';
+
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty">مفيش فنيين مطابقين للبحث ده.</div>';
+    return;
+  }
+
+  grid.innerHTML = '';
+
+  list.forEach(function (t) {
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    if (sort === 'near' && nearScore(t) > 0) {
+      var bw = document.createElement('div');
+      bw.className = 'badge-wrap';
+      var b = document.createElement('span');
+      b.className = 'badge';
+      b.textContent = (myCity && t.city === myCity) ? 'في منطقتك' : 'في محافظتك';
+      bw.appendChild(b);
+      card.appendChild(bw);
+    }
+
+    var av = document.createElement('div');
+    av.className = 'avatar';
+    if (t.photo_url) {
+      var img = document.createElement('img');
+      img.src = t.photo_url;
+      img.alt = '';
+      av.appendChild(img);
+    } else {
+      av.textContent = (t.full_name || '?').trim().charAt(0);
+    }
+    card.appendChild(av);
+
+    var nm = document.createElement('div');
+    nm.className = 'name';
+    nm.textContent = t.full_name || 'فني';
+    card.appendChild(nm);
+
+    if (t.specialty) {
+      var sp = document.createElement('div');
+      sp.className = 'spec';
+      t.specialty.split(/[،,]/).forEach(function (s) {
+        var v = s.trim();
+        if (!v) return;
+        var chip = document.createElement('span');
+        chip.textContent = v;
+        sp.appendChild(chip);
+      });
+      card.appendChild(sp);
+    }
+
+    var areaText = [t.city, t.governorate].filter(Boolean).join(' - ') || (t.address || '').split('-')[0].trim();
+    if (areaText) {
+      var ar = document.createElement('div');
+      ar.className = 'area';
+      ar.textContent = areaText;
+      card.appendChild(ar);
+    }
+
+    var st = document.createElement('div');
+    st.className = 'stars';
+    st.textContent = starsHtml(t.avg, t.n);
+    card.appendChild(st);
+
+    var mt = document.createElement('div');
+    mt.className = 'meta';
+    mt.textContent = t.n ? (t.avg.toFixed(1) + ' من 5 (' + t.n + ' تقييم)') : 'لسه من غير تقييمات';
+    card.appendChild(mt);
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'act';
+    btn.textContent = 'اطلب منه';
+    btn.addEventListener('click', function () {
+      try {
+        localStorage.setItem('repair_pref_tech', t.full_name || '');
+        var first = (t.specialty || '').split(/[،,]/)[0].trim();
+        if (first) localStorage.setItem('repair_pref_spec', first);
+      } catch (e) {}
+      window.location.href = 'index.html#contact';
+    });
+    card.appendChild(btn);
+
+    grid.appendChild(card);
+  });
+}
+
+async function load() {
+  var grid = document.getElementById('grid');
+
+  var res = await supabaseClient
+    .from('technicians')
+    .select('id, user_id, full_name, specialty, photo_url, is_active, address, governorate, city, created_at')
+    .eq('is_active', true);
+
+  var techs = res.data;
+
+  if (res.error) {
+    // لو أعمدة governorate/city لسه مش موجودة
+    var retry = await supabaseClient
+      .from('technicians')
+      .select('id, user_id, full_name, specialty, photo_url, is_active, address, created_at')
+      .eq('is_active', true);
+    techs = retry.data;
+    if (retry.error) {
+      grid.innerHTML = '<div class="empty">مش قادر أحمل قايمة الفنيين دلوقتي.</div>';
+      return;
+    }
+  }
+
+  var r = await supabaseClient.from('technician_ratings').select('technician_id, stars');
+  var agg = {};
+  (r.data || []).forEach(function (row) {
+    if (!agg[row.technician_id]) agg[row.technician_id] = { sum: 0, n: 0 };
+    agg[row.technician_id].sum += row.stars;
+    agg[row.technician_id].n += 1;
+  });
+
+  ALL = (techs || []).map(function (t) {
+    var a = agg[t.id] || { sum: 0, n: 0 };
+    t.avg = a.n ? a.sum / a.n : 0;
+    t.n = a.n;
+    return t;
+  });
+
+  // المحافظات اللي فيها فنيين فعلاً
+  var govs = {};
+  ALL.forEach(function (t) { if (t.governorate) govs[t.governorate] = 1; });
+
+  var govSel = document.getElementById('gov');
+  Object.keys(govs).sort().forEach(function (g) {
+    var o = document.createElement('option');
+    o.value = g;
+    o.textContent = g;
+    govSel.appendChild(o);
+  });
+
+  if (myGov && govs[myGov]) govSel.value = myGov;
+
+  render();
+}
+
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('gov').addEventListener('change', render);
+document.getElementById('sort').addEventListener('change', render);
+
+Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) {
+  c.addEventListener('click', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (x) { x.classList.remove('on'); });
+    c.classList.add('on');
+    render();
+  });
+});
+
+// بحث جاي من الصفحة الرئيسية
+(function () {
+  var p = new URLSearchParams(window.location.search);
+  var q = p.get('q');
+  if (q) document.getElementById('q').value = q;
+  var cat = p.get('cat');
+  if (cat) {
+    var btn = document.querySelector('.chip[data-cat="' + cat + '"]');
+    if (btn) btn.click();
+  }
+})();
+
+load();
+</script>
+</body>
+</html>

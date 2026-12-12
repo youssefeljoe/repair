@@ -51,6 +51,17 @@
     border-radius:10px; font-family:inherit; font-size:14px; background:#fff;
   }
   .count { color:#94a3b8; font-size:13px; align-self:center; }
+  .acc-rows { display:flex; flex-direction:column; gap:8px; }
+  .acc-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:#fff; border:1px solid #EFEAF9; border-radius:10px; padding:10px 12px; font-size:13px; color:#3B1578; }
+  .acc-row .who { font-weight:700; }
+  .acc-row .role { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#EDE7FB; color:#4C1D95; }
+  .acc-row .st { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+  .acc-row .st.pending { background:#FEF3C7; color:#92400E; }
+  .acc-row .st.approved { background:#DCFCE7; color:#166534; }
+  .acc-row .st.rejected { background:#FEE2E2; color:#991B1B; }
+  .acc-row .date { margin-right:auto; color:#94a3b8; font-size:11.5px; }
+  .acc-badge { display:inline-block; min-width:18px; padding:0 6px; border-radius:999px; background:#EF4444; color:#fff; font-size:11px; font-weight:700; margin-right:6px; }
+  .acc-badge:empty { display:none; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
   .card {
     background:#fff; border:1px solid #E4DBF7; border-radius:14px; padding:18px;
@@ -106,7 +117,7 @@
   .cn-box { background:#fff; border:1px solid #E4DBF7; border-radius:14px; padding:20px; margin-bottom:18px; box-shadow:0 2px 10px rgba(76,29,149,.05); }
   .cn-box h3 { margin:0 0 12px; color:#3B1578; font-size:17px; }
   .cn-box label { display:block; font-size:13px; color:#6B6480; margin:12px 0 6px; font-weight:700; }
-  .cn-box input[type=text], .cn-box textarea {
+  .cn-box input[type=text], .cn-box input[type=password], .cn-box textarea {
     width:100%; padding:11px 13px; border:1px solid #d8e0ee; border-radius:10px;
     font-family:inherit; font-size:14px; background:#fff; color:#17243b;
   }
@@ -151,9 +162,11 @@
   <aside class="adm-side">
     <h4>أقسام اللوحة</h4>
     <button type="button" class="adm-tab active" data-panel="requests">الطلبات</button>
+    <button type="button" class="adm-tab" data-panel="accounts">الحسابات <span class="acc-badge" id="pendBadge"></span></button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
     <button type="button" class="adm-tab" data-panel="customers">العملاء</button>
     <button type="button" class="adm-tab" data-panel="content">الصفحة الرئيسية</button>
+    <button type="button" class="adm-tab" data-panel="account">حسابي</button>
   </aside>
 
   <main class="adm-main">
@@ -175,6 +188,30 @@
           <div id="requestsList">لا توجد طلبات حتى الآن</div>
         </section>
       </div>
+    </section>
+
+    <!-- ================= الحسابات ================= -->
+    <section class="adm-panel" id="panel-accounts">
+      <div class="cn-box" style="margin-bottom:24px">
+        <h3>تغيير إيميل حساب</h3>
+        <p class="adm-sub" style="margin:0 0 12px">لو إيميل فني أو عميل اتقفل أو اتحذف، غيّره من هنا. الإيميل بيتغير فورًا ويدخل بيه هو بباسورده القديم.</p>
+        <div class="cn-add">
+          <input type="text" id="emOld" placeholder="الإيميل القديم">
+          <input type="text" id="emNew" placeholder="الإيميل الجديد">
+          <button type="button" class="cn-save" id="emSave">غيّر</button>
+        </div>
+        <span class="cn-msg" id="emMsg"></span>
+        <div class="acc-row" id="emPreview" style="display:none;margin-top:10px"></div>
+      </div>
+
+      <h2 class="adm-h">الحسابات الجديدة</h2>
+      <p class="adm-sub">أي حد بيعمل حساب — عميل أو فني — بيقف هنا لحد ما توافق. مش هيقدر يدخل قبل موافقتك.</p>
+      <div class="bar"><span class="count" id="accCount"></span></div>
+      <div class="grid" id="accList"></div>
+
+      <h2 class="adm-h" style="margin:28px 0 6px">كل الحسابات</h2>
+      <p class="adm-sub">الموافق عليهم والمرفوضين كمان.</p>
+      <div class="acc-rows" id="accAll"></div>
     </section>
 
     <!-- ================= الفنيين ================= -->
@@ -223,6 +260,30 @@
       </div>
 
       <div class="cn-box">
+        <h3>أقسام الرئيسية</h3>
+        <p class="cn-hint">تتحكم في الأقسام اللي بتظهر في الصفحة الرئيسية من غير ما تلمس الكود.</p>
+        <label class="cn-chk"><input type="checkbox" id="sec_hero"> القسم الرئيسي (العنوان الكبير)</label>
+        <label class="cn-chk"><input type="checkbox" id="sec_services"> خدماتنا</label>
+        <label class="cn-chk"><input type="checkbox" id="sec_contact"> فورم طلب الصيانة</label>
+        <label class="cn-chk"><input type="checkbox" id="sec_technicians"> قسم «فنيينا»</label>
+        <label class="cn-chk"><input type="checkbox" id="sec_about"> من نحن</label>
+        <button type="button" class="cn-save" id="saveSections">حفظ</button>
+        <span class="cn-msg" id="sectionsMsg"></span>
+      </div>
+
+      <div class="cn-box">
+        <h3>تواصل معنا</h3>
+        <p class="cn-hint">لينك «تواصل معنا» في قائمة الموقع. أول لينك ظاهر في القائمة هو اللي الزائر هيروح عليه. مثال: https://wa.me/201012345678 أو https://m.me/username</p>
+        <div class="cn-add">
+          <input type="text" id="cl_label" placeholder="الاسم (واتساب / ماسنجر / فيسبوك)">
+          <input type="text" id="cl_url" placeholder="اللينك">
+          <button type="button" class="cn-save" id="cl_add">إضافة</button>
+        </div>
+        <div id="cl_list"></div>
+        <span class="cn-msg" id="cl_msg"></span>
+      </div>
+
+      <div class="cn-box">
         <h3>البنرات والإعلانات</h3>
         <p class="cn-hint">البنر بيظهر تحت العنوان الكبير في الرئيسية. لو حطيت لينك صورة بتظهر الصورة، ولو حطيت لينك تحويل البنر يبقى دوسة تودّي على اللينك.</p>
         <div class="cn-add">
@@ -246,6 +307,34 @@
         </div>
         <span class="cn-msg" id="svcMsg"></span>
         <div id="serviceList"></div>
+      </div>
+    </section>
+
+
+    <!-- ================= حسابي ================= -->
+    <section class="adm-panel" id="panel-account">
+      <h2 class="adm-h">حسابي</h2>
+      <p class="adm-sub">تغيير إيميل الأدمن أو الباسورد من هنا.</p>
+
+      <div class="cn-box">
+        <h3>الإيميل الحالي</h3>
+        <p class="cn-hint" id="accEmailNow">—</p>
+
+        <label>الإيميل الجديد</label>
+        <input type="text" id="accEmail" placeholder="example@gmail.com">
+        <button type="button" class="cn-save" id="accEmailSave">حفظ الإيميل</button>
+        <span class="cn-msg" id="accEmailMsg"></span>
+        <p class="cn-hint">بعد الحفظ هيجيلك لينك تأكيد على الإيميل الجديد، لازم تدوس عليه عشان يتغير فعلاً.</p>
+      </div>
+
+      <div class="cn-box">
+        <h3>الباسورد</h3>
+        <label>الباسورد الجديد</label>
+        <input type="password" id="accPass" placeholder="6 حروف أو أرقام على الأقل">
+        <label>تأكيد الباسورد</label>
+        <input type="password" id="accPass2" placeholder="اكتبه تاني">
+        <button type="button" class="cn-save" id="accPassSave">حفظ الباسورد</button>
+        <span class="cn-msg" id="accPassMsg"></span>
       </div>
     </section>
 
@@ -278,7 +367,7 @@
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'technicians', 'customers', 'content'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -288,11 +377,20 @@
     });
   }
 
-  supabaseClient.auth.getSession().then(function (res) {
+  supabaseClient.auth.getSession().then(async function (res) {
     var session = res && res.data ? res.data.session : null;
     if (!session) { window.location.replace('login.html'); return; }
     var email = (session.user.email || '').toLowerCase();
-    if (ADMIN_EMAILS.indexOf(email) === -1) {
+
+    var ok = ADMIN_EMAILS.indexOf(email) !== -1;
+    if (!ok) {
+      try {
+        var r = await supabaseClient.rpc('is_admin');
+        if (r && !r.error && r.data === true) ok = true;
+      } catch (e) {}
+    }
+
+    if (!ok) {
       alert('الصفحة دي للإدارة بس.');
       window.location.replace('index.html');
       return;
@@ -749,12 +847,320 @@
     loadBanners();
   });
 
+  /* ---------- أقسام الرئيسية ---------- */
+  var SECS = [
+    { key: 'show_hero', box: 'sec_hero', def: '1' },
+    { key: 'show_services', box: 'sec_services', def: '1' },
+    { key: 'show_contact', box: 'sec_contact', def: '1' },
+    { key: 'show_technicians', box: 'sec_technicians', def: '0' },
+    { key: 'show_about', box: 'sec_about', def: '1' }
+  ];
+
+  async function loadSections() {
+    var res = await supabaseClient.from('site_content').select('key,value');
+    var map = {};
+    if (!res.error && res.data) res.data.forEach(function (r) { map[r.key] = r.value; });
+    SECS.forEach(function (s) {
+      var box = $(s.box);
+      if (!box) return;
+      var v = (map[s.key] === undefined || map[s.key] === null) ? s.def : String(map[s.key]);
+      box.checked = (v === '1');
+    });
+  }
+
+  var saveSec = $('saveSections');
+  if (saveSec) {
+    saveSec.addEventListener('click', async function () {
+      var rows = SECS.map(function (s) {
+        var box = $(s.box);
+        return { key: s.key, value: (box && box.checked) ? '1' : '0' };
+      });
+      var res = await supabaseClient.from('site_content')
+        .upsert(rows, { onConflict: 'key' });
+      flash($('sectionsMsg'), res.error ? 'مش اتحفظ: ' + errText(res.error) : 'اتحفظ ✓', !res.error);
+    });
+  }
+
+  /* ---------- تواصل معنا ---------- */
+  async function loadContactLinks() {
+    var box = $('cl_list');
+    if (!box) return;
+    box.innerHTML = '';
+    var res = await supabaseClient.from('contact_links').select('*').order('sort_order', { ascending: true });
+    if (res.error) { box.appendChild(el('div', 'cn-hint', 'مش قادر أقرأ اللينكات: ' + errText(res.error) + ' — اتأكد إنك شغّلت contact-sql.txt')); return; }
+    var list = res.data || [];
+    if (!list.length) { box.appendChild(el('div', 'cn-hint', 'مفيش لينكات لسه — ضيف واحد من فوق.')); return; }
+
+    list.forEach(function (c) {
+      var row = el('div', 'cn-row');
+      var t = document.createElement('input'); t.type = 'text'; t.className = 't'; t.value = c.label || '';
+      var u = document.createElement('input'); u.type = 'text'; u.className = 'g'; u.value = c.url || '';
+      var chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = c.is_active !== false;
+      var lab = el('label', 'cn-chk');
+      lab.appendChild(chk);
+      lab.appendChild(document.createTextNode('ظاهر'));
+      var save = el('button', 'cn-mini', 'حفظ'); save.type = 'button';
+      var del = el('button', 'cn-mini danger', 'حذف'); del.type = 'button';
+
+      save.addEventListener('click', async function () {
+        if (!t.value.trim() || !u.value.trim()) { flash($('cl_msg'), 'الاسم واللينك مطلوبين', false); return; }
+        var r = await supabaseClient.from('contact_links')
+          .update({ label: t.value.trim(), url: u.value.trim(), is_active: chk.checked })
+          .eq('id', c.id);
+        flash($('cl_msg'), r.error ? 'مش اتحفظ: ' + errText(r.error) : 'اتحفظ ✓', !r.error);
+      });
+
+      del.addEventListener('click', async function () {
+        if (!confirm('تحذف «' + (c.label || '') + '»؟')) return;
+        var r = await supabaseClient.from('contact_links').delete().eq('id', c.id);
+        if (r.error) { flash($('cl_msg'), 'مش اتحذف: ' + errText(r.error), false); return; }
+        flash($('cl_msg'), 'اتحذف ✓', true);
+        loadContactLinks();
+      });
+
+      row.appendChild(t); row.appendChild(u); row.appendChild(lab); row.appendChild(save); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  var clAdd = $('cl_add');
+  if (clAdd) {
+    clAdd.addEventListener('click', async function () {
+      var lab = ($('cl_label').value || '').trim();
+      var url = ($('cl_url').value || '').trim();
+      if (!lab || !url) { flash($('cl_msg'), 'اكتب الاسم واللينك', false); return; }
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      var r = await supabaseClient.from('contact_links').insert([{ label: lab, url: url }]);
+      if (r.error) { flash($('cl_msg'), 'مش اتضاف: ' + errText(r.error), false); return; }
+      $('cl_label').value = ''; $('cl_url').value = '';
+      flash($('cl_msg'), 'اتضاف ✓', true);
+      loadContactLinks();
+    });
+  }
+
   /* ---------- التشغيل ---------- */
   loadTexts();
+  loadSections();
+  loadContactLinks();
   loadServices();
   loadBanners();
 })();
 </script>
+
+
+<script>
+/* ================= قسم الحسابات (الموافقة على الحسابات الجديدة) ================= */
+(function () {
+  var listEl = document.getElementById('accList');
+  var allEl = document.getElementById('accAll');
+  var countEl = document.getElementById('accCount');
+  var badge = document.getElementById('pendBadge');
+  if (!listEl) return;
+
+  var ROLE = { customer: 'عميل', technician: 'فني' };
+  var ST = { pending: 'مستني الموافقة', approved: 'مقبول', rejected: 'مرفوض' };
+  var all = [];
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function fmt(s) {
+    if (!s) return '';
+    try {
+      var d = new Date(s);
+      return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }) + ' — ' +
+             d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  async function load() {
+    listEl.innerHTML = '';
+    listEl.appendChild(el('div', 'meta', 'جاري التحميل...'));
+    var res = await supabaseClient.from('accounts').select('*').order('created_at', { ascending: false });
+    if (res.error) {
+      listEl.innerHTML = '';
+      listEl.appendChild(el('div', 'meta', 'حصل خطأ: ' + res.error.message));
+      return;
+    }
+    all = res.data || [];
+    render();
+  }
+
+  async function decide(acc, status, msgEl) {
+    msgEl.style.color = '#697589';
+    msgEl.textContent = (status === 'approved') ? 'جاري الموافقة...' : 'جاري الرفض...';
+    var res = await supabaseClient.from('accounts')
+      .update({ status: status, decided_at: new Date().toISOString() })
+      .eq('id', acc.id);
+    if (res.error) {
+      msgEl.style.color = '#b91c1c';
+      msgEl.textContent = 'حصل خطأ: ' + res.error.message;
+      return;
+    }
+    acc.status = status;
+    render();
+  }
+
+  function render() {
+    var pending = all.filter(function (a) { return (a.status || 'pending') === 'pending'; });
+
+    if (badge) badge.textContent = pending.length ? String(pending.length) : '';
+    if (countEl) countEl.textContent = pending.length ? (pending.length + ' حساب مستني موافقتك') : 'مفيش حسابات مستنية';
+
+    listEl.innerHTML = '';
+    if (!pending.length) listEl.appendChild(el('div', 'meta', 'تمام — مفيش حسابات مستنية دلوقتي.'));
+
+    pending.forEach(function (a) {
+      var card = el('div', 'card', '');
+
+      var head = el('div', 'head', '');
+      var nm = el('div', '', a.full_name || 'بدون اسم');
+      nm.style.cssText = 'font-weight:700;color:#3B1578;font-size:15px;';
+      head.appendChild(nm);
+      head.appendChild(el('span', 'state on', ROLE[a.role] || 'عميل'));
+      card.appendChild(head);
+
+      card.appendChild(el('div', 'meta', 'الإيميل: ' + (a.email || '—')));
+      card.appendChild(el('div', 'meta', 'الموبايل: ' + (a.phone || '—')));
+      var area = [a.governorate, a.city].filter(Boolean).join(' - ');
+      card.appendChild(el('div', 'meta', 'المنطقة: ' + (area || '—')));
+      if (a.specialty) card.appendChild(el('div', 'meta', 'التخصص: ' + a.specialty));
+      card.appendChild(el('div', 'meta', 'اتعمل: ' + fmt(a.created_at)));
+
+      var row = el('div', 'row', '');
+      var ok = el('button', 'save', 'موافقة ✓');
+      var no = el('button', 'del', 'رفض');
+      row.appendChild(ok);
+      row.appendChild(no);
+      card.appendChild(row);
+
+      var msg = el('div', 'msg', '');
+      card.appendChild(msg);
+
+      ok.addEventListener('click', function () { decide(a, 'approved', msg); });
+      no.addEventListener('click', function () { decide(a, 'rejected', msg); });
+
+      listEl.appendChild(card);
+    });
+
+    if (allEl) {
+      allEl.innerHTML = '';
+      if (!all.length) allEl.appendChild(el('div', 'meta', 'لسه مفيش حسابات جديدة.'));
+      all.slice(0, 100).forEach(function (a) {
+        var r = el('div', 'acc-row', '');
+        r.appendChild(el('span', 'who', a.full_name || a.email || '—'));
+        r.appendChild(el('span', 'role', ROLE[a.role] || 'عميل'));
+        var st = a.status || 'pending';
+        r.appendChild(el('span', 'st ' + st, ST[st] || st));
+        r.appendChild(el('span', 'date', fmt(a.decided_at || a.created_at)));
+        allEl.appendChild(r);
+      });
+    }
+  }
+
+  var emSave = document.getElementById('emSave');
+  if (emSave) {
+    var emOldEl = document.getElementById('emOld');
+    var emNewEl = document.getElementById('emNew');
+    var emMsgEl = document.getElementById('emMsg');
+    var emPrev = document.getElementById('emPreview');
+
+    async function emPreview() {
+      var email = (emOldEl.value || '').trim().toLowerCase();
+      emPrev.style.display = 'none';
+      emPrev.innerHTML = '';
+      if (email.indexOf('@') === -1) return;
+
+      var res = await supabaseClient.from('accounts')
+        .select('full_name, role, status')
+        .ilike('email', email)
+        .limit(1);
+
+      var acc = (res && res.data && res.data[0]) || null;
+      emPrev.style.display = 'flex';
+
+      if (!acc) {
+        emPrev.appendChild(el('span', 'who', 'مفيش حساب بالإيميل ده في السجل'));
+        return;
+      }
+      emPrev.appendChild(el('span', 'who', acc.full_name || 'بدون اسم'));
+      emPrev.appendChild(el('span', 'role', ROLE[acc.role] || 'عميل'));
+      emPrev.appendChild(el('span', 'st ' + (acc.status || 'pending'), ST[acc.status || 'pending'] || ''));
+    }
+
+    if (emOldEl) {
+      emOldEl.addEventListener('blur', emPreview);
+      emOldEl.addEventListener('change', emPreview);
+    }
+
+    emSave.addEventListener('click', async function () {
+      var oldEmail = (emOldEl.value || '').trim().toLowerCase();
+      var newEmail = (emNewEl.value || '').trim().toLowerCase();
+
+      if (oldEmail.indexOf('@') === -1) { emMsgEl.style.color = '#b91c1c'; emMsgEl.textContent = 'اكتب الإيميل القديم صح.'; return; }
+      if (newEmail.indexOf('@') === -1 || newEmail.indexOf('.') === -1) { emMsgEl.style.color = '#b91c1c'; emMsgEl.textContent = 'اكتب الإيميل الجديد صح.'; return; }
+
+      emSave.disabled = true;
+      emMsgEl.style.color = '#697589';
+      emMsgEl.textContent = 'جاري التغيير...';
+
+      try {
+        // بنجرب اسم الفانكشن اللي اترفعت بيه، وبعدها الاسم القياسي
+        var FN_NAMES = ['swift-function', 'admin-update-email'];
+        var lastErr = null;
+
+        for (var i = 0; i < FN_NAMES.length; i++) {
+          var res2 = await supabaseClient.functions.invoke(FN_NAMES[i], {
+            body: { old_email: oldEmail, new_email: newEmail }
+          });
+          var e2 = res2.error || (res2.data && res2.data.error);
+          if (!e2) { lastErr = null; break; }
+          lastErr = e2;
+        }
+
+        if (lastErr) throw new Error(typeof lastErr === 'string' ? lastErr : (lastErr.message || 'حصل خطأ'));
+
+        emMsgEl.style.color = '#166534';
+        emMsgEl.textContent = 'تم ✓ الإيميل بقى ' + newEmail + ' — يدخل بيه بباسورده القديم.';
+        emOldEl.value = '';
+        emNewEl.value = '';
+        emPrev.style.display = 'none';
+        load();
+      } catch (e) {
+        emMsgEl.style.color = '#b91c1c';
+        emMsgEl.textContent = (e.message || e) + '';
+      }
+      emSave.disabled = false;
+    });
+  }
+
+  var tabBtn = document.querySelector('.adm-tab[data-panel="accounts"]');
+  if (tabBtn) tabBtn.addEventListener('click', load);
+
+  load();
+
+  // تحديث لحظي: أي حساب جديد يظهر من غير ريفريش
+  try {
+    supabaseClient.channel('accounts-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts' }, function () {
+        load();
+      })
+      .subscribe();
+  } catch (e) {}
+
+  // شبكة أمان: تحديث كل دقيقة حتى لو الـ realtime واقف
+  setInterval(function () {
+    var panel = document.getElementById('panel-accounts');
+    if (panel && panel.classList.contains('active')) load();
+  }, 60000);
+})();
+</script>
+
+  <script src="live.js"></script>
 
 </body>
 </html>
