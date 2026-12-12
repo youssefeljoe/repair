@@ -29,6 +29,12 @@ async function detectRole(user) {
 
 authForm.addEventListener('submit', async function (e) {
   e.preventDefault();
+  if (typeof supabaseClient === 'undefined') {
+    authMessage.textContent = 'مكتبة سوبابيز مش محمّلة — اضغط Ctrl+F5 وجرّب تاني';
+    authMessage.style.color = 'red';
+    return;
+  }
+  try {
   authMessage.textContent = 'جاري تسجيل الدخول...';
   authMessage.style.color = 'black';
 
@@ -77,6 +83,10 @@ authForm.addEventListener('submit', async function (e) {
 
   var role = await detectRole(user);
   window.location.href = (role === 'technician') ? 'technician.html' : 'index.html';
+  } catch (err) {
+    authMessage.textContent = 'خطأ: ' + ((err && (err.message || err.error_description)) || String(err));
+    authMessage.style.color = 'red';
+  }
 });
 
 // إنشاء حساب جديد: صفحة واحدة فيها نوع الحساب في الأول
