@@ -41,6 +41,19 @@ const STATUS_CLASS = {
   done: 'b-done'
 };
 
+// الطلب اللي مركز وجّهه للفني بيفضل في أول القائمة قد إيه (بالساعات).
+// بعد كده بيرجع مكانه الطبيعي في القائمة وينزل تحت.
+var OFFER_BOOST_HOURS = 6;
+
+function offerFresh(req, userId) {
+  if (!req || !userId) return false;
+  if (String(req.offered_to || '') !== String(userId)) return false;
+  if (!req.offered_at) return false;
+  var t = new Date(req.offered_at).getTime();
+  if (!t) return false;
+  return (Date.now() - t) < (OFFER_BOOST_HOURS * 3600 * 1000);
+}
+
 
 // تطبيع الكلمات العربية للمقارنة (تكييفات ≈ تكييف، غسالات ≈ غسالة)
 function norm(t) {
@@ -81,8 +94,12 @@ function isForMe(req) {
   return a.indexOf(b) !== -1 || b.indexOf(a) !== -1;
 }
 
-function sortForTech(rows, spec) {
+function sortForTech(rows, spec, userId) {
   return rows.slice().sort(function (x, y) {
+    // اللي المركز وجّهه للفني ده بيفضل فوق
+    var ox = offerFresh(x, userId) ? 0 : 1;
+    var oy = offerFresh(y, userId) ? 0 : 1;
+    if (ox !== oy) return ox - oy;
     var fx = isForMe(x) ? 0 : 1;
     var fy = isForMe(y) ? 0 : 1;
     if (fx !== fy) return fx - fy;
@@ -172,6 +189,16 @@ function buildCard(req, withAccept, userId) {
       wt.textContent = 'العميل عايز: ' + wanted;
     }
     card.appendChild(wt);
+  }
+
+  // المركز وجّه الطلب للفني ده؟
+  if (req.offered_to && String(req.offered_to) === String(userId)) {
+    const dir = document.createElement('span');
+    dir.className = 'mine-tag';
+    dir.textContent = 'المركز وجّههولك';
+    dir.style.background = '#e8eefc';
+    dir.style.color = '#1d4ed8';
+    card.appendChild(dir);
   }
 
   card.appendChild(row('رقم الطلب', req.order_no ? ('#' + req.order_no) : ''));
@@ -288,15 +315,40 @@ async function setStatus(id, status, btn, userId) {
 async function releaseRequest(id, btn, userId) {
   if (!confirm('متأكد إنك عايز تعتذر عن الطلب؟ هيرجع للطلبات المتاحة.')) return;
 
+  // سبب الاعتذار (اختياري) — بيتسجل ويظهر لصاحب المركز وللإدارة
+  var why = '';
+  try {
+    why = window.prompt('اكتب سبب الاعتذار (اختياري) — سيبه فاضي لو مش عايز تقول:', '');
+    if (why === null) why = '';
+  } catch (e) { why = ''; }
+  why = String(why).trim();
+
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
 
-  const { error } = await supabaseClient
+  // بنسجل الاعتذار الأول (لو الجدول مش موجود، الطلب بيرجع عادي)
+  try {
+    await supabaseClient.from('request_declines').insert([{
+      request_id: id,
+      technician_id: userId,
+      reason: why ? why : null
+    }]);
+  } catch (e) {}
+
+  let upd = await supabaseClient
     .from('repair_requests')
-    .update({ technician_id: null, status: 'new' })
+    .update({ technician_id: null, status: 'new', offered_to: null, offered_by_center: null, offered_at: null })
     .eq('id', id);
 
-  if (error) {
-    alert('حصل خطأ: ' + error.message);
+  // لو أعمدة التوجيه لسه مش موجودة
+  if (upd.error && String(upd.error.message || '').toLowerCase().indexOf('column') !== -1) {
+    upd = await supabaseClient
+      .from('repair_requests')
+      .update({ technician_id: null, status: 'new' })
+      .eq('id', id);
+  }
+
+  if (upd.error) {
+    alert('حصل خطأ: ' + upd.error.message);
     if (btn) btn.disabled = false;
     return;
   }
@@ -321,7 +373,7 @@ async function loadRequests(userId) {
     const free = !r.technician_id;
     const fresh = !r.status || r.status === 'new';
     return free && fresh;
-  }), mySpec);
+  }), mySpec, userId);
 
   const mine = rows.filter(function (r) { return r.technician_id === userId; });
 

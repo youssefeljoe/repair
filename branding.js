@@ -1,0 +1,110 @@
+/* =====================================================================
+   REPAIR — الهوية
+   بيقرا اللوجو من إعدادات الموقع (site_content) وبيحطه في كل صفحة
+   بدل النص المكتوب. لو مفيش لوجو مرفوع، مبيعملش أي حاجة.
+   بيتحمّل في كل صفحة زي pwa.js.
+   ===================================================================== */
+(function () {
+  var STORAGE = 'https://oytkpvhpodgqpkcnddab.supabase.co/storage/v1/object/public/branding/';
+  var LOGO_KEY = 'logo_url';
+  var VER_KEY = 'logo_ver';
+
+  var state = { url: '', ver: '' };
+
+  function injectCss() {
+    if (document.getElementById('brandCss')) return;
+    var st = document.createElement('style');
+    st.id = 'brandCss';
+    st.textContent =
+      '.logo .site-logo{height:1.12em;max-height:46px;width:auto;display:block;}' +
+      '.brand .logo .site-logo{max-height:56px;}' +
+      'h1 .site-logo{height:1.1em;max-height:54px;width:auto;display:block;margin:0 auto;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function setLink(rel, href, sizes) {
+    if (!href) return;
+    var el = document.querySelector('link[rel="' + rel + '"]');
+    if (!el) {
+      el = document.createElement('link');
+      el.setAttribute('rel', rel);
+      if (sizes) el.setAttribute('sizes', sizes);
+      (document.head || document.documentElement).appendChild(el);
+    }
+    el.setAttribute('href', href);
+  }
+
+  function makeImg(cls) {
+    var img = document.createElement('img');
+    img.className = 'site-logo' + (cls ? ' ' + cls : '');
+    img.alt = 'REPAIR';
+    img.src = state.url;
+    return img;
+  }
+
+  // بيستبدل اللوجو النصي في الهيدر (وفي عناوين الدخول) بصورة
+  function apply() {
+    if (!state.url) return;
+    injectCss();
+
+    var logos = document.querySelectorAll('.logo');
+    for (var i = 0; i < logos.length; i++) {
+      var box = logos[i];
+      if (box.getAttribute('data-brand') === '1') continue;
+      box.textContent = '';
+      box.appendChild(makeImg(''));
+      box.setAttribute('data-brand', '1');
+    }
+
+    var heads = document.querySelectorAll('h1');
+    for (var j = 0; j < heads.length; j++) {
+      var h = heads[j];
+      if (h.getAttribute('data-brand') === '1') continue;
+      var txt = (h.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt !== 'REPAIR' && txt !== 'REPAIR.') continue;
+      h.textContent = '';
+      h.appendChild(makeImg(''));
+      h.setAttribute('data-brand', '1');
+    }
+
+    var v = state.ver ? ('?v=' + encodeURIComponent(state.ver)) : '';
+    setLink('icon', STORAGE + 'icons/icon-192.png' + v, '192x192');
+    setLink('apple-touch-icon', STORAGE + 'icons/apple-touch-icon.png' + v, '180x180');
+  }
+
+  async function load() {
+    if (!window.supabaseClient) return;
+    try {
+      var res = await supabaseClient.from('site_content').select('key,value').in('key', [LOGO_KEY, VER_KEY]);
+      if (res.error || !res.data) return;
+      var map = {};
+      res.data.forEach(function (r) { map[r.key] = r.value; });
+      state.url = map[LOGO_KEY] || '';
+      state.ver = map[VER_KEY] || '';
+      if (state.url) {
+        // لو اللينك من غير نسخة، نضيف النسخة عشان المتصفح ما يعلقش على صورة قديمة
+        if (state.ver && state.url.indexOf('?') === -1) {
+          state.url = state.url + '?v=' + encodeURIComponent(state.ver);
+        }
+        apply();
+      }
+    } catch (e) {}
+  }
+
+  window.repairBrand = {
+    refresh: load,
+    get logoUrl() { return state.url; }
+  };
+
+  function boot() {
+    load();
+    // بعض الصفحات بتبني الهيدر بعد التحميل — نعيد المحاولة مرة تانية بهدوء
+    setTimeout(load, 1200);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

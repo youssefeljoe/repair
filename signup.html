@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>REPAIR | إنشاء حساب جديد</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -40,12 +41,16 @@
   .tag { display:inline-flex; align-items:center; gap:6px; background:#eef2f9; color:#0d3276; border:1px solid #c9d7ef; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
   .tag button { border:none; background:transparent; color:#7b8aa3; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; }
   .tag button:hover { color:#b91c1c; }
+  .center-banner { display:none; background:#eef2f9; border:1px solid #c9d7ef; color:#0d3276; border-radius:12px; padding:13px 16px; font-size:14px; font-weight:700; line-height:1.9; margin-bottom:16px; text-align:center; }
+  .center-banner.err { background:#fdeaea; border-color:#f3c2c2; color:#b91c1c; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1 id="pageTitle">إنشاء حساب جديد</h1>
   <p class="sub" id="pageSub">اختار نوع الحساب الأول، وبعدين املا بياناتك</p>
+
+  <div class="center-banner" id="centerBanner"></div>
 
   <div class="card">
     <label>نوع الحساب</label>
@@ -293,6 +298,52 @@ rolePick.addEventListener('click', function (e) {
   if (b && b !== rolePick) pickRole(b.getAttribute('data-role'));
 });
 
+/* ===== تسجيل فني من لينك مركز ===== */
+var CENTER_CODE = '';
+var CENTER_ID = '';
+var CENTER_NAME = '';
+
+(function () {
+  var m = location.search.match(/[?&]center=([^&]+)/);
+  if (m) CENTER_CODE = decodeURIComponent(m[1]).replace(/\s+/g, '').toUpperCase();
+})();
+
+(async function centerMode() {
+  if (!CENTER_CODE) return;
+
+  var banner = document.getElementById('centerBanner');
+  if (banner) banner.style.display = 'block';
+
+  var res = null;
+  try { res = await supabaseClient.rpc('center_lookup', { p_code: CENTER_CODE }); } catch (e) {}
+
+  var errText = res && res.error ? String(res.error.message || '') : '';
+  var row = (res && !res.error && res.data && res.data[0]) || null;
+
+  if (!row) {
+    if (banner) {
+      banner.className = 'center-banner err';
+      banner.textContent = (errText.indexOf('Could not find') !== -1 || errText.indexOf('does not exist') !== -1)
+        ? 'الإدارة لسه ما شغّلتش ملف المراكز في السيرفر (centers-sql.txt). كلم الإدارة.'
+        : 'لينك المركز ده مش صح أو اتغير. اطلب من المركز لينك جديد.';
+    }
+    return;
+  }
+
+  CENTER_ID = row.id;
+  CENTER_NAME = row.name;
+
+  // وضع المركز: مفيش اختيار نوع حساب، فني بس
+  if (rolePick) {
+    rolePick.style.display = 'none';
+    if (rolePick.previousElementSibling) rolePick.previousElementSibling.style.display = 'none';
+  }
+  pickRole('technician');
+  if (roleHint) roleHint.style.display = 'none';
+  if (pageSub) pageSub.textContent = 'المركز: ' + CENTER_NAME + ' — املا بياناتك وتخصصك';
+  if (banner) banner.textContent = 'بتسجل فني تحت مركز «' + CENTER_NAME + '». مفيش اختيار عميل هنا.';
+})();
+
 document.getElementById('signupBtn').addEventListener('click', async function () {
   const btn = this;
   const msg = document.getElementById('signupMsg');
@@ -376,7 +427,7 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
         governorate: gov,
         city: city,
         specialty: (chosenRole === 'technician' ? spec : null),
-        status: 'pending'
+        status: ((chosenRole === 'technician' && CENTER_ID) ? 'pending_center' : 'pending')
       }]);
     } catch (accErr) {}
   }
@@ -399,14 +450,27 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
     }
 
     const techPayload = { full_name: name, phone: phone, governorate: gov, city: city, address: street, specialty: spec };
+    if (CENTER_ID) {
+      techPayload.center_id = CENTER_ID;
+      // الفني مش بيظهر للعملاء غير لما المركز يوافق عليه
+      techPayload.is_active = false;
+    }
 
     saveError = await saveTech(techPayload);
 
     // لو أعمدة governorate/city لسه مش موجودة في الجدول
     if (saveError && String(saveError.message || '').toLowerCase().indexOf('column') !== -1) {
-      const { governorate: _g, city: _c, ...lean } = techPayload;
-      lean.address = fullAddress;
-      saveError = await saveTech(lean);
+      delete techPayload.governorate;
+      delete techPayload.city;
+      techPayload.address = fullAddress;
+      saveError = await saveTech(techPayload);
+    }
+
+    // لو عمود center_id لسه مش موجود (ملف المراكز ما اشتغلش)
+    if (saveError && String(saveError.message || '').toLowerCase().indexOf('center_id') !== -1) {
+      delete techPayload.center_id;
+      saveError = await saveTech(techPayload);
+      if (!saveError) show(msg, 'تم إنشاء حسابك ✓ بس لسه مش مربوط بالمركز — كلم الإدارة.', '#b45309');
     }
 
     if (saveError) {
@@ -428,7 +492,9 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   btn.disabled = false;
 
   // مفيش دخول أوتوماتيك: الحساب بيقف لحد موافقة الإدارة
-  show(msg, 'تم إنشاء حسابك ✓ استنى لحظات بس وهنفعّلهولك — عادةً في خلال ١٠ دقايق.', '#15803d');
+  show(msg, CENTER_ID
+    ? ('تم إنشاء حسابك ✓ طلبك اتبعت لمركز «' + CENTER_NAME + '» — أول ما يوافق عليه هتقدر تدخل من صفحة الدخول.')
+    : 'تم إنشاء حسابك ✓ استنى لحظات بس وهنفعّلهولك — عادةً في خلال ١٠ دقايق.', '#15803d');
 
   try { await supabaseClient.auth.signOut(); } catch (e) {}
 
@@ -449,5 +515,6 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   });
 })();
 </script>
+<script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
 </body>
 </html>

@@ -10,7 +10,13 @@ var ADMIN_EMAILS = ['yh1608171@gmail.com'];
 async function detectRole(user) {
   var meta = (user && user.user_metadata) || {};
   var role = (meta.role || '').toLowerCase();
-  if (role === 'technician' || role === 'customer') return role;
+  if (role === 'technician' || role === 'customer' || role === 'center') return role;
+
+  // حساب مركز؟ بنشوفه في جدول المراكز
+  try {
+    var byCenter = await supabaseClient.from('centers').select('id').eq('user_id', user.id).limit(1);
+    if (!byCenter.error && byCenter.data && byCenter.data.length) return 'center';
+  } catch (err) {}
 
   // حسابات قديمة مفيهاش نوع محفوظ: نشوفها في جدول الفنيين
   try {
@@ -29,12 +35,6 @@ async function detectRole(user) {
 
 authForm.addEventListener('submit', async function (e) {
   e.preventDefault();
-  if (typeof supabaseClient === 'undefined') {
-    authMessage.textContent = 'مكتبة سوبابيز مش محمّلة — اضغط Ctrl+F5 وجرّب تاني';
-    authMessage.style.color = 'red';
-    return;
-  }
-  try {
   authMessage.textContent = 'جاري تسجيل الدخول...';
   authMessage.style.color = 'black';
 
@@ -73,20 +73,21 @@ authForm.addEventListener('submit', async function (e) {
     var acc = await supabaseClient.from('accounts').select('status').eq('id', user.id).maybeSingle();
     if (acc && !acc.error && acc.data && acc.data.status && acc.data.status !== 'approved') {
       await supabaseClient.auth.signOut();
-      authMessage.textContent = (acc.data.status === 'rejected')
-        ? 'الحساب ده مش متاح دلوقتي. كلمنا ونساعدك.'
-        : 'حسابك لسه بيتفعّل — استنى دقيقتين وجرّب تاني، غالبًا في خلال ١٠ دقايق.';
+      if (acc.data.status === 'rejected') {
+        authMessage.textContent = 'الحساب ده موقوف. كلم المركز اللي انت تابع له أو الإدارة.';
+      } else if (acc.data.status === 'pending_center') {
+        authMessage.textContent = 'حسابك مستني موافقة المركز اللي سجلت من عنده — أول ما يوافق تقدر تدخل.';
+      } else {
+        authMessage.textContent = 'حسابك لسه بيتفعّل — استنى دقيقتين وجرّب تاني، غالبًا في خلال ١٠ دقايق.';
+      }
       authMessage.style.color = 'red';
       return;
     }
   } catch (err) {}
 
   var role = await detectRole(user);
+  if (role === 'center') { window.location.href = 'center.html'; return; }
   window.location.href = (role === 'technician') ? 'technician.html' : 'index.html';
-  } catch (err) {
-    authMessage.textContent = 'خطأ: ' + ((err && (err.message || err.error_description)) || String(err));
-    authMessage.style.color = 'red';
-  }
 });
 
 // إنشاء حساب جديد: صفحة واحدة فيها نوع الحساب في الأول

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | دخول المراكز</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body {
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:28px 16px;
+    background:linear-gradient(160deg,#3B1578 0%,#4C1D95 45%,#f49b36 140%);
+  }
+  .wrap { width:100%; max-width:440px; }
+  .brand { text-align:center; margin-bottom:20px; }
+  .brand .logo { font-size:32px; font-weight:700; color:#fff; letter-spacing:1px; }
+  .brand .logo span { color:#f49b36; }
+  .brand p { color:#E4DBF7; font-size:13.5px; margin-top:6px; }
+  .card { background:#fff; border-radius:18px; padding:26px 22px; box-shadow:0 18px 50px rgba(24,8,60,.35); }
+  .badge {
+    display:inline-block; background:#F1EBFF; color:#4C1D95; font-size:12px; font-weight:700;
+    border-radius:999px; padding:5px 12px; margin-bottom:14px;
+  }
+  h1 { color:#3B1578; font-size:22px; margin-bottom:6px; }
+  .sub { color:#6B6480; font-size:13.5px; line-height:1.9; margin-bottom:20px; }
+  label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
+  input { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  .pass-wrap { position:relative; margin-bottom:14px; }
+  .pass-wrap input { margin-bottom:0; padding-left:46px; }
+  .eye-btn { position:absolute; left:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:#94a3b8; padding:6px; display:flex; align-items:center; }
+  button.main { width:100%; padding:14px; border:none; border-radius:10px; background:#4C1D95; color:#fff; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+  button.main:disabled { opacity:.6; cursor:default; }
+  .msg { margin-top:12px; font-size:13.5px; text-align:center; line-height:1.9; }
+  .foot { text-align:center; margin-top:18px; font-size:13.5px; color:#E4DBF7; line-height:2; }
+  .foot a { color:#fff; font-weight:700; text-decoration:none; border-bottom:1px solid rgba(255,255,255,.5); }
+  .note { background:#FFF6EC; border:1px solid #FDE3C4; color:#8a5a12; border-radius:12px; padding:11px 13px; font-size:12.5px; line-height:1.9; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">REPAIR<span>.</span></div>
+    <p>بوابة المراكز وورش الصيانة</p>
+  </div>
+
+  <div class="card">
+    <span class="badge">دخول المراكز</span>
+    <h1>تسجيل دخول المركز</h1>
+    <p class="sub">الصفحة دي للمراكز بس. لو انت عميل أو فني، ادخل من صفحة الدخول العادية.</p>
+
+    <form id="centerAuthForm">
+      <label for="email">إيميل المركز</label>
+      <input type="email" id="email" placeholder="name@example.com" autocomplete="username">
+
+      <label for="password">الباسورد</label>
+      <div class="pass-wrap">
+        <input type="password" id="password" placeholder="الباسورد" autocomplete="current-password">
+        <button type="button" class="eye-btn" id="passEye" aria-label="إظهار كلمة السر">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </button>
+      </div>
+
+      <button type="submit" class="main" id="loginBtn">دخول لوحة المركز</button>
+      <div class="msg" id="authMessage"></div>
+    </form>
+
+    <div class="note">لو المركز لسه ما سجلش: الإدارة بتبعت لينك تسجيل خاص بكل مركز. مفيش تسجيل مركز من غير اللينك ده.</div>
+  </div>
+
+  <p class="foot">
+    <a href="login.html">دخول العملاء والفنيين</a> • <a href="index.html">الموقع</a>
+  </p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+(function () {
+  var form = document.getElementById('centerAuthForm');
+  var msgEl = document.getElementById('authMessage');
+  var btn = document.getElementById('loginBtn');
+
+  function show(text, color) {
+    msgEl.style.color = color || '#b91c1c';
+    msgEl.textContent = text;
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    var email = document.getElementById('email').value.trim();
+    var pass = document.getElementById('password').value;
+
+    if (email.indexOf('@') === -1) { show('اكتب إيميل المركز صح.'); return; }
+    if (!pass) { show('اكتب الباسورد.'); return; }
+
+    btn.disabled = true;
+    show('جاري الدخول...', '#697589');
+
+    var res = await supabaseClient.auth.signInWithPassword({ email: email, password: pass });
+
+    if (res.error) {
+      btn.disabled = false;
+      show('خطأ في الدخول: ' + res.error.message);
+      return;
+    }
+
+    // لازم الحساب يكون حساب مركز فعلاً
+    var me = null;
+    try { me = await supabaseClient.rpc('center_me'); } catch (err) {}
+
+    if (!me || me.error) {
+      try { await supabaseClient.auth.signOut(); } catch (err) {}
+      btn.disabled = false;
+      show('مش قادر أتأكد من حساب المركز. لو المشكلة فضلت، كلم الإدارة.');
+      return;
+    }
+
+    if (!me.data || !me.data[0]) {
+      try { await supabaseClient.auth.signOut(); } catch (err) {}
+      btn.disabled = false;
+      show('الحساب ده مش حساب مركز. ادخل من صفحة الدخول العادية.');
+      return;
+    }
+
+    show('تمام ✓ جاري فتح لوحة المركز...', '#15803d');
+    window.location.href = 'center.html';
+  });
+
+  var inp = document.getElementById('password');
+  var eye = document.getElementById('passEye');
+  eye.addEventListener('click', function () {
+    var on = inp.type === 'password';
+    inp.type = on ? 'text' : 'password';
+    eye.style.color = on ? '#4C1D95' : '#94a3b8';
+  });
+
+  // لو داخل خلاص بحساب مركز، نفوت على طول
+  (async function () {
+    try {
+      var s = await supabaseClient.auth.getSession();
+      var session = s && s.data ? s.data.session : null;
+      if (!session) return;
+      var me = await supabaseClient.rpc('center_me');
+      if (me && !me.error && me.data && me.data[0]) window.location.replace('center.html');
+    } catch (e) {}
+  })();
+})();
+</script>
+<script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+</body>
+</html>

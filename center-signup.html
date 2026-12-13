@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | تسجيل مركز</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; padding:36px 16px; }
+  .wrap { max-width:520px; margin:0 auto; }
+  h1 { color:#0d3276; font-size:24px; text-align:center; margin-bottom:6px; }
+  .sub { color:#697589; font-size:14px; text-align:center; margin-bottom:22px; line-height:1.8; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px; box-shadow:0 2px 10px rgba(13,50,118,.05); }
+  label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
+  input { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  input:disabled { background:#f1f5f9; color:#94a3b8; }
+  button.main { width:100%; padding:14px; border:none; border-radius:10px; background:#f49b36; color:#fff; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+  button.main:disabled { opacity:.6; cursor:default; }
+  button.ghost { width:100%; padding:12px; margin-top:10px; border:1.5px solid #0d3276; background:#fff; color:#0d3276; border-radius:10px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .msg { margin-top:12px; font-size:14px; text-align:center; line-height:1.8; }
+  .hint { color:#94a3b8; font-size:12px; margin:-8px 0 14px; }
+  .foot { text-align:center; margin-top:16px; font-size:14px; color:#697589; }
+  .foot a { color:#0d3276; font-weight:700; text-decoration:none; }
+  .pass-wrap { position:relative; margin-bottom:14px; }
+  .pass-wrap input { margin-bottom:0; padding-left:46px; }
+  .eye-btn { position:absolute; left:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:#94a3b8; padding:6px; display:flex; align-items:center; }
+  .banner { display:none; background:#eef2f9; border:1px solid #c9d7ef; color:#0d3276; border-radius:12px; padding:14px 16px; font-size:14px; font-weight:700; line-height:1.9; margin-bottom:16px; text-align:center; }
+  .banner.err { background:#fdeaea; border-color:#f3c2c2; color:#b91c1c; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="pageTitle">تسجيل مركز جديد</h1>
+  <p class="sub" id="pageSub">انت بتسجل مركز صيانة على REPAIR. الحساب ده بيفتح لوحة المركز اللي فيها فنيينك وطلباتهم.</p>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="card">
+    <div id="formFields">
+
+      <label for="cName">اسم المركز / الشركة</label>
+      <input type="text" id="cName" placeholder="مثال: مركز النور للصيانة">
+
+      <label for="cPhone">رقم الموبايل</label>
+      <input type="tel" id="cPhone" placeholder="01xxxxxxxxx">
+
+      <label for="cGov">المحافظة</label>
+      <input type="text" id="cGov" placeholder="القليوبية">
+
+      <label for="cCity">المدينة / المركز</label>
+      <input type="text" id="cCity" placeholder="بنها">
+
+      <label for="cAddress">العنوان بالتفصيل</label>
+      <input type="text" id="cAddress" placeholder="بنها، شارع الجيش، برج ٥">
+
+      <label for="cEmail">الإيميل</label>
+      <input type="email" id="cEmail" placeholder="name@example.com">
+
+      <label for="cPass">الباسورد</label>
+      <div class="pass-wrap">
+        <input type="password" id="cPass" placeholder="6 حروف أو أرقام على الأقل">
+        <button type="button" class="eye-btn" id="cPassEye" aria-label="إظهار كلمة السر">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </button>
+      </div>
+      <p class="hint">الباسورد ده هو اللي هتدخل بيه على لوحة المركز.</p>
+
+      <button class="main" id="signupBtn">إنشاء حساب المركز</button>
+      <button class="ghost" id="claimBtn" style="display:none">أنا داخل بحسابي خلاص — اربط الحساب بالمركز ده</button>
+      <div class="msg" id="signupMsg"></div>
+    </div>
+  </div>
+
+  <p class="foot">عندك حساب مركز؟ <a href="center-login.html">ادخل من هنا</a> — وللدخول كعميل أو فني: <a href="login.html">صفحة الدخول العادية</a></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+var CODE = '';
+var CENTER = null;
+
+(function () {
+  var m = location.search.match(/[?&]c=([^&]+)/);
+  if (m) CODE = decodeURIComponent(m[1]).replace(/\s+/g, '').toUpperCase();
+})();
+
+function show(node, text, color) {
+  node.style.color = color || '#b91c1c';
+  node.textContent = text;
+}
+
+function digitsOnly(v) { return (v || '').replace(/\D/g, ''); }
+
+var banner = document.getElementById('banner');
+var msgEl = document.getElementById('signupMsg');
+var btn = document.getElementById('signupBtn');
+var claimBtn = document.getElementById('claimBtn');
+
+function blockPage(text) {
+  document.getElementById('formFields').style.display = 'none';
+  banner.style.display = 'block';
+  banner.className = 'banner err';
+  banner.textContent = text;
+}
+
+(async function init() {
+  if (!CODE) {
+    blockPage('اللينك ده ناقص — افتح لينك تسجيل المركز اللي الإدارة بعتته لك بالكامل.');
+    return;
+  }
+
+  var res = null;
+  try { res = await supabaseClient.rpc('center_lookup', { p_code: CODE }); } catch (e) {}
+
+  if (res && res.error && String(res.error.message || '').indexOf('Could not find') !== -1) {
+    blockPage('الدوال مش موجودة في السيرفر — الإدارة لازم تشغّل ملف centers-sql.txt في Supabase.');
+    return;
+  }
+
+  CENTER = (res && !res.error && res.data && res.data[0]) || null;
+
+  if (!CENTER) {
+    blockPage('اللينك ده مش صح أو اتغير. اطلب من الإدارة لينك جديد.');
+    return;
+  }
+
+  banner.style.display = 'block';
+  banner.textContent = 'انت بتسجل مركز «' + CENTER.name + '»' + (CENTER.city ? ' — ' + CENTER.city : '') + '.';
+  document.getElementById('cName').value = CENTER.name || '';
+  document.getElementById('cCity').value = CENTER.city || '';
+
+  // لو فيه حساب مفتوح بالفعل، نعرض زرار الربط
+  try {
+    var s = await supabaseClient.auth.getSession();
+    var session = s && s.data ? s.data.session : null;
+    if (session) {
+      claimBtn.style.display = 'block';
+      document.getElementById('cEmail').value = session.user.email || '';
+      document.getElementById('cEmail').disabled = true;
+      document.getElementById('cPass').disabled = true;
+    }
+  } catch (e) {}
+})();
+
+claimBtn.addEventListener('click', async function () {
+  claimBtn.disabled = true;
+  show(msgEl, 'جاري الربط...', '#697589');
+  var r = await supabaseClient.rpc('center_claim', { p_code: CODE });
+  claimBtn.disabled = false;
+  if (r.error || !r.data || !r.data[0] || r.data[0].ok !== true) {
+    show(msgEl, 'مش قادر أربط الحساب — يمكن المركز ده متسجل بحساب تاني. كلم الإدارة.');
+    return;
+  }
+  show(msgEl, 'تمام ✓ المركز اتفتح على حسابك — جاري التحويل للوحة المركز...', '#15803d');
+  setTimeout(function () { window.location.href = 'center.html'; }, 1500);
+});
+
+btn.addEventListener('click', async function () {
+  var name = document.getElementById('cName').value.trim();
+  var phone = digitsOnly(document.getElementById('cPhone').value);
+  var gov = document.getElementById('cGov').value.trim();
+  var city = document.getElementById('cCity').value.trim();
+  var addr = document.getElementById('cAddress').value.trim();
+  var email = document.getElementById('cEmail').value.trim();
+  var pass = document.getElementById('cPass').value;
+
+  if (!name) { show(msgEl, 'اكتب اسم المركز.'); return; }
+  if (phone.length < 10) { show(msgEl, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
+  if (!gov) { show(msgEl, 'اكتب المحافظة.'); return; }
+  if (!city) { show(msgEl, 'اكتب المدينة.'); return; }
+  if (!addr) { show(msgEl, 'اكتب العنوان بالتفصيل.'); return; }
+  if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { show(msgEl, 'اكتب إيميل صح.'); return; }
+  if (pass.length < 6) { show(msgEl, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
+
+  btn.disabled = true;
+  show(msgEl, 'جاري إنشاء الحساب...', '#697589');
+
+  var backTo = '';
+  if (window.location.protocol !== 'file:') {
+    backTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'login.html';
+  }
+
+  var opts = {
+    data: { role: 'center', full_name: name, phone: phone, governorate: gov, city: city }
+  };
+  if (backTo) opts.emailRedirectTo = backTo;
+
+  var res = await supabaseClient.auth.signUp({ email: email, password: pass, options: opts });
+
+  if (res.error) {
+    btn.disabled = false;
+    if (String(res.error.message).indexOf('already') !== -1 || String(res.error.message).indexOf('registered') !== -1) {
+      show(msgEl, 'الإيميل ده متسجل قبل كده. ادخل من صفحة الدخول وبعدها افتح لينك المركز تاني.');
+    } else {
+      show(msgEl, 'حصل خطأ: ' + res.error.message);
+    }
+    return;
+  }
+
+  var uid = res.data && res.data.user ? res.data.user.id : null;
+
+  // 1) نربط المركز بالحساب
+  var claimed = false;
+  try {
+    var c = await supabaseClient.rpc('center_claim', { p_code: CODE });
+    claimed = !!(c && !c.error && c.data && c.data[0] && c.data[0].ok === true);
+  } catch (e) {}
+
+  // 2) نسجل الحساب في جدول الحسابات
+  if (uid) {
+    try {
+      await supabaseClient.from('accounts').insert([{
+        id: uid,
+        email: email,
+        full_name: name,
+        phone: phone,
+        role: 'center',
+        governorate: gov,
+        city: city,
+        status: 'approved'
+      }]);
+    } catch (e) {}
+  }
+
+  btn.disabled = false;
+
+  if (!claimed) {
+    show(msgEl, 'الحساب اتعمل، بس لسه مش مربوط بالمركز. سجّل دخول من صفحة الدخول، وبعدها افتح لينك المركز تاني واضغط «اربط الحساب بالمركز».', '#b45309');
+    return;
+  }
+
+  show(msgEl, 'تم ✓ المركز اتسجل — جاري التحويل للوحة المركز... (دخولك بعد كده من صفحة «دخول المراكز»)', '#15803d');
+  setTimeout(function () { window.location.href = 'center.html'; }, 2500);
+});
+
+(function () {
+  var inp = document.getElementById('cPass');
+  var eye = document.getElementById('cPassEye');
+  if (!inp || !eye) return;
+  eye.addEventListener('click', function () {
+    var on = inp.type === 'password';
+    inp.type = on ? 'text' : 'password';
+    eye.style.color = on ? '#0d3276' : '#94a3b8';
+  });
+})();
+</script>
+<script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+</body>
+</html>

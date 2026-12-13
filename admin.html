@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>REPAIR | لوحة التحكم</title>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -138,6 +139,29 @@
   .cn-chk input { width:16px; height:16px; accent-color:#4C1D95; }
   .cn-mini { padding:9px 14px; border:1.5px solid #4C1D95; background:#fff; color:#4C1D95; border-radius:9px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; }
   .cn-mini.danger { border-color:#ef4444; color:#ef4444; }
+
+  /* ===== قسم المراكز ===== */
+  #ctrList { display:flex; flex-direction:column; gap:16px; }
+  .ctr-links { display:flex; flex-direction:column; gap:10px; margin:14px 0 4px; }
+  .ctr-link { background:#FBF9FF; border:1px solid #EFEAF9; border-radius:12px; padding:12px; }
+  .ctr-link-lbl { font-size:12.5px; font-weight:700; color:#3B1578; margin-bottom:6px; }
+  .ctr-link .cn-add { margin-bottom:2px; }
+  .ctr-link .cn-add input[type=text] { flex:1; min-width:180px; }
+  .ctr-sec { font-size:13px; font-weight:700; color:#3B1578; margin:16px 0 8px; }
+  .ctr-edit { margin-top:14px; border-top:1px dashed #EFEAF9; padding-top:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0 12px; }
+  .ctr-edit .ctr-f { min-width:0; }
+  .ctr-edit .row, .ctr-edit .msg { grid-column:1 / -1; }
+  .ctr-links .cn-mini { align-self:flex-start; }
+
+  /* ===== قسم الهوية ===== */
+  .brand-preview { display:flex; flex-direction:column; align-items:center; gap:10px; background:#FBF9FF; border:1px solid #EFEAF9; border-radius:14px; padding:22px; margin-bottom:16px; }
+  .brand-preview img { max-height:96px; max-width:100%; width:auto; display:block; }
+  .brand-preview .brand-text { font-size:34px; font-weight:700; color:#4C1D95; letter-spacing:1px; }
+  .brand-icons { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; }
+  .brand-icon { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12px; color:#6B6480; }
+  .brand-icon img { width:72px; height:72px; border-radius:16px; border:1px solid #E4DBF7; object-fit:contain; background:#fff; }
+  .cn-box input[type=file] { width:100%; padding:10px; border:1px dashed #d8e0ee; border-radius:10px; font-family:inherit; font-size:13.5px; background:#fff; }
+
   @media (max-width:640px) {
     .cn-row input.t, .cn-row input.g { flex:1 1 100%; }
     .cn-add input[type=text] { flex:1 1 100%; }
@@ -152,6 +176,10 @@
   <div class="logo">REPAIR<span>.</span></div>
   <h3>لوحة تحكم الإدارة</h3>
   <div class="header-actions">
+    <button type="button" id="pwaInstall" class="pwa-install" hidden aria-label="ثبّت التطبيق">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"></path><path d="M7 11l5 5 5-5"></path><path d="M4 21h16"></path></svg>
+      <span>ثبّت التطبيق</span>
+    </button>
     <a href="index.html" class="top-btn line">العودة للموقع</a>
     <a href="#" id="adminLogout" class="top-btn quit">تسجيل خروج</a>
   </div>
@@ -163,6 +191,8 @@
     <h4>أقسام اللوحة</h4>
     <button type="button" class="adm-tab active" data-panel="requests">الطلبات</button>
     <button type="button" class="adm-tab" data-panel="accounts">الحسابات <span class="acc-badge" id="pendBadge"></span></button>
+    <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
+    <button type="button" class="adm-tab" data-panel="brand">الهوية</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
     <button type="button" class="adm-tab" data-panel="customers">العملاء</button>
     <button type="button" class="adm-tab" data-panel="content">الصفحة الرئيسية</button>
@@ -212,6 +242,65 @@
       <h2 class="adm-h" style="margin:28px 0 6px">كل الحسابات</h2>
       <p class="adm-sub">الموافق عليهم والمرفوضين كمان.</p>
       <div class="acc-rows" id="accAll"></div>
+    </section>
+
+    <!-- ================= المراكز ================= -->
+    <section class="adm-panel" id="panel-centers">
+      <h2 class="adm-h">المراكز</h2>
+      <p class="adm-sub">المراكز بتتضاف من هنا. كل مركز له لينك تسجيل خاص بيه، ولينك تاني لفنيينه، وفنيين كل مركز بتظهر تحت اسمه.</p>
+
+      <div class="cn-box">
+        <h3>إضافة مركز جديد</h3>
+        <div class="cn-add">
+          <input type="text" id="ctrName" placeholder="اسم المركز / الشركة (مطلوب)">
+          <input type="text" id="ctrPhone" placeholder="التليفون">
+          <input type="text" id="ctrGov" placeholder="المحافظة">
+          <input type="text" id="ctrCity" placeholder="المدينة / المركز">
+          <input type="text" id="ctrAddress" placeholder="العنوان">
+          <button type="button" class="cn-save" id="ctrAdd">+ إضافة مركز</button>
+        </div>
+        <span class="cn-msg" id="ctrMsg"></span>
+      </div>
+
+      <div class="bar">
+        <input type="text" id="ctrSearch" placeholder="ابحث باسم المركز أو التليفون أو المنطقة">
+        <span class="count" id="ctrCount"></span>
+      </div>
+
+      <div id="ctrList"></div>
+    </section>
+
+    <!-- ================= الهوية ================= -->
+    <section class="adm-panel" id="panel-brand">
+      <h2 class="adm-h">الهوية</h2>
+      <p class="adm-sub">اللوجو اللي بيظهر في كل صفحات الموقع، وأيقونة التطبيق اللي على شاشة الموبايل.</p>
+
+      <div class="cn-box">
+        <h3>اللوجو الحالي</h3>
+        <div class="brand-preview" id="brandPreview"></div>
+
+        <label for="brandFile">صورة اللوجو (PNG أو SVG)</label>
+        <input type="file" id="brandFile" accept="image/png,image/svg+xml,image/*">
+        <p class="cn-hint">أحسن مقاس: صورة مربعة 512×512 بخلفية شفافة. اللوجو بيظهر في هيدر كل الصفحات، ونفس الصورة بتتحول لأيقونة التطبيق أوتوماتيك.</p>
+        <button type="button" class="cn-save" id="brandSave">حفظ اللوجو وتطبيقه على الموقع</button>
+        <span class="cn-msg" id="brandMsg"></span>
+      </div>
+
+      <div class="cn-box">
+        <h3>أيقونة التطبيق</h3>
+        <p class="cn-hint">الأيقونات بتترفع على نفس المسارات الثابتة (192 / 512 / maskable 512 / apple-touch)، والمانيفست بيشاور عليها. يعني لما تغيّر اللوجو، الأيقونة بتتحدث على نفس اللينك.</p>
+        <p class="cn-hint">لو لسه ما رفعتش لوجو، دوس الزرار ده عشان تجهز أيقونات التطبيق من الأيقونة الحالية.</p>
+        <button type="button" class="cn-mini" id="brandIcons">تجهيز أيقونات التطبيق من الأيقونة الحالية</button>
+        <span class="cn-msg" id="brandIconsMsg"></span>
+        <div class="brand-icons" id="brandIconPreview"></div>
+      </div>
+
+      <div class="cn-box">
+        <h3>مسح اللوجو</h3>
+        <p class="cn-hint">لو مسحت اللوجو، كل الصفحات بترجع للنص «REPAIR.» زي الأول.</p>
+        <button type="button" class="cn-mini danger" id="brandClear">مسح اللوجو والرجوع للنص</button>
+        <span class="cn-msg" id="brandClearMsg"></span>
+      </div>
     </section>
 
     <!-- ================= الفنيين ================= -->
@@ -367,7 +456,7 @@
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'accounts', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'centers', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -957,8 +1046,8 @@
   var badge = document.getElementById('pendBadge');
   if (!listEl) return;
 
-  var ROLE = { customer: 'عميل', technician: 'فني' };
-  var ST = { pending: 'مستني الموافقة', approved: 'مقبول', rejected: 'مرفوض' };
+  var ROLE = { customer: 'عميل', technician: 'فني', center: 'مركز' };
+  var ST = { pending: 'مستني الموافقة', pending_center: 'مستني موافقة المركز', approved: 'مقبول', rejected: 'مرفوض' };
   var all = [];
 
   function el(tag, cls, text) {
@@ -1160,7 +1249,10 @@
 })();
 </script>
 
+  <script src="branding-admin.js"></script>
+  <script src="centers-admin.js"></script>
   <script src="live.js"></script>
+  <script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
 
 </body>
 </html>
