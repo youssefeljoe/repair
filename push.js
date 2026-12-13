@@ -82,16 +82,23 @@
   }
 
   /* ---------- عميل سوبابيز ---------- */
+  function pickClient() {
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+    return window.supabaseClient || null;
+  }
+
   function whenClient(cb) {
-    if (window.supabaseClient) { sb = window.supabaseClient; cb(sb); return; }
+    var c0 = pickClient();
+    if (c0) { sb = c0; cb(sb); return; }
     readyCallbacks.push(cb);
     if (booted) return;
     booted = true;
 
     var tries = 0;
     (function loop() {
-      if (window.supabaseClient) {
-        sb = window.supabaseClient;
+      var c = pickClient();
+      if (c) {
+        sb = c;
         var list = readyCallbacks.slice();
         readyCallbacks.length = 0;
         list.forEach(function (fn) { try { fn(sb); } catch (e) {} });
