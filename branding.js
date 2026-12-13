@@ -72,8 +72,13 @@
     setLink('apple-touch-icon', STORAGE + 'icons/apple-touch-icon.png' + v, '180x180');
   }
 
+  function pickClient() {
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+    return window.supabaseClient || null;
+  }
+
   async function load() {
-    if (!window.supabaseClient) return;
+    if (!pickClient()) return;
     try {
       var res = await supabaseClient.from('site_content').select('key,value').in('key', [LOGO_KEY, VER_KEY]);
       if (res.error || !res.data) return;

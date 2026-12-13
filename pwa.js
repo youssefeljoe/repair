@@ -199,4 +199,18 @@
   } else {
     boot();
   }
+
+/* ============================================================
+   تحميل branding.js في كل الصفحات اللي فيها pwa.js
+   (لو الصفحة محمّلة branding.js خلاص، مش بنكرره)
+   ============================================================ */
+(function () {
+  try {
+    if (document.querySelector('script[src="branding.js"]')) return;
+    var s = document.createElement('script');
+    s.src = 'branding.js';
+    s.defer = true;
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
 })();
