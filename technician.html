@@ -197,8 +197,8 @@
     /* ===== تبويبات: طلبات جديدة / طلباتي ===== */
     .tech-tabs {
       display: flex;
-      gap: 10px;
-      margin: 18px 0 16px;
+      gap: 8px;
+      margin: 10px 0 12px;
       background: #fff;
       padding: 8px;
       border-radius: 14px;
@@ -211,10 +211,10 @@
       border: none;
       background: transparent;
       font-family: inherit;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       color: #6B6480;
-      padding: 13px 10px;
+      padding: 10px 8px;
       border-radius: 10px;
       cursor: pointer;
       display: flex;
@@ -242,6 +242,12 @@
     .tech-tab.on .tab-count {
       background: #f49b36;
       color: #fff;
+    }
+
+    @media (max-width: 560px) {
+      .tech-tabs { flex-wrap: wrap; gap: 6px; padding: 6px; }
+      .tech-tab { flex: 1 1 44%; min-width: 0; font-size: 13px; padding: 9px 6px; }
+      .tech-tab .tab-count { font-size: 11px; padding: 1px 7px; min-width: 20px; }
     }
 
     .pane { display: none; }
@@ -517,33 +523,144 @@
     .top-btn.quit { background: #fff; color: #f49b36; border: 2px solid #f49b36; }
     .top-btn.quit:hover { background: #FFF6EC; }
 
+    /* أفاتار المستخدم في الهيدر (بدل كلمة «ملفي») */
+    .hdr-avatar { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; background: #EDE7FB; color: #4C1D95; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; line-height: 1; text-decoration: none; overflow: hidden; border: 2px solid #E4DBF7; transition: .18s; }
+    .hdr-avatar:hover { border-color: #4C1D95; background: #F3EDFF; }
+    .hdr-avatar svg { width: 20px; height: 20px; }
+    .hdr-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+    @media (max-width: 430px) { .hdr-avatar { width: 40px; height: 40px; } }
+
+    /* ===== لوحة الإشعارات ===== */
+    .bell-panel { position: fixed; top: 78px; width: 400px; max-width: calc(100vw - 24px); max-height: min(72vh, 560px); background: #fff; border: 1px solid #EAE4F7; border-radius: 16px; box-shadow: 0 18px 50px rgba(20,10,40,.22); z-index: 9000; display: none; flex-direction: column; overflow: hidden; }
+    .bell-panel.on { display: flex; }
+    .bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #F1ECFA; }
+    .bell-head b { font-size: 15px; color: #3B1578; }
+    .bell-acts { display: flex; align-items: center; gap: 8px; }
+    .bell-readall { background: #F5F1FF; border: none; color: #4C1D95; font-family: inherit; font-size: 12px; font-weight: 700; padding: 7px 11px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+    .bell-readall:hover { background: #EDE7FB; }
+    .bell-readall:disabled { opacity: .45; cursor: default; }
+    .bell-x { width: 30px; height: 30px; border-radius: 50%; border: none; background: #F5F1FF; color: #4C1D95; font-size: 17px; line-height: 1; cursor: pointer; font-family: inherit; flex: 0 0 auto; }
+    .bell-x:hover { background: #EDE7FB; }
+    .bell-list { overflow-y: auto; }
+    .bell-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: start; background: #fff; border: none; border-bottom: 1px solid #F6F3FD; padding: 11px 14px; font-family: inherit; cursor: pointer; }
+    .bell-item:hover { background: #FAF8FF; }
+    .bell-item.read { opacity: .55; }
+    .bell-ico { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .bell-ico svg { width: 17px; height: 17px; }
+    .bell-ico.new { background: #EDE7FB; color: #4C1D95; }
+    .bell-ico.accepted { background: #FEF0DC; color: #b45309; }
+    .bell-ico.in_progress { background: #E0EAFF; color: #1d4ed8; }
+    .bell-ico.done { background: #DCFCE7; color: #15803d; }
+    .bell-ico.cancelled { background: #FEE2E2; color: #b91c1c; }
+    .bell-ico.chat { background: #F5F1FF; color: #6D28D9; }
+    .bell-txt { flex: 1; min-width: 0; }
+    .bell-txt b { display: block; color: #2B0F5C; font-size: 13.5px; font-weight: 700; line-height: 1.45; margin-bottom: 2px; }
+    .bell-txt span { display: block; color: #6B6480; font-size: 12px; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bell-txt em { display: block; color: #9A93B0; font-size: 11px; font-style: normal; margin-top: 3px; }
+    .bell-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: #f49b36; margin-top: 7px; }
+    .bell-empty { padding: 34px 18px; text-align: center; color: #8A83A3; font-size: 13.5px; line-height: 1.9; }
+    .bell-empty svg { display: block; margin: 0 auto 10px; opacity: .4; width: 42px; height: 42px; }
+    .bell-ov { position: fixed; inset: 0; background: rgba(20,10,40,.45); z-index: 8990; display: none; }
+    .bell-ov.on { display: block; }
+    body.bell-lock { overflow: hidden; }
+    @media (max-width: 640px) {
+      .bell-panel { top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; max-width: none !important; max-height: 82vh; border-radius: 18px 18px 0 0; }
+    }
+
+    /* ===== إحصائيات مضغوطة ===== */
+    .dashboard .stats { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 12px; }
+    .dashboard .stat-card { flex: 1 1 140px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; border: 1px solid #EDE7FB; box-shadow: 0 2px 10px rgba(76,29,149,.05); }
+    .dashboard .stat-card h3 { font-size: 12.5px; margin: 0; }
+    .dashboard .stat-card strong { font-size: 19px; margin: 0; }
+    .dashboard h1 { font-size: 22px; margin-bottom: 2px; }
+    .dashboard > p { font-size: 13px; margin-bottom: 4px; }
+    .requests { background: transparent; border: none; box-shadow: none; padding: 0; border-radius: 0; }
+    .rm-body .request-card { border: none !important; border-top: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
+
+    /* ===== قائمة الطلبات المضغوطة ===== */
+    .rr-list { display: flex; flex-direction: column; gap: 8px; }
+    .req-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; background: #fff; border: 1px solid #E9E1FB; border-radius: 12px; padding: 9px 12px; font-family: inherit; cursor: pointer; transition: .16s; }
+    .req-row:hover { border-color: #C9B6F5; box-shadow: 0 4px 14px rgba(76,29,149,.08); }
+    .req-row:active { transform: scale(.995); }
+    .rr-body { flex: 1; min-width: 0; }
+    .rr-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: #3B1578; flex-wrap: wrap; }
+    .rr-title .rr-badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .rr-sub { font-size: 12px; color: #8A83A3; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rr-chev { flex: 0 0 auto; color: #C4B5E8; font-size: 20px; line-height: 1; }
+    .rr-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; flex: 0 0 auto; }
+
+    /* ===== مودال تفاصيل الطلب ===== */
+    .rm-overlay { position: fixed; inset: 0; background: rgba(20,10,40,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 9600; }
+    .rm-overlay.on { display: flex; }
+    .rm-sheet { background: #fff; width: 100%; max-width: 520px; max-height: 86vh; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(20,10,40,.3); }
+    .rm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; background: #4C1D95; color: #fff; }
+    .rm-head b { font-size: 15px; }
+    .rm-x { background: rgba(255,255,255,.18); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; font-family: inherit; }
+    .rm-x:hover { background: rgba(255,255,255,.3); }
+    .rm-body { padding: 14px 16px 20px; overflow-y: auto; }
+    body.rm-lock { overflow: hidden; }
+    @media (max-width: 560px) {
+      .rm-overlay { align-items: flex-end; padding: 0; }
+      .rm-sheet { max-width: none; border-radius: 18px 18px 0 0; max-height: 92vh; }
+    }
+
     @media (max-width: 640px) {
       header { flex-wrap: wrap; gap: 14px; }
       .header-actions { width: 100%; justify-content: center; }
     }
   </style>
+<style>
+/* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
+@media (max-width: 640px) {
+  header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
+  header > h3 { display: none !important; }
+  .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-actions > * { flex: 0 0 auto; }
+  #pushEnable { display: none !important; }
+  #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
+  #pwaInstall span { display: none !important; }
+}
+</style>
 </head>
 <body>
 
   <header>
     <div class="logo">REPAIR<span>.</span></div>
     <h3>لوحة الفني</h3>
+    <nav id="siteMenu">
+      <a href="index.html">العودة للموقع</a>
+      <a href="profile.html">ملفي</a>
+      <div class="tb-sep"></div>
+      <a href="#" id="techLogout" class="tb-logout">تسجيل خروج</a>
+    </nav>
     <div class="header-actions">
-      <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-          <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
-        </svg>
-        <span class="bell-count" id="bellCount" style="display:none">0</span>
-      </button>
-      <a href="profile.html" class="top-btn solid">ملفي</a>
-      <a href="index.html" class="top-btn line">العودة للموقع</a>
-      <a href="#" id="techLogout" class="top-btn quit">تسجيل خروج</a>
+    <a href="profile.html" class="hdr-avatar" id="hdrAvatar" title="ملفي" aria-label="ملفي">
+      <span id="hdrAvTxt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
+      <img id="hdrAvImg" alt="" style="display:none">
+    </a>
+    <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+    <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+    </svg>
+    <span class="bell-count" id="bellCount" style="display:none">0</span>
+    </button>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
     </div>
   </header>
 
+  <div class="bell-ov" id="bellOv"></div>
   <div class="bell-panel" id="bellPanel">
-    <div class="bell-head">الإشعارات</div>
+    <div class="bell-head">
+      <b>الإشعارات</b>
+      <div class="bell-acts">
+        <button type="button" class="bell-readall" id="bellReadAll">تمييز الكل كمقروء</button>
+        <button type="button" class="bell-x" id="bellClose" aria-label="إغلاق">&times;</button>
+      </div>
+    </div>
     <div class="bell-list" id="bellList"></div>
   </div>
 
@@ -564,16 +681,30 @@
     </div>
 
     <div class="tech-tabs">
-      <button type="button" class="tech-tab on" id="tabAvail" data-pane="paneAvail">
-        طلبات جديدة <span class="tab-count" id="tabAvailCount">0</span>
+      <button type="button" class="tech-tab on" id="tabGeneral" data-pane="paneGeneral">
+        طلبات عامة <span class="tab-count" id="tabGeneralCount">0</span>
+      </button>
+      <button type="button" class="tech-tab" id="tabOffered" data-pane="paneOffered">
+        موجّهة ليّ <span class="tab-count" id="tabOfferedCount">0</span>
+      </button>
+      <button type="button" class="tech-tab" id="tabNearby" data-pane="paneNearby">
+        قريبة مني <span class="tab-count" id="tabNearbyCount">0</span>
       </button>
       <button type="button" class="tech-tab" id="tabMine" data-pane="paneMine">
         طلباتي <span class="tab-count" id="tabMineCount">0</span>
       </button>
     </div>
 
-    <section class="requests pane on" id="paneAvail">
-      <div id="availableList">جاري التحميل...</div>
+    <section class="requests pane on" id="paneGeneral">
+      <div id="listGeneral">جاري التحميل...</div>
+    </section>
+
+    <section class="requests pane" id="paneOffered">
+      <div id="listOffered">جاري التحميل...</div>
+    </section>
+
+    <section class="requests pane" id="paneNearby">
+      <div id="listNearby">جاري التحميل...</div>
     </section>
 
     <section class="requests pane" id="paneMine">
@@ -593,6 +724,234 @@
 
   <script src="live.js"></script>
 
+<script>
+/* أفاتار الهيدر: صورة المستخدم أو أول حرف من اسمه */
+(function () {
+  var box = document.getElementById('hdrAvatar');
+  if (!box) return;
+  var txt = document.getElementById('hdrAvTxt');
+  var img = document.getElementById('hdrAvImg');
+  var hasPhoto = false;
+  function setLetter(name) {
+    var s = String(name || '').replace(/\s+/g, ' ').trim();
+    if (!s || !txt) return;
+    var ch = s.charAt(0);
+    if (!/[A-Za-z\u0600-\u06FF]/.test(ch)) return;   // مش حرف: سيب أيقونة الشخص
+    txt.textContent = ch;
+    if (!hasPhoto) txt.style.display = '';             // متغطيش صورة ظاهرة
+  }
+  function setPhoto(url) {
+    if (!url || !img) return;
+    img.onload = function () { hasPhoto = true; img.style.display = 'block'; if (txt) txt.style.display = 'none'; };
+    img.onerror = function () { hasPhoto = false; img.style.display = 'none'; if (txt) txt.style.display = ''; };
+    img.src = String(url).trim();
+  }
+  var c = null;
+  try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) || window.supabaseClient || null; }
+  catch (e) { c = window.supabaseClient || null; }
+  if (!c || !c.auth) return;
+  c.auth.getSession().then(function (r) {
+    var u = r && r.data && r.data.session && r.data.session.user;
+    if (!u) return;
+    var m = u.user_metadata || {};
+    setLetter(m.full_name || m.name || u.email);
+    if (m.avatar_url) setPhoto(m.avatar_url);
+      return c.from('technicians').select('full_name, photo_url').eq('user_id', u.id).maybeSingle().then(function (t) {
+        var d = t && t.data;
+        if (!d) return;
+        if (d.full_name) setLetter(d.full_name);   // لو فاضي: الاسم اللي من الحساب/الإيميل بيفضل زي ما هو
+        if (d.photo_url) setPhoto(d.photo_url);
+      });
+  }).catch(function () {});
+})();
+</script>
+<script>
+/* قائمة الطلبات المضغوطة + مودال التفاصيل
+   الكارت الأصلي بيتنقل زي ما هو جوه المودال، فكل الأزرار والوظائف القديمة بتفضل شغالة. */
+(function () {
+  var CFG = {boxes:['listGeneral','listOffered','listNearby','mineList'],cardSel:'.request-card',titleSel:'.card-name',badgeSel:'.status-badge',pairSel:'.card-row',kSel:'.k',vSel:'.v',dotSel:'.chat-dot',subLabels:['رقم الطلب','الجهاز']};
+
+  var ov = null, body = null, openCard = null;
+
+  function buildModal() {
+    if (ov) return;
+    ov = document.createElement('div');
+    ov.className = 'rm-overlay';
+    ov.id = 'reqModal';
+    ov.innerHTML =
+      '<div class="rm-sheet" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب">' +
+        '<div class="rm-head"><b>تفاصيل الطلب</b><button type="button" class="rm-x" aria-label="إغلاق">&times;</button></div>' +
+        '<div class="rm-body"></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    body = ov.querySelector('.rm-body');
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
+    ov.querySelector('.rm-x').addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && openCard) closeModal();
+    });
+  }
+
+  function openModal(card, home) {
+    buildModal();
+    if (openCard) closeModal();
+    openCard = card;
+    card._rrHome = home;
+    card.style.display = '';
+    body.appendChild(card);
+    ov.classList.add('on');
+    document.body.classList.add('rm-lock');
+    body.scrollTop = 0;
+  }
+
+  function closeModal() {
+    if (!ov) return;
+    ov.classList.remove('on');
+    document.body.classList.remove('rm-lock');
+    if (!openCard) return;
+    var card = openCard, home = card._rrHome;
+    openCard = null;
+    card.style.display = 'none';
+    if (home && home.isConnected) home.appendChild(card);
+    else if (card.parentNode) card.parentNode.removeChild(card);
+  }
+
+  function txt(n) { return n ? String(n.textContent || '').trim() : ''; }
+
+  function pairValue(card, label) {
+    var rows = card.querySelectorAll(CFG.pairSel);
+    for (var i = 0; i < rows.length; i++) {
+      if (txt(rows[i].querySelector(CFG.kSel)) === label) return txt(rows[i].querySelector(CFG.vSel));
+    }
+    return '';
+  }
+
+  function buildRow(card, home) {
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'req-row';
+
+    var main = document.createElement('div');
+    main.className = 'rr-body';
+
+    var top = document.createElement('div');
+    top.className = 'rr-title';
+    var dot = document.createElement('span');
+    dot.className = 'rr-dot';
+    dot.style.display = 'none';
+    top.appendChild(dot);
+    top.appendChild(document.createTextNode(txt(card.querySelector(CFG.titleSel)) || 'طلب'));
+
+    var badge = card.querySelector(CFG.badgeSel);
+    if (badge) {
+      var b = badge.cloneNode(true);
+      b.classList.add('rr-badge');
+      top.appendChild(b);
+    }
+    main.appendChild(top);
+
+    var bits = [];
+    CFG.subLabels.forEach(function (lb) {
+      var v = pairValue(card, lb);
+      if (v && v !== '—') bits.push(v);
+    });
+    if (bits.length) {
+      var sub = document.createElement('div');
+      sub.className = 'rr-sub';
+      sub.textContent = bits.join(' · ');
+      main.appendChild(sub);
+    }
+
+    row.appendChild(main);
+    var chev = document.createElement('span');
+    chev.className = 'rr-chev';
+    chev.textContent = '\u203A';
+    row.appendChild(chev);
+
+    row.addEventListener('click', function () { openModal(card, home); });
+    return row;
+  }
+
+  function syncDot(card) {
+    var row = card._rrRow;
+    if (!row) return;
+    var dot = row.querySelector('.rr-dot');
+    var src = card.querySelector(CFG.dotSel);
+    if (!dot) return;
+    var on = !!(src && src.style.display !== 'none' && window.getComputedStyle(src).display !== 'none');
+    dot.style.display = on ? '' : 'none';
+  }
+
+  function compact(box) {
+    var cards = box.querySelectorAll(CFG.cardSel);
+    if (!cards.length) return;
+    var listEl = box.querySelector(':scope > .rr-list');
+    var home = box.querySelector(':scope > .rr-home');
+    if (!listEl || !home) {
+      listEl = document.createElement('div');
+      listEl.className = 'rr-list';
+      home = document.createElement('div');
+      home.className = 'rr-home';
+      home.style.display = 'none';
+      box.appendChild(listEl);
+      box.appendChild(home);
+    }
+    Array.prototype.forEach.call(cards, function (card) {
+      if (card.dataset.rr) { syncDot(card); return; }
+      card.dataset.rr = '1';
+      var row = buildRow(card, home);
+      card._rrRow = row;
+      card.style.display = 'none';
+      listEl.appendChild(row);
+      home.appendChild(card);
+    });
+  }
+
+  function watch(box) {
+    compact(box);
+    if (typeof MutationObserver === 'undefined') return;
+    var mo = new MutationObserver(function () {
+      if (openCard && !openCard.isConnected) closeModal();
+      compact(box);
+    });
+    mo.observe(box, { childList: true, subtree: true });
+  }
+
+  function boot() {
+    buildModal();
+    CFG.boxes.forEach(function (id) {
+      var box = document.getElementById(id);
+      if (box) watch(box);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 <script src="pwa.js" defer></script><script src="push.js" defer></script>
+<script src="topbar.js" defer></script>
+
+<script>
+/* على الموبايل: زرار «فعّل الإشعارات» بقى جوّه قائمة التلات شرط بدل الهيدر */
+(function () {
+  function add() {
+    var nav = document.getElementById('mainNav') || document.getElementById('siteMenu');
+    if (!nav || document.getElementById('navPush')) return;
+    var a = document.createElement('a');
+    a.href = '#';
+    a.id = 'navPush';
+    a.textContent = 'فعّل الإشعارات';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var b = document.getElementById('pushEnable');
+      if (b) b.click();
+    });
+    nav.appendChild(a);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
+})();
+</script>
 </body>
 </html>

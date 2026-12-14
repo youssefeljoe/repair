@@ -424,30 +424,41 @@
             border: 2px solid #fff;
         }
 
-        .notif-panel {
-            position: fixed;
-            top: 84px;
-            left: 12px;
-            width: 320px;
-            max-width: calc(100vw - 24px);
-            background: #fff;
-            border: 1px solid #EAE4F7;
-            border-radius: 16px;
-            box-shadow: 0 14px 40px rgba(20,10,40,.18);
-            z-index: 9000;
-            display: none;
-            overflow: hidden;
+        .bell-panel { position: fixed; top: 84px; left: 12px; width: 400px; max-width: calc(100vw - 24px); max-height: min(72vh, 560px); background: #fff; border: 1px solid #EAE4F7; border-radius: 16px; box-shadow: 0 18px 50px rgba(20,10,40,.22); z-index: 9000; display: none; flex-direction: column; overflow: hidden; }
+        .bell-panel.on { display: flex; }
+        .bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #F1ECFA; }
+        .bell-head b { font-size: 15px; color: #3B1578; }
+        .bell-acts { display: flex; align-items: center; gap: 8px; }
+        .bell-readall { background: #F5F1FF; border: none; color: #4C1D95; font-family: inherit; font-size: 12px; font-weight: 700; padding: 7px 11px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+        .bell-readall:hover { background: #EDE7FB; }
+        .bell-readall:disabled { opacity: .45; cursor: default; }
+        .bell-x { width: 30px; height: 30px; border-radius: 50%; border: none; background: #F5F1FF; color: #4C1D95; font-size: 17px; line-height: 1; cursor: pointer; font-family: inherit; flex: 0 0 auto; }
+        .bell-x:hover { background: #EDE7FB; }
+        .bell-list { overflow-y: auto; }
+        .bell-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: start; background: #fff; border: none; border-bottom: 1px solid #F6F3FD; padding: 11px 14px; font-family: inherit; cursor: pointer; }
+        .bell-item:hover { background: #FAF8FF; }
+        .bell-item.read { opacity: .55; }
+        .bell-ico { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .bell-ico svg { width: 17px; height: 17px; }
+        .bell-ico.new { background: #EDE7FB; color: #4C1D95; }
+        .bell-ico.accepted { background: #FEF0DC; color: #b45309; }
+        .bell-ico.in_progress { background: #E0EAFF; color: #1d4ed8; }
+        .bell-ico.done { background: #DCFCE7; color: #15803d; }
+        .bell-ico.cancelled { background: #FEE2E2; color: #b91c1c; }
+        .bell-ico.chat { background: #F5F1FF; color: #6D28D9; }
+        .bell-txt { flex: 1; min-width: 0; }
+        .bell-txt b { display: block; color: #2B0F5C; font-size: 13.5px; font-weight: 700; line-height: 1.45; margin-bottom: 2px; }
+        .bell-txt span { display: block; color: #6B6480; font-size: 12px; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bell-txt em { display: block; color: #9A93B0; font-size: 11px; font-style: normal; margin-top: 3px; }
+        .bell-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: #f49b36; margin-top: 7px; }
+        .bell-empty { padding: 34px 18px; text-align: center; color: #8A83A3; font-size: 13.5px; line-height: 1.9; }
+        .bell-empty svg { display: block; margin: 0 auto 10px; opacity: .4; width: 42px; height: 42px; }
+        .bell-ov { position: fixed; inset: 0; background: rgba(20,10,40,.45); z-index: 8990; display: none; }
+        .bell-ov.on { display: block; }
+        body.bell-lock { overflow: hidden; }
+        @media (max-width: 640px) {
+            .bell-panel { top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; max-width: none !important; max-height: 82vh; border-radius: 18px 18px 0 0; }
         }
-
-        .notif-panel.on { display: block; }
-        .np-head { padding: 14px 16px; font-weight: 700; color: #3B1578; border-bottom: 1px solid #F1ECFA; font-size: 14px; }
-        .np-list { max-height: 320px; overflow-y: auto; }
-        .np-item { display: block; width: 100%; text-align: start; background: #fff; border: none; border-bottom: 1px solid #F6F3FD; padding: 12px 16px; font-family: inherit; cursor: pointer; }
-        .np-item:hover { background: #F8F6FE; }
-        .np-item b { display: block; color: #2B0F5C; font-size: 14px; margin-bottom: 3px; }
-        .np-item span { display: block; color: #6B6480; font-size: 12.5px; line-height: 1.6; }
-        .np-item em { display: block; color: #9A93B0; font-size: 11px; font-style: normal; margin-top: 4px; }
-        .np-empty { padding: 26px 16px; text-align: center; color: #8A83A3; font-size: 13.5px; }
 
         .logout-link {
             color: #f49b36 !important;
@@ -673,12 +684,6 @@
         @media (max-width: 768px) {
             header { flex-wrap: wrap; }
 
-            .notif-bell {
-                position: absolute;
-                top: 16px;
-                left: 6%;
-            }
-
             .header-actions {
                 width: 100%;
                 justify-content: space-between;
@@ -867,13 +872,32 @@
   #services .service-list { grid-template-columns: 1fr; }
 }
 </style>
+<style>
+/* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
+@media (max-width: 640px) {
+  header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
+  header > h3 { display: none !important; }
+  .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-actions > * { flex: 0 0 auto; }
+  #pushEnable { display: none !important; }
+  #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
+  #pwaInstall span { display: none !important; }
+}
+</style>
+<style>
+/* الرئيسية على الموبايل: زرار الطلب موجود في الهيرو، فمش محتاجينه في الهيدر */
+@media (max-width: 640px) {
+  header .header-actions .header-btn { display: none !important; }
+  header .header-actions .login-link { font-size: 12.5px !important; padding: 8px 10px !important; }
+}
+</style>
 </head>
 <body>
 <div id="refBanner" style="display:none;background:#f49b36;color:#fff;text-align:center;padding:11px 16px;font-weight:bold;font-size:14px;">
     انت جاي من طرف صديقك، وليه خصم 7% على أول طلب ليك.
 </div>
 
-<div id="custNotice" style="display:none;"></div>
 
 
     <header>
@@ -957,6 +981,59 @@
 
         <!-- البنرات اللي بتتضاف من لوحة التحكم -->
         <div id="siteBanners"></div>
+
+        <!-- ===== الطلبات المفتوحة (بتتحدّث لوحدها) ===== -->
+        <style>
+        #ordersFeed { padding:34px 8% 10px; background:#FBF9FF; border-top:1px solid #F1ECFA; border-bottom:1px solid #F1ECFA; }
+        #ordersFeed .of-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 6px; }
+        #ordersFeed .of-head h2 { margin:0; font-size:22px; color:#3B1578; }
+        #ordersFeed .of-live { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:#15803d; background:#EAF9EF; border:1px solid #C9EBD5; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+        #ordersFeed .of-live i { width:7px; height:7px; border-radius:50%; background:#16a34a; }
+        #ordersFeed .of-sub { margin:0 0 12px; font-size:13px; color:#6B6480; }
+        .of-list { display:flex; flex-direction:column; gap:8px; }
+        .of-row { display:flex; align-items:center; gap:10px; width:100%; text-align:start; background:#fff; border:1px solid #E9E1FB; border-radius:12px; padding:9px 12px; font-family:inherit; cursor:pointer; transition:.16s; }
+        .of-row:hover { border-color:#C9B6F5; box-shadow:0 4px 14px rgba(76,29,149,.08); }
+        .of-row.is-new { border-color:#F6C68C; background:#FFFCF6; }
+        .of-body { flex:1; min-width:0; }
+        .of-title { display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#3B1578; flex-wrap:wrap; }
+        .of-badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#F3EDFF; color:#4C1D95; }
+        .of-badge.is-new { background:#f49b36; color:#fff; }
+        .of-sub2 { font-size:12px; color:#8A83A3; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .of-chev { flex:0 0 auto; color:#C4B5E8; font-size:20px; line-height:1; }
+        .of-empty { text-align:center; color:#8A83A3; font-size:13px; background:#fff; border:1px dashed #E4DBF7; border-radius:12px; padding:18px 12px; }
+        .of-empty a { color:#4C1D95; font-weight:700; text-decoration:none; }
+        .ofm-ov { position:fixed; inset:0; background:rgba(20,10,40,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:9600; }
+        .ofm-ov.on { display:flex; }
+        .ofm-sheet { background:#fff; width:100%; max-width:460px; max-height:86vh; border-radius:18px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(20,10,40,.3); }
+        .ofm-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 16px; background:#4C1D95; color:#fff; }
+        .ofm-head b { font-size:15px; }
+        .ofm-x { background:rgba(255,255,255,.18); border:none; color:#fff; width:32px; height:32px; border-radius:50%; font-size:18px; line-height:1; cursor:pointer; font-family:inherit; }
+        .ofm-body { padding:6px 16px 18px; overflow-y:auto; }
+        .ofm-line { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid #F4F0FC; font-size:13.5px; }
+        .ofm-line span { color:#8A83A3; flex:0 0 auto; }
+        .ofm-line b { color:#3B1578; text-align:end; }
+        .ofm-cta { display:flex; gap:8px; margin-top:16px; }
+        .ofm-cta a { flex:1; text-align:center; text-decoration:none; padding:13px 10px; border-radius:12px; font-weight:700; font-size:13.5px; }
+        .ofm-cta .a1 { background:#f49b36; color:#fff; }
+        .ofm-cta .a2 { background:#F3EDFF; color:#4C1D95; }
+        body.ofm-lock { overflow:hidden; }
+        @media (max-width:640px) {
+          #ordersFeed { padding:22px 4% 6px; }
+          #ordersFeed .of-head h2 { font-size:19px; }
+          #ordersFeed .of-live { font-size:10.5px; padding:3px 8px; }
+          .ofm-ov { align-items:flex-end; padding:0; }
+          .ofm-sheet { max-width:none; border-radius:18px 18px 0 0; max-height:90vh; }
+        }
+        </style>
+
+        <section id="ordersFeed">
+            <div class="of-head">
+                <h2>طلبات مفتوحة دلوقتي</h2>
+                <span class="of-live"><i></i> بتتحدّث لوحدها</span>
+            </div>
+            <p class="of-sub">آخر الطلبات العامة اللي مستنية فني. بتظهر لوحدها أول ما تيجي من غير تحديث للصفحة.</p>
+            <div class="of-list" id="ofList"><div class="of-empty">جاري تحميل الطلبات…</div></div>
+        </section>
 
         <section class="services" id="services">
             <h2>خدماتنا</h2>
@@ -1291,7 +1368,7 @@
         <section id="technicians" style="padding:60px 8%;background:#F7F3FF;">
             <h2 style="text-align:center;color:#3B1578;margin-bottom:8px;">فنيينا</h2>
             <p style="text-align:center;color:#6B6480;margin-bottom:30px;">ناس شغالة معانا، وتقييمهم من العملاء</p>
-            <div id="techniciansList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:1100px;margin:0 auto;"></div>
+            <div id="techniciansList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;max-width:1100px;margin:0 auto;"></div>
         </section>
 
         <section class="about" id="about">
@@ -1632,22 +1709,29 @@
                 cluster.insertBefore(authA, cluster.firstChild);
             }
 
+            // تسجيل الخروج مبقى في قائمة التلات شرط بس، فاللينك هنا تنقّل عادي
             Array.prototype.forEach.call(links, function (a) {
-                if (isCustomer) {
-                    a.textContent = 'طلباتي';
-                    a.setAttribute('href', 'customer.html');
-                } else {
-                    a.textContent = 'تسجيل خروج';
-                    a.setAttribute('href', '#');
-                    a.classList.add('logout-link');
-                    doLogout(a);
-                }
+                a.textContent = 'طلباتي';
+                a.setAttribute('href', 'customer.html');
+                a.classList.remove('logout-link');
             });
 
             // إخفاء «سجّل كفني» لأي حد مسجل دخول
             Array.prototype.forEach.call(document.querySelectorAll('.tech-signup-link'), function (a) {
                 a.style.display = 'none';
             });
+
+            // «ملفي» في قائمة التلات شرط للعميل المسجل
+            if (isCustomer) {
+                var mnav = document.getElementById('mainNav');
+                if (mnav && !mnav.querySelector('a[href="cust-profile.html"]')) {
+                    var pLink = document.createElement('a');
+                    pLink.href = 'cust-profile.html';
+                    pLink.textContent = 'ملفي';
+                    mnav.appendChild(pLink);
+                    if (window.__tbNormalize) window.__tbNormalize();
+                }
+            }
 
             // جرس الإشعارات في الهيدر (منفصل عن «طلباتي»)
             if (isCustomer && !document.getElementById('notifBell')) {
@@ -1666,32 +1750,31 @@
 
                     var panel = document.createElement('div');
                     panel.id = 'notifPanel';
-                    panel.className = 'notif-panel';
-                    panel.innerHTML = '<div class="np-head">الإشعارات</div><div class="np-list" id="npList"></div>';
+                    panel.className = 'bell-panel';
+                    panel.innerHTML = '<div class="bell-head"><b>الإشعارات</b><div class="bell-acts">' +
+                        '<button type="button" class="bell-readall" id="bellReadAll">تمييز الكل كمقروء</button>' +
+                        '<button type="button" class="bell-x" id="bellClose" aria-label="إغلاق">&times;</button>' +
+                        '</div></div><div class="bell-list" id="npList"></div>';
                     document.body.appendChild(panel);
+
+                    var bov = document.createElement('div');
+                    bov.className = 'bell-ov';
+                    bov.id = 'bellOv';
+                    document.body.appendChild(bov);
 
                     bell.addEventListener('click', function (ev) {
                         ev.preventDefault();
-                        panel.classList.toggle('on');
-                        if (panel.classList.contains('on')) {
-                            var r = bell.getBoundingClientRect();
-                            var w = Math.min(320, window.innerWidth - 24);
-                            panel.style.width = w + 'px';
-                            var left = r.left + (r.width / 2) - (w / 2);
-                            if (left < 12) left = 12;
-                            if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
-                            panel.style.left = left + 'px';
-                            panel.style.top = (r.bottom + 10) + 'px';
-                            startBell(uid);
-                            try { localStorage.setItem('repair_bell_seen', new Date().toISOString()); } catch (e) {}
-                            cntClear();
-                        }
+                        if (panel.classList.contains('on')) { closeNotif(); return; }
+                        openNotif();
                     });
 
                     document.addEventListener('click', function (ev) {
-                        if (!ev.target.closest) return;
+                        if (!ev.target || !ev.target.closest) return;
+                        if (ev.target.closest('#bellReadAll')) { bellMarkAllRead(); return; }
+                        if (ev.target.closest('#bellClose')) { closeNotif(); return; }
+                        if (ev.target.id === 'bellOv') { closeNotif(); return; }
                         if (ev.target.closest('#notifBell') || ev.target.closest('#notifPanel')) return;
-                        panel.classList.remove('on');
+                        closeNotif();
                     });
 
                     startBell(uid);
@@ -1723,6 +1806,106 @@
 
         var bellTimer = null;
 
+        var BELL_ICONS = {
+            new: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>',
+            accepted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>',
+            in_progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>',
+            done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="M22 4L12 14.01l-3-3"></path></svg>',
+            cancelled: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>',
+            chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>'
+        };
+
+        function bellRead() {
+            try { return JSON.parse(localStorage.getItem('repair_bell_read') || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+        function bellMark(keys) {
+            var m = bellRead();
+            keys.forEach(function (k) { m[k] = 1; });
+            try { localStorage.setItem('repair_bell_read', JSON.stringify(m)); } catch (e) {}
+        }
+        var BELL_KEYS = [];
+        var BELL_LAST = [];
+
+        function bellItemEl(o) {
+            var read = !!bellRead()[o.key];
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'bell-item' + (read ? ' read' : '');
+
+            var ico = document.createElement('span');
+            ico.className = 'bell-ico ' + (o.kind || 'chat');
+            ico.innerHTML = BELL_ICONS[o.kind] || BELL_ICONS.chat;
+
+            var txt = document.createElement('span');
+            txt.className = 'bell-txt';
+            var b = document.createElement('b');
+            b.textContent = o.title || '';
+            txt.appendChild(b);
+            if (o.sub) { var sp = document.createElement('span'); sp.textContent = o.sub; txt.appendChild(sp); }
+            if (o.meta) { var em = document.createElement('em'); em.textContent = o.meta; txt.appendChild(em); }
+
+            btn.appendChild(ico);
+            btn.appendChild(txt);
+            if (!read) { var d = document.createElement('span'); d.className = 'bell-dot'; btn.appendChild(d); }
+
+            btn.addEventListener('click', function () {
+                bellMark([o.key]);
+                if (o.onClick) o.onClick();
+            });
+            return btn;
+        }
+
+        function renderBell(items) {
+            var list = document.getElementById('npList');
+            var ra = document.getElementById('bellReadAll');
+            BELL_LAST = items || [];
+            BELL_KEYS = BELL_LAST.map(function (o) { return o.key; });
+            if (!list) return;
+            list.innerHTML = '';
+            if (!BELL_LAST.length) {
+                list.innerHTML = '<div class="bell-empty">' + BELL_ICONS.new +
+                    'مفيش إشعارات لسه<br><span style="font-size:12px">لما يجيلك رد أو تحديث على طلبك هيظهر هنا.</span></div>';
+                if (ra) ra.disabled = true;
+                return;
+            }
+            if (ra) ra.disabled = false;
+            BELL_LAST.forEach(function (o) { list.appendChild(bellItemEl(o)); });
+        }
+
+        function openNotif() {
+            var panel = document.getElementById('notifPanel');
+            var bell = document.getElementById('notifBell');
+            var ov = document.getElementById('bellOv');
+            if (!panel) return;
+            panel.classList.add('on');
+            if (ov) ov.classList.add('on');
+            document.body.classList.add('bell-lock');
+            if (window.innerWidth > 640 && bell) {
+                var r = bell.getBoundingClientRect();
+                var w = Math.min(400, window.innerWidth - 24);
+                panel.style.width = w + 'px';
+                var left = r.left + (r.width / 2) - (w / 2);
+                if (left < 12) left = 12;
+                if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
+                panel.style.left = left + 'px';
+                panel.style.top = (r.bottom + 10) + 'px';
+            }
+        }
+
+        function closeNotif() {
+            var panel = document.getElementById('notifPanel');
+            var ov = document.getElementById('bellOv');
+            if (panel) panel.classList.remove('on');
+            if (ov) ov.classList.remove('on');
+            document.body.classList.remove('bell-lock');
+        }
+
+        function bellMarkAllRead() {
+            bellMark(BELL_KEYS);
+            renderBell(BELL_LAST);
+        }
+
         function cntClear() {
             var el = document.getElementById('notifBell');
             var c = el ? el.querySelector('.nc') : null;
@@ -1741,7 +1924,7 @@
                         ? String(ME_USER.user_metadata.phone).replace(/\D/g, '') : '';
 
                     var r = await supabaseClient.from('repair_requests')
-                        .select('id, device_type').eq('customer_id', uid);
+                        .select('id, device_type, status, order_no').eq('customer_id', uid);
                     var rows = (r && !r.error && r.data ? r.data : []);
 
                     // لو مفيش عمود customer_id أو مفيش صفوف — دوّر بالموبايل زي صفحة «طلباتي»
@@ -1752,14 +1935,15 @@
                         if (core && cands.indexOf('+20' + core) === -1) cands.push('+20' + core);
                         if (core && cands.indexOf('20' + core) === -1) cands.push('20' + core);
                         var r2 = await supabaseClient.from('repair_requests')
-                            .select('id, device_type').in('customer_phone', cands);
+                            .select('id, device_type, status, order_no').in('customer_phone', cands);
                         if (r2 && !r2.error && r2.data) rows = r2.data;
                     }
 
                     var ids = rows.map(function (x) { return String(x.id); });
+                    var items = [];
                     if (!ids.length) {
                         cnt.style.display = 'none';
-                        list.innerHTML = '<div class="np-empty">مفيش إشعارات لسه</div>';
+                        renderBell([]);
                         return;
                     }
 
@@ -1771,24 +1955,34 @@
                         .limit(30);
 
                     var data = (m && m.data ? m.data : []);
-                    var seen = '';
-                    try { seen = localStorage.getItem('repair_bell_seen') || ''; } catch (e) {}
 
-                    var unseen = 0;
-                    data.forEach(function (x) { if ((x.created_at || '') > seen) unseen++; });
-
-                    if (unseen) {
-                        cnt.textContent = unseen > 9 ? '9+' : String(unseen);
-                        cnt.style.display = 'flex';
-                    } else {
-                        cnt.style.display = 'none';
-                    }
-
-                    list.innerHTML = '';
-                    if (!data.length) {
-                        list.innerHTML = '<div class="np-empty">مفيش إشعارات لسه</div>';
-                        return;
-                    }
+                    // إشعارات حالة الطلب (كانت بانر فوق — بقت في الجرس)
+                    var ST_TXT = {
+                        new: 'طلبك وصل ومستني فني يقبله',
+                        accepted: 'فني قبل طلبك',
+                        in_progress: 'الفني شغال على طلبك دلوقتي',
+                        done: 'طلبك اتنفذ — قيّمه من صفحة «قيّم طلبك»',
+                        cancelled: 'الطلب اتلغى'
+                    };
+                    rows.slice(0, 4).forEach(function (rr) {
+                        var st = rr.status || 'new';
+                        var txt = ST_TXT[st];
+                        if (!txt) return;
+                        var rid = String(rr.id);
+                        items.push({
+                            key: 'st:' + rid + ':' + st,
+                            kind: st,
+                            title: txt,
+                            sub: (rr.device_type || '') + (rr.order_no ? ' — \u200E#' + rr.order_no : ''),
+                            onClick: function () {
+                                if (st === 'done' && rr.order_no) {
+                                    window.location.href = 'customer.html?order=' + encodeURIComponent(String(rr.order_no));
+                                } else {
+                                    window.location.href = 'customer.html';
+                                }
+                            }
+                        });
+                    });
 
                     var doneRid = {};
                     data.forEach(function (x) {
@@ -1797,20 +1991,26 @@
                         doneRid[rid] = true;
                         var dev = '';
                         rows.forEach(function (rr) { if (String(rr.id) === rid) dev = rr.device_type || ''; });
-
-                        var item = document.createElement('button');
-                        item.type = 'button';
-                        item.className = 'np-item';
-                        var b = document.createElement('b');
-                        b.textContent = 'رسالة من ' + (x.sender_name || 'الفني');
-                        var sp = document.createElement('span');
-                        sp.textContent = String(x.body || '').slice(0, 60);
-                        var em = document.createElement('em');
-                        em.textContent = dev + (x.created_at ? ' — ' + new Date(x.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
-                        item.appendChild(b); item.appendChild(sp); item.appendChild(em);
-                        item.addEventListener('click', function () { window.location.href = 'customer.html'; });
-                        list.appendChild(item);
+                        items.push({
+                            key: 'chat:' + rid + ':' + (x.created_at || ''),
+                            kind: 'chat',
+                            title: 'رسالة من ' + (x.sender_name || 'الفني'),
+                            sub: String(x.body || '').slice(0, 70),
+                            meta: dev + (x.created_at ? ' — ' + new Date(x.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''),
+                            onClick: function () { window.location.href = 'customer.html'; }
+                        });
                     });
+
+                    var read = bellRead();
+                    var unseen = items.filter(function (o) { return !read[o.key]; }).length;
+                    if (unseen) {
+                        cnt.textContent = unseen > 9 ? '9+' : String(unseen);
+                        cnt.style.display = 'flex';
+                    } else {
+                        cnt.style.display = 'none';
+                    }
+
+                    renderBell(items);
                 } catch (e) {}
             }
 
@@ -1844,16 +2044,8 @@
                 a.style.display = 'none';
             });
 
-            var head = document.querySelector('.header-actions .auth-link');
-            if (head && !document.getElementById('headLogout')) {
-                var out = document.createElement('a');
-                out.id = 'headLogout';
-                out.href = '#';
-                out.className = 'login-link logout-link';
-                out.textContent = 'تسجيل خروج';
-                head.parentNode.insertBefore(out, head.nextSibling);
-                doLogout(out);
-            }
+            // تسجيل الخروج مكانه في قائمة التلات شرط بس
+            navLogout();
         }
 
         // الفني مسموح له يستخدم الصفحة الرئيسية عادي زي العميل،
@@ -2144,7 +2336,7 @@
           { key: 'show_services', id: 'services', hrefs: ['#services'] },
           { key: 'show_contact', id: 'contact', hrefs: ['#contact'] },
           { key: 'show_about', id: 'about', hrefs: ['#about'] },
-          { key: 'show_technicians', id: 'technicians', hrefs: ['#technicians', 'technicians.html'] }
+          { key: 'show_technicians', id: 'technicians', hrefs: ['#technicians'] }
         ];
 
         SECS.forEach(function (sec) {
@@ -2228,36 +2420,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
   } catch (e) {}
 })();
 
-// ===== قائمة الهامبرجر =====
-(function () {
-  var t = document.getElementById('navToggle');
-  var n = document.getElementById('mainNav');
-  if (!t || !n) return;
-
-  if (t.getAttribute('data-bound')) return;
-  t.setAttribute('data-bound', '1');
-
-  t.addEventListener('click', function (e) {
-    e.preventDefault();
-    e.stopPropagation();
-    var open = n.classList.toggle('open');
-    t.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest) return;
-    if (e.target.closest('#mainNav') || e.target.closest('#navToggle')) return;
-    n.classList.remove('open');
-    t.setAttribute('aria-expanded', 'false');
-  });
-
-  Array.prototype.forEach.call(n.querySelectorAll('a'), function (a) {
-    a.addEventListener('click', function () {
-      n.classList.remove('open');
-      t.setAttribute('aria-expanded', 'false');
-    });
-  });
-})();
+// قائمة التلات شرط بقت من topbar.js (نفس القائمة في كل الصفحات)
 
 // ===== بحث الصفحة الرئيسية =====
 (function () {
@@ -2417,6 +2580,245 @@ function pickOther() {
   if (c) c.scrollIntoView({ behavior: 'smooth' });
 }
 </script>
-<script src="pwa.js" defer></script><script src="push.js" defer></script>
+<script src="topbar.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+
+<script>
+/* على الموبايل: زرار «فعّل الإشعارات» بقى جوّه قائمة التلات شرط بدل الهيدر */
+(function () {
+  function add() {
+    var nav = document.getElementById('mainNav') || document.getElementById('siteMenu');
+    if (!nav || document.getElementById('navPush')) return;
+    var a = document.createElement('a');
+    a.href = '#';
+    a.id = 'navPush';
+    a.textContent = 'فعّل الإشعارات';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var b = document.getElementById('pushEnable');
+      if (b) b.click();
+    });
+    nav.appendChild(a);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
+})();
+</script>
+
+<script>
+/* ===== الطلبات المفتوحة على الرئيسية (بتتحدّث لوحدها) =====
+   بتقرأ الأعمدة العامة بس: من غير اسم العميل ولا رقمه ولا عنوانه.
+   لحظي: Realtime على جدول repair_requests + شبكة أمان: تحديث كل 12 ثانية. */
+(function () {
+  var list = document.getElementById('ofList');
+  if (!list || typeof supabaseClient === 'undefined') return;
+
+  var COLS = 'id, order_no, device_type, problem, governorate, city, status, offered_to, created_at, technician_id';
+  var MAX = 8;
+  var NEW_MS = 5 * 60 * 1000;
+  var src = 'public_orders';       // العرض العام الآمن، ولو مش موجود نرجع للجدول
+  var rows = [];
+  var newIds = {};
+  var pollTimer = null;
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function ago(v) {
+    var t = Date.parse(v || '');
+    if (!t) return '';
+    var s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 90) return 'دلوقتي';
+    var m = Math.round(s / 60);
+    if (m < 60) return m === 1 ? 'من دقيقة' : (m === 2 ? 'من دقيقتين' : 'من ' + m + ' دقايق');
+    var h = Math.round(m / 60);
+    if (h < 24) return h === 1 ? 'من ساعة' : (h === 2 ? 'من ساعتين' : 'من ' + h + ' ساعات');
+    var d = Math.round(h / 24);
+    if (d === 1) return 'امبارح';
+    if (d === 2) return 'من يومين';
+    if (d <= 10) return 'من ' + d + ' أيام';
+    return 'من ' + d + ' يوم';
+  }
+
+  /* نفس تعريف صفحة الفني بالظبط: الطلب متاح = لسه محدش خده (technician_id فاضي)
+     وحالته «new» (أو فاضية). الطلب الموجّه لفني معيّن يفضل متاح برضه زي ما الصفحة بتعامله. */
+  function isOpen(r) {
+    return !!r && !r.technician_id && (!r.status || r.status === 'new');
+  }
+
+  function byDate(a, b) {
+    return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0);
+  }
+
+  function fresh(id) {
+    var t = newIds[id];
+    if (!t) return false;
+    if (Date.now() - t > NEW_MS) { delete newIds[id]; return false; }
+    return true;
+  }
+
+  function rowEl(r) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'of-row' + (fresh(String(r.id)) ? ' is-new' : '');
+
+    var body = document.createElement('div');
+    body.className = 'of-body';
+
+    var top = document.createElement('div');
+    top.className = 'of-title';
+    top.appendChild(document.createTextNode(esc(r.device_type || 'طلب صيانة')));
+    var badge = document.createElement('span');
+    var isNew = fresh(String(r.id));
+    badge.className = 'of-badge' + (isNew ? ' is-new' : '');
+    badge.textContent = isNew ? 'جديد' : 'مفتوح';
+    top.appendChild(badge);
+    body.appendChild(top);
+
+    var bits = [];
+    if (r.problem) bits.push(String(r.problem));
+    var area = [r.governorate, r.city].filter(Boolean).join(' - ');
+    if (area) bits.push(area);
+    bits.push(ago(r.created_at));
+    var sub = document.createElement('div');
+    sub.className = 'of-sub2';
+    sub.textContent = bits.join(' · ');
+    body.appendChild(sub);
+
+    btn.appendChild(body);
+    var chev = document.createElement('span');
+    chev.className = 'of-chev';
+    chev.textContent = '\u203A';
+    btn.appendChild(chev);
+    btn.addEventListener('click', function () { openModal(r); });
+    return btn;
+  }
+
+  function render() {
+    if (!rows.length) {
+      list.innerHTML = '<div class="of-empty">مفيش طلبات مفتوحة دلوقتي. <a href="#contact">اطلب فحص جهازك</a> وهتلاقي طلبك هنا أول واحد.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    rows.forEach(function (r) { list.appendChild(rowEl(r)); });
+  }
+
+  function merge(incoming) {
+    incoming.forEach(function (r) {
+      var id = String(r.id);
+      var at = -1;
+      for (var i = 0; i < rows.length; i++) { if (String(rows[i].id) === id) { at = i; break; } }
+      if (at >= 0) rows[at] = r; else rows.push(r);
+    });
+    rows = rows.filter(isOpen).sort(byDate).slice(0, MAX);
+  }
+
+  function drop(id) {
+    rows = rows.filter(function (r) { return String(r.id) !== String(id); });
+    render();
+  }
+
+  async function refresh() {
+    try {
+      var res = await supabaseClient.from(src).select(COLS).order('created_at', { ascending: false }).limit(MAX);
+      if (res && res.error && src === 'public_orders') {
+        src = 'repair_requests';
+        res = await supabaseClient.from(src).select(COLS).eq('status', 'new').order('created_at', { ascending: false }).limit(MAX);
+      }
+      var data = (res && res.data) ? res.data : [];
+      rows = [];
+      merge(data);
+      render();
+    } catch (e) {}
+  }
+
+  function addLive(r) {
+    if (!r || !isOpen(r)) return;
+    var id = String(r.id);
+    var known = false;
+    for (var i = 0; i < rows.length; i++) { if (String(rows[i].id) === id) { known = true; break; } }
+    if (!known) newIds[id] = Date.now();
+    merge([r]);
+    render();
+  }
+
+  // ===== لحظي: أي طلب جديد يظهر على طول =====
+  try {
+    var ch = supabaseClient.channel('public-orders-feed');
+    ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'repair_requests' }, function (p) {
+      addLive(p && p.new);
+    });
+    ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'repair_requests' }, function (p) {
+      var n = p && p.new;
+      if (!n) return;
+      if (isOpen(n)) addLive(n); else drop(n.id);
+    });
+    ch.subscribe();
+  } catch (e) {}
+
+  // ===== شبكة أمان: تحديث خفيف كل 12 ثانية (واقف لو التاب مقفول) =====
+  function startPoll() {
+    if (pollTimer) return;
+    pollTimer = setInterval(function () {
+      if (document.visibilityState !== 'hidden') refresh();
+    }, 12000);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') refresh();
+  });
+
+  refresh();
+  startPoll();
+
+  // ===== مودال التفاصيل =====
+  var ov = null, mBody = null;
+
+  function buildModal() {
+    if (ov) return;
+    ov = document.createElement('div');
+    ov.className = 'ofm-ov';
+    ov.innerHTML = '<div class="ofm-sheet" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب">' +
+      '<div class="ofm-head"><b>تفاصيل الطلب</b><button type="button" class="ofm-x" aria-label="إغلاق">&times;</button></div>' +
+      '<div class="ofm-body"></div></div>';
+    document.body.appendChild(ov);
+    mBody = ov.querySelector('.ofm-body');
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeModal(); });
+    ov.querySelector('.ofm-x').addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  }
+
+  function closeModal() {
+    if (!ov) return;
+    ov.classList.remove('on');
+    document.body.classList.remove('ofm-lock');
+  }
+
+  function openModal(r) {
+    buildModal();
+    var lines = [
+      ['رقم الطلب', r.order_no ? '#' + r.order_no : '—'],
+      ['الجهاز', r.device_type || '—'],
+      ['المشكلة', r.problem || '—'],
+      ['المنطقة', [r.governorate, r.city].filter(Boolean).join(' - ') || '—'],
+      ['وقت الطلب', ago(r.created_at) || '—'],
+      ['الحالة', 'مفتوح ومستني فني']
+    ];
+    var html = '';
+    lines.forEach(function (l) {
+      html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>';
+    });
+    html += '<div class="ofm-cta"><a class="a1" href="#contact">اطلب فحص جهازك</a><a class="a2" href="technicians.html">أنا فني</a></div>';
+    mBody.innerHTML = html;
+    mBody.scrollTop = 0;
+    mBody.querySelectorAll('.ofm-cta a').forEach(function (a) {
+      a.addEventListener('click', function () { closeModal(); });
+    });
+    ov.classList.add('on');
+    document.body.classList.add('ofm-lock');
+  }
+})();
+</script>
 </body>
 </html>

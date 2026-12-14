@@ -100,6 +100,44 @@
   .st.mine { background:#e8eefc; color:#1d4ed8; }
   .empty { color:#94a3b8; font-size:13.5px; padding:8px 0; }
 
+  /* ===== الجرس ===== */
+  .bell-btn { flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#4C1D95; width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.18s; }
+  .bell-btn:hover { border-color:#4C1D95; }
+  .bell-btn.ring { animation:bellRing .6s ease-in-out; }
+  @keyframes bellRing { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-12deg)} 40%{transform:rotate(12deg)} 60%{transform:rotate(-8deg)} 80%{transform:rotate(8deg)} }
+  .bell-count { position:absolute; top:-6px; inset-inline-start:-6px; background:#ef4444; color:#fff; font-size:11px; font-weight:700; min-width:19px; height:19px; border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 5px; border:2px solid #fff; }
+  .bell-panel { position:fixed; top:80px; inset-inline-start:8%; width:400px; max-width:calc(100vw - 24px); max-height:min(72vh,560px); background:#fff; border:1px solid #EAE4F7; border-radius:16px; box-shadow:0 18px 50px rgba(20,10,40,.22); z-index:9000; display:none; flex-direction:column; overflow:hidden; }
+  .bell-panel.on { display:flex; }
+  .bell-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-bottom:1px solid #F1ECFA; }
+  .bell-head b { font-size:15px; color:#3B1578; }
+  .bell-acts { display:flex; align-items:center; gap:8px; }
+  .bell-readall { background:#F5F1FF; border:none; color:#4C1D95; font-family:inherit; font-size:12px; font-weight:700; padding:7px 11px; border-radius:9px; cursor:pointer; white-space:nowrap; }
+  .bell-readall:hover { background:#EDE7FB; }
+  .bell-readall:disabled { opacity:.45; cursor:default; }
+  .bell-x { width:30px; height:30px; border-radius:50%; border:none; background:#F5F1FF; color:#4C1D95; font-size:17px; line-height:1; cursor:pointer; font-family:inherit; flex:0 0 auto; }
+  .bell-x:hover { background:#EDE7FB; }
+  .bell-list { overflow-y:auto; }
+  .bell-item { display:flex; align-items:flex-start; gap:10px; width:100%; text-align:start; background:#fff; border:none; border-bottom:1px solid #F6F3FD; padding:11px 14px; font-family:inherit; cursor:pointer; }
+  .bell-item:hover { background:#FAF8FF; }
+  .bell-item.read { opacity:.55; }
+  .bell-ico { flex:0 0 auto; width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+  .bell-ico svg { width:17px; height:17px; }
+  .bell-ico.new { background:#EDE7FB; color:#4C1D95; }
+  .bell-ico.accepted { background:#FEF0DC; color:#b45309; }
+  .bell-ico.chat { background:#F5F1FF; color:#6D28D9; }
+  .bell-txt { flex:1; min-width:0; }
+  .bell-txt b { display:block; color:#2B0F5C; font-size:13.5px; font-weight:700; line-height:1.45; margin-bottom:2px; }
+  .bell-txt span { display:block; color:#6B6480; font-size:12px; line-height:1.6; }
+  .bell-dot { flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:#f49b36; margin-top:7px; }
+  .bell-empty { padding:34px 18px; text-align:center; color:#8A83A3; font-size:13.5px; line-height:1.9; }
+  .bell-empty svg { display:block; margin:0 auto 10px; opacity:.4; width:42px; height:42px; }
+  .bell-ov { position:fixed; inset:0; background:rgba(20,10,40,.45); z-index:8990; display:none; }
+  .bell-ov.on { display:block; }
+  body.bell-lock { overflow:hidden; }
+  @media (max-width:640px) {
+    .bell-panel { top:auto !important; left:0 !important; right:0 !important; bottom:0 !important; width:100% !important; max-width:none !important; max-height:82vh; border-radius:18px 18px 0 0; }
+  }
+
   .blocked { max-width:560px; margin:60px auto; background:#fff; border:1px solid #E4DBF7; border-radius:16px; padding:26px; text-align:center; color:#3B1578; box-shadow:0 6px 20px rgba(76,29,149,.08); }
   .blocked h2 { font-size:20px; margin:0 0 10px; }
   .blocked p { color:#6B6480; font-size:14px; line-height:1.9; margin:0; }
@@ -119,21 +157,59 @@
     .req .act select { width:100%; }
   }
 </style>
+<style>
+/* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
+@media (max-width: 640px) {
+  header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
+  header > h3 { display: none !important; }
+  .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-actions > * { flex: 0 0 auto; }
+  #pushEnable { display: none !important; }
+  #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
+  #pwaInstall span { display: none !important; }
+}
+</style>
 </head>
 <body>
 
 <header>
   <div class="logo">REPAIR<span>.</span></div>
   <h3>لوحة المركز</h3>
+  <nav id="siteMenu">
+    <a href="index.html">العودة للموقع</a>
+    <div class="tb-sep"></div>
+    <a href="#" id="centerLogout" class="tb-logout">تسجيل خروج</a>
+  </nav>
   <div class="header-actions">
-    <button type="button" id="pwaInstall" class="pwa-install" hidden aria-label="ثبّت التطبيق">
+<button type="button" id="pwaInstall" class="pwa-install" hidden aria-label="ثبّت التطبيق">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"></path><path d="M7 11l5 5 5-5"></path><path d="M4 21h16"></path></svg>
       <span>ثبّت التطبيق</span>
     </button>
-    <a href="index.html" class="top-btn line">العودة للموقع</a>
-    <a href="#" id="centerLogout" class="top-btn quit">تسجيل خروج</a>
+    <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+    <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+    </svg>
+    <span class="bell-count" id="bellCount" style="display:none">0</span>
+    </button>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
   </div>
 </header>
+
+<div class="bell-ov" id="bellOv"></div>
+<div class="bell-panel" id="bellPanel">
+  <div class="bell-head">
+    <b>الإشعارات</b>
+    <div class="bell-acts">
+      <button type="button" class="bell-readall" id="bellReadAll">تمييز الكل كمقروء</button>
+      <button type="button" class="bell-x" id="bellClose" aria-label="إغلاق">&times;</button>
+    </div>
+  </div>
+  <div class="bell-list" id="bellList"></div>
+</div>
 
 <div class="blocked" id="centerBlocked" style="display:none">
   <h2>الحساب ده مش مربوط بمركز</h2>
@@ -288,7 +364,30 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="center.js"></script>
+<script src="topbar.js" defer></script>
 <script src="live.js"></script>
 <script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+
+<script>
+/* على الموبايل: زرار «فعّل الإشعارات» بقى جوّه قائمة التلات شرط بدل الهيدر */
+(function () {
+  function add() {
+    var nav = document.getElementById('mainNav') || document.getElementById('siteMenu');
+    if (!nav || document.getElementById('navPush')) return;
+    var a = document.createElement('a');
+    a.href = '#';
+    a.id = 'navPush';
+    a.textContent = 'فعّل الإشعارات';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var b = document.getElementById('pushEnable');
+      if (b) b.click();
+    });
+    nav.appendChild(a);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
+})();
+</script>
 </body>
 </html>

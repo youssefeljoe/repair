@@ -18,11 +18,15 @@ async function checkAuth() {
 
 let mySpec = '';
 let myName = '';
+let myGov = '';
+let myCity = '';
 let MYID = '';
 let MY_REQS = [];
 let bellTimer = null;
 
-const availableList = document.getElementById('availableList');
+const generalList = document.getElementById('listGeneral');
+const offeredList = document.getElementById('listOffered');
+const nearbyList = document.getElementById('listNearby');
 const mineList = document.getElementById('mineList');
 const availableCount = document.getElementById('availableCount');
 const mineCount = document.getElementById('mineCount');
@@ -356,6 +360,21 @@ async function releaseRequest(id, btn, userId) {
   await loadRequests(userId);
 }
 
+function setCount(id, n) {
+  const e = document.getElementById(id);
+  if (e) e.textContent = n;
+}
+
+// الطلب قريب من الفني لو نفس المدينة أو نفس المحافظة
+function isNearMe(r) {
+  if (!myGov && !myCity) return false;
+  const g = norm(r.governorate || '');
+  const c = norm(r.city || '');
+  if (myCity && c && c === norm(myCity)) return true;
+  if (myGov && g && g === norm(myGov)) return true;
+  return false;
+}
+
 async function loadRequests(userId) {
   const { data, error } = await supabaseClient
     .from('repair_requests')
@@ -363,28 +382,43 @@ async function loadRequests(userId) {
     .order('created_at', { ascending: false });
 
   if (error) {
-    if (availableList) availableList.textContent = 'حدث خطأ في تحميل الطلبات.';
+    [generalList, offeredList, nearbyList].forEach(function (el) {
+      if (el) el.textContent = 'حدث خطأ في تحميل الطلبات.';
+    });
     return;
   }
 
   const rows = data || [];
 
-  const available = sortForTech(rows.filter(function (r) {
-    const free = !r.technician_id;
-    const fresh = !r.status || r.status === 'new';
-    return free && fresh;
-  }), mySpec, userId);
+  // المتاح لأي فني (لسه محدش قبله)
+  const free = rows.filter(function (r) {
+    return !r.technician_id && (!r.status || r.status === 'new');
+  });
+
+  // الموجّه ليّ: المركز وجّههولي (offered_to = أنا)
+  const offered = free.filter(function (r) {
+    return String(r.offered_to || '') === String(userId);
+  });
+
+  // الباقي: يتقسم قريب مني / عام
+  const open = free.filter(function (r) {
+    return String(r.offered_to || '') !== String(userId);
+  });
+  const nearby = open.filter(isNearMe);
+  const general = open.filter(function (r) { return !isNearMe(r); });
 
   const mine = rows.filter(function (r) { return r.technician_id === userId; });
 
-  if (availableCount) availableCount.textContent = available.length;
+  if (availableCount) availableCount.textContent = free.length;
   if (mineCount) mineCount.textContent = mine.length;
-  const ta = document.getElementById('tabAvailCount');
-  const tm = document.getElementById('tabMineCount');
-  if (ta) ta.textContent = available.length;
-  if (tm) tm.textContent = mine.length;
+  setCount('tabGeneralCount', general.length);
+  setCount('tabOfferedCount', offered.length);
+  setCount('tabNearbyCount', nearby.length);
+  setCount('tabMineCount', mine.length);
 
-  fillBox(availableList, available, true, userId, 'مفيش طلبات متاحة دلوقتي');
+  fillBox(generalList, sortForTech(general, mySpec, userId), true, userId, 'مفيش طلبات عامة دلوقتي');
+  fillBox(offeredList, sortForTech(offered, mySpec, userId), true, userId, 'مفيش طلبات موجّهة ليك');
+  fillBox(nearbyList, sortForTech(nearby, mySpec, userId), true, userId, 'مفيش طلبات قريبة منك');
   fillBox(mineList, mine, false, userId, 'لسه مقبلتش أي طلب');
   MY_REQS = mine;
   markNewMessages(mine);
@@ -413,12 +447,14 @@ async function loadRequests(userId) {
   try {
     const t = await supabaseClient
       .from('technicians')
-      .select('full_name, specialty')
+      .select('full_name, specialty, governorate, city')
       .eq('user_id', user.id)
       .maybeSingle();
     if (!t.error && t.data) {
       mySpec = t.data.specialty || '';
       myName = t.data.full_name || '';
+      myGov = t.data.governorate || '';
+      myCity = t.data.city || '';
       const hello = document.getElementById('techHello');
       if (hello) {
         hello.textContent = 'أهلاً ' + (t.data.full_name || '') +
@@ -622,96 +658,169 @@ document.addEventListener('click', function (e) {
 });
 
 // ================== جرس الإشعارات ==================
+var BELL_ICONS = {
+  new: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>',
+  accepted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>',
+  in_progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>',
+  done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="M22 4L12 14.01l-3-3"></path></svg>',
+  cancelled: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>'
+};
+
+function bellRead() {
+  try { return JSON.parse(localStorage.getItem('repair_bell_read') || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function bellMark(keys) {
+  const m = bellRead();
+  keys.forEach(function (k) { m[k] = 1; });
+  try { localStorage.setItem('repair_bell_read', JSON.stringify(m)); } catch (e) {}
+}
+var BELL_KEYS = [];
+
+function bellItemEl(o) {
+  const read = !!bellRead()[o.key];
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'bell-item' + (read ? ' read' : '');
+
+  const ico = document.createElement('span');
+  ico.className = 'bell-ico ' + (o.kind || 'chat');
+  ico.innerHTML = BELL_ICONS[o.kind] || BELL_ICONS.chat;
+
+  const txt = document.createElement('span');
+  txt.className = 'bell-txt';
+  const b = document.createElement('b');
+  b.textContent = o.title || '';
+  txt.appendChild(b);
+  if (o.sub) { const sp = document.createElement('span'); sp.textContent = o.sub; txt.appendChild(sp); }
+  if (o.meta) { const em = document.createElement('em'); em.textContent = o.meta; txt.appendChild(em); }
+
+  btn.appendChild(ico);
+  btn.appendChild(txt);
+  if (!read) { const d = document.createElement('span'); d.className = 'bell-dot'; btn.appendChild(d); }
+
+  btn.addEventListener('click', function () {
+    bellMark([o.key]);
+    if (o.onClick) o.onClick();
+  });
+  return btn;
+}
+
+function openBell() {
+  const p = document.getElementById('bellPanel');
+  const ov = document.getElementById('bellOv');
+  if (!p) return;
+  p.classList.add('on');
+  if (ov) ov.classList.add('on');
+  document.body.classList.add('bell-lock');
+  if (window.innerWidth > 640) {
+    const bell = document.getElementById('bellBtn');
+    if (bell) {
+      const r = bell.getBoundingClientRect();
+      const w = Math.min(400, window.innerWidth - 24);
+      p.style.width = w + 'px';
+      let left = r.left + (r.width / 2) - (w / 2);
+      if (left < 12) left = 12;
+      if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
+      p.style.left = left + 'px';
+      p.style.right = 'auto';
+      p.style.top = (r.bottom + 10) + 'px';
+    }
+  }
+  refreshBell();
+}
+
+function bellMarkAllRead() {
+  bellMark(BELL_KEYS);
+  refreshBell();
+}
+
 async function refreshBell() {
   const countEl = document.getElementById('bellCount');
   const listEl = document.getElementById('bellList');
-  if (!countEl || !listEl || !MY_REQS.length) {
-    if (countEl) countEl.style.display = 'none';
-    return;
+  if (!listEl) return;
+
+  const items = [];
+
+  if (MY_REQS && MY_REQS.length) {
+    const ids = MY_REQS.map(function (r) { return String(r.id); });
+    const res = await supabaseClient
+      .from('request_messages')
+      .select('request_id, sender_role, sender_name, body, created_at')
+      .in('request_id', ids)
+      .eq('sender_role', 'customer')
+      .order('created_at', { ascending: false })
+      .limit(40);
+    const data = (res && !res.error && res.data) ? res.data : [];
+    const seenReq = {};
+    data.forEach(function (m) {
+      const rid = String(m.request_id);
+      if (seenReq[rid]) return;
+      seenReq[rid] = true;
+      const req = MY_REQS.filter(function (r) { return String(r.id) === rid; })[0];
+      if (!req) return;
+      items.push({
+        key: 'chat:' + rid + ':' + (m.created_at || ''),
+        kind: 'chat',
+        title: 'رسالة من ' + (req.customer_name || 'عميل'),
+        sub: (m.body || '').slice(0, 70),
+        meta: (req.device_type || '') + (m.created_at ? ' — ' + new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''),
+        onClick: function () { closeBell(); openChat(req, MYID); }
+      });
+    });
   }
 
-  const ids = MY_REQS.map(function (r) { return String(r.id); });
-  const { data, error } = await supabaseClient
-    .from('request_messages')
-    .select('request_id, sender_role, sender_name, body, created_at')
-    .in('request_id', ids)
-    .eq('sender_role', 'customer')
-    .order('created_at', { ascending: false })
-    .limit(40);
+  const read = bellRead();
+  BELL_KEYS = items.map(function (o) { return o.key; });
+  const unread = BELL_KEYS.filter(function (k) { return !read[k]; }).length;
 
-  if (error || !data) { countEl.style.display = 'none'; return; }
-
-  const unseen = data.filter(function (m) {
-    return (m.created_at || '') > chatSeen(String(m.request_id));
-  });
-
-  if (unseen.length) {
-    countEl.textContent = unseen.length > 9 ? '9+' : String(unseen.length);
-    countEl.style.display = 'flex';
-    const btn = document.getElementById('bellBtn');
-    if (btn && !btn.dataset.rung) {
-      btn.classList.add('ring');
-      btn.dataset.rung = '1';
-      setTimeout(function () { btn.classList.remove('ring'); }, 700);
+  if (countEl) {
+    if (unread) {
+      countEl.textContent = unread > 9 ? '9+' : String(unread);
+      countEl.style.display = 'flex';
+      const btn = document.getElementById('bellBtn');
+      if (btn && !btn.dataset.rung) {
+        btn.classList.add('ring');
+        btn.dataset.rung = '1';
+        setTimeout(function () { btn.classList.remove('ring'); }, 700);
+      }
+    } else {
+      countEl.style.display = 'none';
     }
-  } else {
-    countEl.style.display = 'none';
-  }
-
-  if (!data.length) {
-    listEl.innerHTML = '<div class="bell-empty">مفيش إشعارات لسه</div>';
-    return;
   }
 
   listEl.innerHTML = '';
-  const seenReq = {};
-  data.forEach(function (m) {
-    const rid = String(m.request_id);
-    if (seenReq[rid]) return;
-    seenReq[rid] = true;
-
-    const req = MY_REQS.filter(function (r) { return String(r.id) === rid; })[0];
-    if (!req) return;
-
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'bell-item';
-    const nm = document.createElement('b');
-    nm.textContent = 'رسالة من ' + (req.customer_name || 'عميل');
-    const bd = document.createElement('span');
-    bd.textContent = (m.body || '').slice(0, 60);
-    const tm = document.createElement('em');
-    tm.textContent = (req.device_type || '') + (m.created_at ? ' — ' + new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
-    item.appendChild(nm);
-    item.appendChild(bd);
-    item.appendChild(tm);
-    item.addEventListener('click', function () {
-      closeBell();
-      openChat(req, MYID);
-    });
-    listEl.appendChild(item);
-  });
-
-  if (!listEl.children.length) {
-    listEl.innerHTML = '<div class="bell-empty">مفيش إشعارات لسه</div>';
+  const ra = document.getElementById('bellReadAll');
+  if (!items.length) {
+    listEl.innerHTML = '<div class="bell-empty">' + BELL_ICONS.new +
+      'مفيش إشعارات لسه<br><span style="font-size:12px">لما يجيلك رد أو تحديث على طلباتك هيظهر هنا.</span></div>';
+    if (ra) ra.disabled = true;
+    return;
   }
+  if (ra) ra.disabled = false;
+  items.forEach(function (o) { listEl.appendChild(bellItemEl(o)); });
 }
 
 function closeBell() {
   const p = document.getElementById('bellPanel');
+  const ov = document.getElementById('bellOv');
   if (p) p.classList.remove('on');
+  if (ov) ov.classList.remove('on');
+  document.body.classList.remove('bell-lock');
 }
 
 document.addEventListener('click', function (e) {
-  if (!e.target) return;
-  const btn = e.target.closest ? e.target.closest('#bellBtn') : null;
-  if (btn) {
+  if (!e.target || !e.target.closest) return;
+  if (e.target.closest('#bellBtn')) {
     const p = document.getElementById('bellPanel');
-    if (p) p.classList.toggle('on');
-    if (p && p.classList.contains('on')) refreshBell();
+    if (p && p.classList.contains('on')) closeBell(); else openBell();
     return;
   }
-  if (!e.target.closest || !e.target.closest('#bellPanel')) closeBell();
+  if (e.target.closest('#bellReadAll')) { bellMarkAllRead(); return; }
+  if (e.target.closest('#bellClose')) { closeBell(); return; }
+  if (e.target.id === 'bellOv') { closeBell(); return; }
+  if (!e.target.closest('#bellPanel')) closeBell();
 });
 
 if (!bellTimer) bellTimer = setInterval(refreshBell, 20000);

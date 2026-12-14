@@ -83,6 +83,9 @@ function baseUrl() {
   var start = (location.hash || '').replace('#', '');
   show(PANELS.indexOf(start) !== -1 ? start : 'overview');
 
+  // الجرس بره بيحتاج يفتح تاب معيّن
+  window.__centerShow = show;
+
   var out = $('centerLogout');
   if (out) {
     out.addEventListener('click', function (e) {
@@ -566,7 +569,161 @@ async function loadAll() {
   await loadNewReqs();
   await loadOrders();
   renderOverview();
+  renderBell();
 }
+
+/* ---------------- الجرس ---------------- */
+var BELL_ICONS = {
+  new: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>',
+  accepted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>'
+};
+
+function bellRead() {
+  try { return JSON.parse(localStorage.getItem('repair_bell_read') || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function bellMark(keys) {
+  var m = bellRead();
+  keys.forEach(function (k) { m[k] = 1; });
+  try { localStorage.setItem('repair_bell_read', JSON.stringify(m)); } catch (e) {}
+}
+var BELL_KEYS = [];
+var BELL_LAST = [];
+
+function bellItem(o) {
+  var read = !!bellRead()[o.key];
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'bell-item' + (read ? ' read' : '');
+
+  var ico = document.createElement('span');
+  ico.className = 'bell-ico ' + (o.kind || 'new');
+  ico.innerHTML = BELL_ICONS[o.kind] || BELL_ICONS.new;
+
+  var txt = document.createElement('span');
+  txt.className = 'bell-txt';
+  var t = document.createElement('b');
+  t.textContent = o.title || '';
+  txt.appendChild(t);
+  if (o.sub) {
+    var sp = document.createElement('span');
+    sp.textContent = o.sub;
+    txt.appendChild(sp);
+  }
+
+  b.appendChild(ico);
+  b.appendChild(txt);
+  if (!read) {
+    var d = document.createElement('span');
+    d.className = 'bell-dot';
+    b.appendChild(d);
+  }
+
+  b.addEventListener('click', function () {
+    bellMark([o.key]);
+    closeBell();
+    if (window.__centerShow && o.tab) window.__centerShow(o.tab);
+  });
+  return b;
+}
+
+function renderBell() {
+  var pend = TECHS.filter(isPendingTech).length;
+  var news = NEWREQS.length;
+  var total = pend + news;
+
+  var countEl = $('bellCount');
+  var read = bellRead();
+  var items = [];
+  if (pend) items.push({ key: 'ctech:' + pend, kind: 'accepted', title: 'فنيين مستنيين موافقتك', sub: pend + ' فني مستني — اضغط للمراجعة', tab: 'techs' });
+  if (news) items.push({ key: 'cnew:' + news, kind: 'new', title: 'طلبات جديدة', sub: news + ' طلب لسه محدش قبلها — اضغط للتوجيه', tab: 'newreq' });
+  BELL_LAST = items;
+  BELL_KEYS = items.map(function (o) { return o.key; });
+
+  var unread = BELL_KEYS.filter(function (k) { return !read[k]; }).length;
+
+  if (countEl) {
+    if (total) {
+      countEl.textContent = total > 9 ? '9+' : String(total);
+      countEl.style.display = 'flex';
+    } else {
+      countEl.style.display = 'none';
+    }
+  }
+
+  var listEl = $('bellList');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  var ra = $('bellReadAll');
+  if (!items.length) {
+    listEl.innerHTML = '<div class="bell-empty">' + BELL_ICONS.new +
+      'مفيش إشعارات لسه<br><span style="font-size:12px">لما يكون فيه فنيين مستنيين موافقة أو طلبات جديدة هيظهر هنا.</span></div>';
+    if (ra) ra.disabled = true;
+    return;
+  }
+  if (ra) ra.disabled = false;
+  items.forEach(function (o) { listEl.appendChild(bellItem(o)); });
+}
+
+function openBell() {
+  var panel = $('bellPanel');
+  var ov = $('bellOv');
+  var btn = $('bellBtn');
+  if (!panel) return;
+  panel.classList.add('on');
+  if (ov) ov.classList.add('on');
+  document.body.classList.add('bell-lock');
+  if (window.innerWidth > 640 && btn) {
+    var r = btn.getBoundingClientRect();
+    var w = Math.min(400, window.innerWidth - 24);
+    panel.style.width = w + 'px';
+    var left = r.left + (r.width / 2) - (w / 2);
+    if (left < 12) left = 12;
+    if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
+    panel.style.top = (r.bottom + 10) + 'px';
+  }
+  renderBell();
+}
+
+function closeBell() {
+  var panel = $('bellPanel');
+  var ov = $('bellOv');
+  if (panel) panel.classList.remove('on');
+  if (ov) ov.classList.remove('on');
+  document.body.classList.remove('bell-lock');
+}
+
+function bellMarkAllRead() {
+  bellMark(BELL_KEYS);
+  renderBell();
+}
+
+(function () {
+  var btn = $('bellBtn');
+  var panel = $('bellPanel');
+  if (!btn || !panel) return;
+
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (panel.classList.contains('on')) closeBell(); else openBell();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#bellReadAll')) { bellMarkAllRead(); return; }
+    if (e.target.closest('#bellClose')) { closeBell(); return; }
+    if (e.target.id === 'bellOv') { closeBell(); return; }
+    if (e.target.closest('#bellBtn') || e.target.closest('#bellPanel')) return;
+    closeBell();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeBell();
+  });
+})();
 
 /* ---------------- ملف المركز ---------------- */
 var meSave = $('meSave');

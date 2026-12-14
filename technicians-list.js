@@ -1,99 +1,135 @@
-// ============ قايمة الفنيين للعميل ============
-console.log('technicians-list: loaded');
+// ============ كروت الفنيين الصغيرة في الرئيسية ============
+(function () {
+    var CSS = [
+        '#techniciansList{grid-template-columns:repeat(auto-fill,minmax(180px,1fr)) !important;gap:12px !important;}',
+        '.tech-mini{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E9E1FB;border-radius:14px;padding:10px 12px;text-decoration:none;transition:.16s;box-shadow:0 2px 8px rgba(76,29,149,.05);}',
+        '.tech-mini:hover{border-color:#C9B6F5;box-shadow:0 6px 18px rgba(76,29,149,.10);transform:translateY(-1px);}',
+        '.tech-mini .tm-av{width:42px;height:42px;border-radius:50%;flex:0 0 auto;overflow:hidden;background:#EDE7FB;color:#4C1D95;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;}',
+        '.tech-mini .tm-av img{width:100%;height:100%;object-fit:cover;}',
+        '.tech-mini .tm-body{flex:1;min-width:0;}',
+        '.tech-mini .tm-name{font-size:13.5px;font-weight:700;color:#3B1578;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}',
+        '.tech-mini .tm-spec{font-size:11.5px;color:#8A83A3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;}',
+        '.tech-mini .tm-rate{font-size:11.5px;color:#f49b36;margin-top:3px;letter-spacing:1px;}',
+        '.tech-mini .tm-rate small{color:#94a3b8;letter-spacing:0;font-size:11px;margin-inline-start:4px;}',
+        '.tech-mini .tm-go{flex:0 0 auto;color:#C4B5E8;font-size:18px;line-height:1;}',
+        '@media (max-width:520px){#techniciansList{grid-template-columns:repeat(auto-fill,minmax(150px,1fr)) !important;}}'
+    ].join('\n');
 
-async function startTechnicians() {
-    const box = document.getElementById('techniciansList');
-    if (!box) return;
-
-    box.textContent = 'جاري التحميل...';
-
-    const { data: techs, error } = await supabaseClient
-        .from('technicians')
-        .select('id, full_name, specialty, photo_url, is_active, address')
-        .eq('is_active', true)
-        .order('created_at', { ascending: true });
-
-    if (error) {
-        console.error('technicians-list error:', error);
-        box.textContent = 'مش قادر أحمل قايمة الفنيين دلوقتي.';
-        return;
+    function injectCss() {
+        if (document.getElementById('techMiniCss')) return;
+        var s = document.createElement('style');
+        s.id = 'techMiniCss';
+        s.textContent = CSS;
+        (document.head || document.documentElement).appendChild(s);
     }
-    if (!techs || !techs.length) {
-        box.textContent = 'لسه مفيش فنيين متاحين.';
-        return;
+
+    function stars(avg, n) {
+        if (!n) return '☆☆☆☆☆<small>جديد</small>';
+        var full = Math.round(avg);
+        var out = '';
+        for (var i = 0; i < 5; i++) out += (i < full ? '★' : '☆');
+        return out + '<small>' + avg.toFixed(1) + ' (' + n + ')</small>';
     }
 
-    const { data: ratings } = await supabaseClient
-        .from('technician_ratings')
-        .select('technician_id, stars');
+    async function startTechnicians() {
+        var box = document.getElementById('techniciansList');
+        if (!box) return;
 
-    const agg = {};
-    (ratings || []).forEach(function (r) {
-        if (!agg[r.technician_id]) agg[r.technician_id] = { sum: 0, n: 0 };
-        agg[r.technician_id].sum += r.stars;
-        agg[r.technician_id].n += 1;
-    });
+        injectCss();
+        box.textContent = 'جاري التحميل...';
 
-    box.innerHTML = '';
+        var res = await supabaseClient
+            .from('technicians')
+            .select('id, full_name, specialty, photo_url, is_active, address, city, governorate')
+            .eq('is_active', true)
+            .order('created_at', { ascending: true });
 
-    techs.forEach(function (t) {
-        const a = agg[t.id] || { sum: 0, n: 0 };
-        const avg = a.n ? a.sum / a.n : 0;
-        const full = Math.round(avg);
-
-        const card = document.createElement('div');
-        card.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;text-align:center;box-shadow:0 2px 10px rgba(13,50,118,.06);';
-
-        const avatar = document.createElement('div');
-        avatar.style.cssText = 'width:64px;height:64px;border-radius:50%;margin:0 auto 12px;background:#e8eefb;color:#0d3276;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;';
-        if (t.photo_url) {
-            const img = document.createElement('img');
-            img.src = t.photo_url;
-            img.alt = '';
-            img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-            avatar.appendChild(img);
-        } else {
-            avatar.textContent = (t.full_name || '?').trim().charAt(0);
-        }
-        card.appendChild(avatar);
-
-        const name = document.createElement('div');
-        name.textContent = t.full_name || 'فني';
-        name.style.cssText = 'font-weight:700;color:#0d3276;font-size:16px;margin-bottom:4px;';
-        card.appendChild(name);
-
-        if (t.specialty) {
-            const sp = document.createElement('div');
-            sp.textContent = t.specialty;
-            sp.style.cssText = 'color:#697589;font-size:13px;margin-bottom:6px;';
-            card.appendChild(sp);
+        // لو أعمدة المدينة/المحافظة مش موجودة، نجيب الأساسي بس
+        if (res.error) {
+            res = await supabaseClient
+                .from('technicians')
+                .select('id, full_name, specialty, photo_url, is_active, address')
+                .eq('is_active', true)
+                .order('created_at', { ascending: true });
         }
 
-        // المنطقة بس: أول جزء من العنوان قبل الفاصلة
-        const areaText = (t.address || '').split('،')[0].split(',')[0].trim();
-        if (areaText) {
-            const area = document.createElement('div');
-            area.textContent = 'المنطقة: ' + areaText;
-            area.style.cssText = 'color:#334155;font-size:13px;margin-bottom:10px;';
-            card.appendChild(area);
+        if (res.error) {
+            box.textContent = 'مش قادر أحمل قايمة الفنيين دلوقتي.';
+            return;
         }
 
-        const stars = document.createElement('div');
-        stars.style.cssText = 'font-size:15px;color:#f49b36;margin-bottom:6px;letter-spacing:2px;';
-        stars.textContent = a.n ? '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full) : '☆☆☆☆☆';
-        card.appendChild(stars);
+        var techs = res.data || [];
+        if (!techs.length) {
+            box.textContent = 'لسه مفيش فنيين متاحين.';
+            return;
+        }
 
-        const meta = document.createElement('div');
-        meta.textContent = a.n ? avg.toFixed(1) + ' من 5 (' + a.n + ' تقييم)' : 'لسه من غير تقييمات';
-        meta.style.cssText = 'color:#94a3b8;font-size:12px;';
-        card.appendChild(meta);
+        var r = await supabaseClient.from('technician_ratings').select('technician_id, stars');
+        var agg = {};
+        ((r && r.data) || []).forEach(function (row) {
+            if (!agg[row.technician_id]) agg[row.technician_id] = { sum: 0, n: 0 };
+            agg[row.technician_id].sum += Number(row.stars || 0);
+            agg[row.technician_id].n += 1;
+        });
 
-        box.appendChild(card);
-    });
-}
+        box.innerHTML = '';
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', startTechnicians);
-} else {
-    startTechnicians();
-}
+        techs.forEach(function (t) {
+            var a = agg[t.id] || { sum: 0, n: 0 };
+            var avg = a.n ? a.sum / a.n : 0;
+
+            var card = document.createElement('a');
+            card.className = 'tech-mini';
+            card.href = 'tech-profile.html?id=' + encodeURIComponent(t.id);
+            card.title = 'ملف ' + (t.full_name || 'الفني');
+
+            var av = document.createElement('div');
+            av.className = 'tm-av';
+            if (t.photo_url) {
+                var img = document.createElement('img');
+                img.src = t.photo_url;
+                img.alt = '';
+                img.loading = 'lazy';
+                av.appendChild(img);
+            } else {
+                av.textContent = (t.full_name || '?').trim().charAt(0);
+            }
+            card.appendChild(av);
+
+            var body = document.createElement('div');
+            body.className = 'tm-body';
+
+            var nm = document.createElement('div');
+            nm.className = 'tm-name';
+            nm.textContent = t.full_name || 'فني';
+            body.appendChild(nm);
+
+            var sp = document.createElement('div');
+            sp.className = 'tm-spec';
+            var firstSpec = String(t.specialty || '').split(/[،,]/)[0].trim();
+            var area = t.city || String(t.address || '').split(/[-،,]/)[0].trim() || t.governorate || '';
+            sp.textContent = [firstSpec, area].filter(Boolean).join(' · ') || 'فني صيانة';
+            body.appendChild(sp);
+
+            var st = document.createElement('div');
+            st.className = 'tm-rate';
+            st.innerHTML = stars(avg, a.n);
+            body.appendChild(st);
+
+            card.appendChild(body);
+
+            var go = document.createElement('span');
+            go.className = 'tm-go';
+            go.textContent = '‹';
+            card.appendChild(go);
+
+            box.appendChild(card);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startTechnicians);
+    } else {
+        startTechnicians();
+    }
+})();

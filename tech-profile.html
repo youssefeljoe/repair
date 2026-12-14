@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | ملف الفني</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#F7F3FF; color:#17243b; min-height:100vh; }
+  header {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:16px 6%; background:#fff; border-bottom:1px solid #EFEAF9;
+  }
+  .logo { font-size:24px; font-weight:700; color:#4C1D95; letter-spacing:1px; }
+  .logo span { color:#f49b36; }
+  .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:nowrap; }
+  .bell-btn {
+    flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#4C1D95;
+    width:42px; height:42px; border-radius:10px; display:flex; align-items:center;
+    justify-content:center; cursor:pointer; transition:.18s; text-decoration:none;
+  }
+  .bell-btn:hover { border-color:#4C1D95; }
+
+  main { max-width:720px; margin:0 auto; padding:24px 16px 60px; }
+  .card { background:#fff; border:1px solid #EFEAF9; border-radius:20px; box-shadow:0 6px 24px rgba(76,29,149,.07); padding:24px; }
+  .top { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .avatar {
+    width:84px; height:84px; border-radius:50%; overflow:hidden; flex:0 0 auto;
+    background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center;
+    font-size:32px; font-weight:700; border:3px solid #F3EDFF;
+  }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .who { flex:1; min-width:180px; }
+  .who h1 { font-size:21px; color:#3B1578; margin-bottom:4px; }
+  .who .spec { color:#6B6480; font-size:13.5px; line-height:1.9; }
+  .stars { color:#f49b36; font-size:17px; letter-spacing:2px; margin-top:8px; }
+  .stars small { color:#94a3b8; font-size:12px; letter-spacing:0; margin-inline-start:6px; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .chip { background:#F5F1FF; color:#4C1D95; border:1px solid #E4DBF7; border-radius:999px; padding:6px 12px; font-size:12.5px; font-weight:700; }
+
+  .bio { margin-top:18px; color:#334155; font-size:14px; line-height:2; white-space:pre-line; }
+  .bio.empty { color:#94a3b8; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin-top:20px; }
+  .stat { background:#FBF9FF; border:1px solid #EFEAF9; border-radius:14px; padding:14px; text-align:center; }
+  .stat b { display:block; font-size:20px; color:#3B1578; }
+  .stat span { font-size:12px; color:#6B6480; }
+
+  .acts { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; }
+  .btn { flex:1; min-width:150px; text-align:center; text-decoration:none; font-family:inherit; font-size:15px; font-weight:700; padding:14px 18px; border-radius:12px; cursor:pointer; border:none; }
+  .btn.main { background:#f49b36; color:#fff; }
+  .btn.line { background:#fff; color:#4C1D95; border:2px solid #4C1D95; }
+  .btn:disabled { opacity:.6; cursor:default; }
+
+  .note { margin-top:16px; font-size:12.5px; color:#8A83A3; line-height:1.9; text-align:center; }
+  .state { text-align:center; padding:50px 10px; color:#6B6480; font-size:14px; line-height:2; }
+  .state a { color:#4C1D95; font-weight:700; }
+</style>
+<style>
+/* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
+@media (max-width: 640px) {
+  header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
+  header > h3 { display: none !important; }
+  .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-actions > * { flex: 0 0 auto; }
+  #pushEnable { display: none !important; }
+  #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
+  #pwaInstall span { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">REPAIR<span>.</span></div>
+
+  <nav id="siteMenu">
+    <a href="index.html">الرئيسية</a>
+    <a href="index.html#services">خدماتنا</a>
+    <a href="technicians.html">فنيين</a>
+    <a href="index.html#about">من نحن</a>
+    <a href="index.html#contact">تواصل معنا</a>
+  </nav>
+
+  <div class="header-actions">
+    <a href="customer.html" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+      </svg>
+    </a>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div id="view"><div class="state">جاري التحميل...</div></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+(function () {
+  var view = document.getElementById('view');
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function starsText(avg, n) {
+    if (!n) return '☆☆☆☆☆<small>لسه من غير تقييمات</small>';
+    var full = Math.round(avg);
+    var s = '';
+    for (var i = 0; i < 5; i++) s += (i < full ? '★' : '☆');
+    return s + '<small>' + avg.toFixed(1) + ' من 5 (' + n + ' تقييم)</small>';
+  }
+
+  function state(html) { view.innerHTML = '<div class="state">' + html + '</div>'; }
+
+  async function boot() {
+    var id = new URLSearchParams(location.search).get('id');
+    if (!id) { state('اللينك ناقص. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
+
+    var res = await supabaseClient
+      .from('technicians')
+      .select('id, user_id, full_name, specialty, photo_url, address, governorate, city, bio, is_active, created_at')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (res.error || !res.data) { state('مش لاقي الفني ده. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
+
+    var t = res.data;
+    if (t.is_active === false) { state('الفني ده مش متاح دلوقتي. <a href="technicians.html">شوف فنيين تانيين</a>'); return; }
+
+    var r = await supabaseClient.from('technician_ratings').select('stars').eq('technician_id', t.id);
+    var rows = (!r.error && r.data) ? r.data : [];
+    var sum = 0;
+    rows.forEach(function (x) { sum += Number(x.stars || 0); });
+    var avg = rows.length ? sum / rows.length : 0;
+
+    var done = 0;
+    try {
+      var d = await supabaseClient.from('repair_requests').select('id').eq('technician_id', t.user_id).eq('status', 'done');
+      if (!d.error && d.data) done = d.data.length;
+    } catch (e) {}
+
+    var specs = String(t.specialty || '').split(/[،,\/|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var area = [t.governorate, t.city].filter(Boolean).join(' - ') ||
+               (t.address ? String(t.address).split(' - ')[0] : '');
+
+    var since = '';
+    if (t.created_at) {
+      try { since = new Date(t.created_at).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' }); } catch (e) {}
+    }
+
+    var html = '';
+    html += '<div class="card">';
+    html += '<div class="top">';
+    html += '<div class="avatar">';
+    html += t.photo_url ? '<img src="' + esc(t.photo_url) + '" alt="">' : esc((t.full_name || '?').trim().charAt(0));
+    html += '</div>';
+    html += '<div class="who">';
+    html += '<h1>' + esc(t.full_name || 'فني') + '</h1>';
+    html += '<div class="spec">' + esc(specs.length ? specs.join(' • ') : 'فني صيانة') + (area ? ' — ' + esc(area) : '') + '</div>';
+    html += '<div class="stars">' + starsText(avg, rows.length) + '</div>';
+    html += '</div></div>';
+
+    if (specs.length) {
+      html += '<div class="chips">';
+      specs.forEach(function (s) { html += '<span class="chip">' + esc(s) + '</span>'; });
+      html += '</div>';
+    }
+
+    html += '<div class="bio' + (t.bio ? '' : ' empty') + '">' + (t.bio ? esc(t.bio) : 'الفني ده لسه ما كتبش نبذة عن شغله.') + '</div>';
+
+    html += '<div class="stats">';
+    html += '<div class="stat"><b>' + (done || '—') + '</b><span>طلب خلصه</span></div>';
+    html += '<div class="stat"><b>' + (rows.length || '—') + '</b><span>تقييم</span></div>';
+    html += '<div class="stat"><b>' + (rows.length ? avg.toFixed(1) : '—') + '</b><span>متوسط التقييم</span></div>';
+    if (since) html += '<div class="stat"><b style="font-size:14px">' + esc(since) + '</b><span>معانا من</span></div>';
+    html += '</div>';
+
+    html += '<div class="acts">';
+    html += '<button type="button" class="btn main" id="askBtn">اطلب الفني ده</button>';
+    html += '<a class="btn line" href="technicians.html">فنيين تانيين</a>';
+    html += '</div>';
+    html += '<p class="note">لما تطلب، بنبعتلك أقرب فني متاح — والفني ده هيتحط في أول الاختيارات.</p>';
+    html += '</div>';
+
+    view.innerHTML = html;
+
+    var ask = document.getElementById('askBtn');
+    if (ask) {
+      ask.addEventListener('click', function () {
+        try {
+          localStorage.setItem('repair_pref_tech', t.full_name || '');
+          if (specs[0]) localStorage.setItem('repair_pref_spec', specs[0]);
+        } catch (e) {}
+        window.location.href = 'index.html#contact';
+      });
+    }
+  }
+
+  boot().catch(function () { state('حصل خطأ في التحميل. <a href="technicians.html">شوف كل الفنيين</a>'); });
+})();
+</script>
+<script src="topbar.js" defer></script>
+<script src="pwa.js" defer></script>
+
+<script>
+/* على الموبايل: زرار «فعّل الإشعارات» بقى جوّه قائمة التلات شرط بدل الهيدر */
+(function () {
+  function add() {
+    var nav = document.getElementById('mainNav') || document.getElementById('siteMenu');
+    if (!nav || document.getElementById('navPush')) return;
+    var a = document.createElement('a');
+    a.href = '#';
+    a.id = 'navPush';
+    a.textContent = 'فعّل الإشعارات';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var b = document.getElementById('pushEnable');
+      if (b) b.click();
+    });
+    nav.appendChild(a);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
+})();
+</script>
+</body>
+</html>

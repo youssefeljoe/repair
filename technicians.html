@@ -10,10 +10,12 @@
   * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
   body { background:#f7f9fc; color:#17243b; padding:0 0 60px; }
 
-  .top { display:flex; align-items:center; justify-content:space-between; padding:16px 6%; background:#fff; border-bottom:1px solid #EDE7FB; position:sticky; top:0; z-index:20; }
-  .top .logo { font-size:24px; font-weight:bold; color:#4C1D95; letter-spacing:1px; }
-  .top .logo span { color:#f49b36; }
-  .top a { color:#4C1D95; font-weight:700; text-decoration:none; font-size:14px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 6%; background:#fff; border-bottom:1px solid #EDE7FB; }
+  .logo { font-size:24px; font-weight:700; color:#4C1D95; letter-spacing:1px; }
+  .logo span { color:#f49b36; }
+  .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:nowrap; }
+  .bell-btn { flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#4C1D95; width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.18s; text-decoration:none; }
+  .bell-btn:hover { border-color:#4C1D95; }
 
   .wrap { max-width:1050px; margin:0 auto; padding:22px 16px 0; }
   h1 { color:#3B1578; font-size:24px; margin-bottom:6px; }
@@ -33,32 +35,62 @@
 
   .count { color:#94a3b8; font-size:13px; margin-bottom:12px; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
 
-  .card { background:#fff; border:1px solid #EDE7FB; border-radius:16px; padding:18px; box-shadow:0 2px 10px rgba(76,29,149,.05); }
-  .avatar { width:60px; height:60px; border-radius:50%; margin:0 auto 10px; background:#EDE7FB; color:#4C1D95; font-size:24px; font-weight:700; display:flex; align-items:center; justify-content:center; overflow:hidden; }
-  .avatar img { width:100%; height:100%; object-fit:cover; }
-  .name { font-weight:700; color:#3B1578; font-size:16px; text-align:center; margin-bottom:6px; }
-  .spec { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:8px; }
-  .spec span { background:#F7F3FF; color:#6D28D9; font-size:11px; font-weight:600; padding:4px 9px; border-radius:999px; }
-  .area { color:#334155; font-size:13px; text-align:center; margin-bottom:8px; }
-  .stars { text-align:center; color:#f49b36; font-size:15px; letter-spacing:2px; }
-  .meta { text-align:center; color:#94a3b8; font-size:12px; margin-top:4px; }
-  .badge { display:inline-block; margin:0 auto 8px; background:#ECFDF5; color:#047857; font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; }
-  .badge-wrap { text-align:center; }
+  /* كارت صغير مضغوط — الدوس عليه يفتح بروفايل الفني */
+  .tech-mini { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #E9E1FB; border-radius:14px; padding:10px 12px; text-decoration:none; transition:.16s; box-shadow:0 2px 8px rgba(76,29,149,.05); }
+  .tech-mini:hover { border-color:#C9B6F5; box-shadow:0 6px 18px rgba(76,29,149,.10); transform:translateY(-1px); }
+  .tech-mini .tm-av { width:42px; height:42px; border-radius:50%; flex:0 0 auto; overflow:hidden; background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; }
+  .tech-mini .tm-av img { width:100%; height:100%; object-fit:cover; }
+  .tech-mini .tm-body { flex:1; min-width:0; }
+  .tech-mini .tm-name { font-size:13.5px; font-weight:700; color:#3B1578; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .tech-mini .tm-spec { font-size:11.5px; color:#8A83A3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .tech-mini .tm-rate { font-size:11.5px; color:#f49b36; margin-top:3px; letter-spacing:1px; }
+  .tech-mini .tm-rate small { color:#94a3b8; letter-spacing:0; font-size:11px; margin-inline-start:4px; }
+  .tech-mini .tm-go { flex:0 0 auto; color:#C4B5E8; font-size:18px; line-height:1; }
 
-  .act { display:block; width:100%; margin-top:12px; padding:11px; border:none; border-radius:10px; background:#f49b36; color:#fff; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
-  .act:hover { background:#e08a25; }
   .empty { text-align:center; color:#94a3b8; padding:40px 0; }
   .msg { text-align:center; color:#94a3b8; padding:30px 0; }
+</style>
+<style>
+/* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
+@media (max-width: 640px) {
+  header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
+  header > h3 { display: none !important; }
+  .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-actions > * { flex: 0 0 auto; }
+  #pushEnable { display: none !important; }
+  #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
+  #pwaInstall span { display: none !important; }
+}
 </style>
 </head>
 <body>
 
-<div class="top">
+<header>
   <div class="logo">REPAIR<span>.</span></div>
-  <a href="index.html">رجوع للرئيسية</a>
-</div>
+
+  <nav id="siteMenu">
+    <a href="index.html">الرئيسية</a>
+    <a href="index.html#services">خدماتنا</a>
+    <a href="technicians.html">فنيين</a>
+    <a href="index.html#about">من نحن</a>
+    <a href="index.html#contact">تواصل معنا</a>
+  </nav>
+
+  <div class="header-actions">
+    <a href="customer.html" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+      </svg>
+    </a>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
+  </div>
+</header>
 
 <div class="wrap">
   <h1>الفنيين</h1>
@@ -176,80 +208,59 @@ function render() {
   grid.innerHTML = '';
 
   list.forEach(function (t) {
-    var card = document.createElement('div');
-    card.className = 'card';
-
-    if (sort === 'near' && nearScore(t) > 0) {
-      var bw = document.createElement('div');
-      bw.className = 'badge-wrap';
-      var b = document.createElement('span');
-      b.className = 'badge';
-      b.textContent = (myCity && t.city === myCity) ? 'في منطقتك' : 'في محافظتك';
-      bw.appendChild(b);
-      card.appendChild(bw);
-    }
+    // الكارت نفسه هو اللينك: صورة/حرف + الاسم + التخصص + التقييم
+    var card = document.createElement('a');
+    card.className = 'tech-mini';
+    card.href = 'tech-profile.html?id=' + encodeURIComponent(t.id);
+    card.title = 'ملف ' + (t.full_name || 'الفني');
 
     var av = document.createElement('div');
-    av.className = 'avatar';
+    av.className = 'tm-av';
     if (t.photo_url) {
       var img = document.createElement('img');
       img.src = t.photo_url;
       img.alt = '';
+      img.loading = 'lazy';
       av.appendChild(img);
     } else {
       av.textContent = (t.full_name || '?').trim().charAt(0);
     }
     card.appendChild(av);
 
+    var body = document.createElement('div');
+    body.className = 'tm-body';
+
     var nm = document.createElement('div');
-    nm.className = 'name';
+    nm.className = 'tm-name';
     nm.textContent = t.full_name || 'فني';
-    card.appendChild(nm);
+    body.appendChild(nm);
 
-    if (t.specialty) {
-      var sp = document.createElement('div');
-      sp.className = 'spec';
-      t.specialty.split(/[،,]/).forEach(function (s) {
-        var v = s.trim();
-        if (!v) return;
-        var chip = document.createElement('span');
-        chip.textContent = v;
-        sp.appendChild(chip);
-      });
-      card.appendChild(sp);
+    var parts = [];
+    if (sort === 'near' && nearScore(t) > 0) {
+      parts.push((myCity && t.city === myCity) ? 'في منطقتك' : 'في محافظتك');
     }
+    var firstSpec = String(t.specialty || '').split(/[،,]/)[0].trim();
+    if (firstSpec) parts.push(firstSpec);
+    var areaText = t.city || String(t.address || '').split(/[-،,]/)[0].trim() || t.governorate || '';
+    if (areaText) parts.push(areaText);
 
-    var areaText = [t.city, t.governorate].filter(Boolean).join(' - ') || (t.address || '').split('-')[0].trim();
-    if (areaText) {
-      var ar = document.createElement('div');
-      ar.className = 'area';
-      ar.textContent = areaText;
-      card.appendChild(ar);
-    }
+    var sp = document.createElement('div');
+    sp.className = 'tm-spec';
+    sp.textContent = parts.join(' · ') || 'فني صيانة';
+    body.appendChild(sp);
 
     var st = document.createElement('div');
-    st.className = 'stars';
-    st.textContent = starsHtml(t.avg, t.n);
-    card.appendChild(st);
+    st.className = 'tm-rate';
+    st.innerHTML = starsHtml(t.avg, t.n) +
+      '<small>' + (t.n ? (t.avg.toFixed(1) + ' (' + t.n + ')') : 'جديد') + '</small>';
+    body.appendChild(st);
 
-    var mt = document.createElement('div');
-    mt.className = 'meta';
-    mt.textContent = t.n ? (t.avg.toFixed(1) + ' من 5 (' + t.n + ' تقييم)') : 'لسه من غير تقييمات';
-    card.appendChild(mt);
+    card.appendChild(body);
 
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'act';
-    btn.textContent = 'اطلب منه';
-    btn.addEventListener('click', function () {
-      try {
-        localStorage.setItem('repair_pref_tech', t.full_name || '');
-        var first = (t.specialty || '').split(/[،,]/)[0].trim();
-        if (first) localStorage.setItem('repair_pref_spec', first);
-      } catch (e) {}
-      window.location.href = 'index.html#contact';
-    });
-    card.appendChild(btn);
+    var go = document.createElement('span');
+    go.className = 'tm-go';
+    go.textContent = '\u2039';
+    card.appendChild(go);
 
     grid.appendChild(card);
   });
@@ -336,6 +347,29 @@ Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) {
 
 load();
 </script>
+<script src="topbar.js" defer></script>
 <script src="pwa.js" defer></script>
+
+<script>
+/* على الموبايل: زرار «فعّل الإشعارات» بقى جوّه قائمة التلات شرط بدل الهيدر */
+(function () {
+  function add() {
+    var nav = document.getElementById('mainNav') || document.getElementById('siteMenu');
+    if (!nav || document.getElementById('navPush')) return;
+    var a = document.createElement('a');
+    a.href = '#';
+    a.id = 'navPush';
+    a.textContent = 'فعّل الإشعارات';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var b = document.getElementById('pushEnable');
+      if (b) b.click();
+    });
+    nav.appendChild(a);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
+})();
+</script>
 </body>
 </html>
