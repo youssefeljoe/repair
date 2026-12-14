@@ -90,7 +90,7 @@ function baseUrl() {
   if (out) {
     out.addEventListener('click', function (e) {
       e.preventDefault();
-      supabaseClient.auth.signOut().then(function () { window.location.href = 'index.html'; });
+      supabaseClient.auth.signOut().then(function () { window.location.replace('login.html'); });
     });
   }
 })();

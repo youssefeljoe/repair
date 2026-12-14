@@ -473,7 +473,7 @@ if (logoutBtn) {
   logoutBtn.addEventListener('click', async function (e) {
     e.preventDefault();
     try { await supabaseClient.auth.signOut(); } catch (err) {}
-    window.location.replace('index.html');
+    window.location.replace('login.html');
   });
 }
 

@@ -428,6 +428,8 @@ async function boot() {
     card.appendChild(line('رقم الطلب', r.order_no ? ('#' + r.order_no) : '—'));
 
     card.appendChild(line('العطل', r.problem || r.problem_description));
+    var place = [r.governorate, r.city].filter(Boolean).join(' — ');
+    if (place) card.appendChild(line('المحافظة', place));
     card.appendChild(line('العنوان', r.customer_address));
     if (r.created_at) {
       card.appendChild(line('التاريخ', new Date(r.created_at).toLocaleDateString('ar-EG')));
@@ -845,7 +847,7 @@ document.addEventListener('click', function (e) {
 
 document.getElementById('logoutBtn').addEventListener('click', function (e) {
   e.preventDefault();
-  supabaseClient.auth.signOut().then(function () { window.location.href = 'index.html'; });
+  supabaseClient.auth.signOut().then(function () { window.location.replace('login.html'); });
 });
 
 boot().catch(function (e) {
@@ -1096,4 +1098,3 @@ boot().catch(function (e) {
 </script>
 </body>
 </html>
-s

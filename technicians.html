@@ -109,8 +109,35 @@
   </div>
 
   <div class="row">
-    <select id="gov">
+    <select id="gov" data-govpick data-gp-title="المحافظة">
       <option value="">كل المحافظات</option>
+      <option value="القاهرة">القاهرة</option>
+      <option value="الجيزة">الجيزة</option>
+      <option value="القليوبية">القليوبية</option>
+      <option value="الإسكندرية">الإسكندرية</option>
+      <option value="الدقهلية">الدقهلية</option>
+      <option value="الشرقية">الشرقية</option>
+      <option value="البحيرة">البحيرة</option>
+      <option value="المنوفية">المنوفية</option>
+      <option value="الغربية">الغربية</option>
+      <option value="كفر الشيخ">كفر الشيخ</option>
+      <option value="دمياط">دمياط</option>
+      <option value="بورسعيد">بورسعيد</option>
+      <option value="الإسماعيلية">الإسماعيلية</option>
+      <option value="السويس">السويس</option>
+      <option value="شمال سيناء">شمال سيناء</option>
+      <option value="جنوب سيناء">جنوب سيناء</option>
+      <option value="بني سويف">بني سويف</option>
+      <option value="الفيوم">الفيوم</option>
+      <option value="المنيا">المنيا</option>
+      <option value="أسيوط">أسيوط</option>
+      <option value="سوهاج">سوهاج</option>
+      <option value="قنا">قنا</option>
+      <option value="الأقصر">الأقصر</option>
+      <option value="أسوان">أسوان</option>
+      <option value="البحر الأحمر">البحر الأحمر</option>
+      <option value="الوادي الجديد">الوادي الجديد</option>
+      <option value="مطروح">مطروح</option>
     </select>
     <select id="sort">
       <option value="rating">الأعلى تقييماً</option>
@@ -174,7 +201,7 @@ function render() {
   var sort = document.getElementById('sort').value;
 
   var list = ALL.filter(function (t) {
-    if (gov && (t.governorate || '') !== gov) return false;
+    if (gov && (t.governorate || '').trim() !== gov) return false;
 
     if (cat !== 'all') {
       var cats = catOf(t.specialty);
@@ -304,19 +331,12 @@ async function load() {
     return t;
   });
 
-  // المحافظات اللي فيها فنيين فعلاً
-  var govs = {};
-  ALL.forEach(function (t) { if (t.governorate) govs[t.governorate] = 1; });
-
+  // فلتر المحافظات ثابت وبياخد نفس لستة الـ 27 محافظة اللي في فورم الطلب (GOVS)
   var govSel = document.getElementById('gov');
-  Object.keys(govs).sort().forEach(function (g) {
-    var o = document.createElement('option');
-    o.value = g;
-    o.textContent = g;
-    govSel.appendChild(o);
-  });
-
-  if (myGov && govs[myGov]) govSel.value = myGov;
+  if (myGov && govSel) {
+    var has = Array.prototype.some.call(govSel.options, function (o) { return o.value === myGov; });
+    if (has) govSel.value = myGov;
+  }
 
   render();
 }
@@ -347,6 +367,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) {
 
 load();
 </script>
+<script src="gov-picker.js" defer></script>
 <script src="topbar.js" defer></script>
 <script src="pwa.js" defer></script>
 

@@ -1265,11 +1265,11 @@
                 <input type="tel" id="customerPhone"
                     placeholder="رقم الموبايل (11 رقم)" inputmode="numeric" maxlength="11" required>
 
-                <select id="customerGov" required>
+                <select id="customerGov" data-govpick data-gp-title="المحافظة" required>
                     <option value="">اختر المحافظة</option>
                 </select>
 
-                <select id="customerCity" required disabled>
+                <select id="customerCity" data-govpick data-gp-title="المدينة / المركز" required disabled>
                     <option value="">اختر المدينة / المركز</option>
                 </select>
 
@@ -1678,9 +1678,9 @@
                 e.preventDefault();
                 a.textContent = '...';
                 supabaseClient.auth.signOut().then(function () {
-                    location.href = 'index.html';
+                    location.replace('login.html');
                 }).catch(function () {
-                    location.reload();
+                    location.replace('login.html');
                 });
             });
         }
@@ -2580,7 +2580,7 @@ function pickOther() {
   if (c) c.scrollIntoView({ behavior: 'smooth' });
 }
 </script>
-<script src="topbar.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+<script src="gov-picker.js" defer></script><script src="topbar.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
 
 <script>
 /* على الموبايل: زرار «فعّل الإشعارات» بقى جوّه قائمة التلات شرط بدل الهيدر */

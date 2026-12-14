@@ -27,6 +27,10 @@
   label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
   input { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
   input:disabled { background:#f1f5f9; color:#64748b; }
+  select { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px;
+    font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  .gp-field { margin-bottom:14px; }
+  .gp-field .gp-trigger { min-height:48px; }
   .pickbtn { display:block; text-align:center; padding:13px; border-radius:10px; border:1px solid #d8e0ee; background:#f4f7fc; color:#17243b; font-weight:700; cursor:pointer; }
   .pickbtn:active { background:#e7eefa; }
   button { padding:13px; border:none; border-radius:10px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
@@ -52,10 +56,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg>
         <span>الموقع</span>
       </a>
-      <a href="#" id="pLogout" class="top-btn quit">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
-        <span>تسجيل خروج</span>
-      </a>
     </div>
   </div>
 
@@ -77,6 +77,16 @@
 
     <label for="pPhone">رقم الموبايل</label>
     <input type="tel" id="pPhone">
+
+    <label for="pGov">المحافظة</label>
+    <select id="pGov" data-govpick data-gp-title="المحافظة">
+      <option value="">اختر المحافظة</option>
+    </select>
+
+    <label for="pCity">المدينة / المركز</label>
+    <select id="pCity" data-govpick data-gp-title="المدينة / المركز" disabled>
+      <option value="">اختر المدينة / المركز</option>
+    </select>
 
     <label for="pAddress">العنوان</label>
     <input type="text" id="pAddress" placeholder="الحي / الشارع / رقم العمارة">
@@ -109,6 +119,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script src="gov-picker.js"></script>
 <script>
 const $ = function (id) { return document.getElementById(id); };
 let ME = null;
@@ -128,19 +139,62 @@ function fillPhoto(url) {
 
 function meta() { return (ME && ME.user_metadata) ? ME.user_metadata : {}; }
 
+// ===== المحافظة والمدينة =====
+const GOVS = window.GOVS_DATA || {};
+
+function fillCities(gov, keep) {
+  const citySel = $('pCity');
+  const cur = keep || '';
+  citySel.innerHTML = '';
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'اختر المدينة / المركز';
+  citySel.appendChild(first);
+
+  const list = GOVS[gov];
+  if (!list) { citySel.disabled = true; return; }
+
+  list.forEach(function (c) {
+    const o = document.createElement('option');
+    o.value = c;
+    o.textContent = c;
+    citySel.appendChild(o);
+  });
+  citySel.disabled = false;
+  if (cur && list.indexOf(cur) !== -1) citySel.value = cur;
+}
+
 function fillForm() {
   const m = meta();
   $('pName').value = m.full_name || '';
   $('pPhone').value = m.phone || '';
   $('pAddress').value = m.address || '';
   fillPhoto(m.avatar_url || '');
-}
 
-document.getElementById('pLogout').addEventListener('click', async function (e) {
-  e.preventDefault();
-  try { await supabaseClient.auth.signOut(); } catch (err) {}
-  window.location.replace('index.html');
-});
+  // المحافظة/المدينة: من بيانات الحساب، ولو مش موجودة من آخر طلب على الجهاز
+  let gov = m.governorate || '';
+  let city = m.city || '';
+  if (!gov) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('repair_customer_v1') || 'null');
+      if (saved && saved.governorate) { gov = saved.governorate; city = city || saved.city || ''; }
+    } catch (e) {}
+  }
+
+  const govSel = $('pGov');
+  for (const name in GOVS) {
+    const o = document.createElement('option');
+    o.value = name;
+    o.textContent = name;
+    govSel.appendChild(o);
+  }
+  if (gov && GOVS[gov]) {
+    govSel.value = gov;
+    fillCities(gov, city);
+  } else {
+    fillCities('', '');
+  }
+}
 
 async function boot() {
   const { data: { session } } = await supabaseClient.auth.getSession();
@@ -157,16 +211,20 @@ $('saveBtn').addEventListener('click', async function () {
 
   const name = $('pName').value.trim();
   const phone = digitsOnly($('pPhone').value);
+  const governorate = $('pGov').value;
+  const city = $('pCity').value;
   const address = $('pAddress').value.trim();
 
   if (!name) { say(msg, 'اكتب الاسم.'); return; }
   if (phone.length < 10) { say(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
+  if (!governorate) { say(msg, 'اختار المحافظة.'); return; }
+  if (!city) { say(msg, 'اختار المدينة / المركز.'); return; }
 
   btn.disabled = true;
   say(msg, 'جاري الحفظ...', '#697589');
 
   const { data, error } = await supabaseClient.auth.updateUser({
-    data: { full_name: name, phone: phone, address: address }
+    data: { full_name: name, phone: phone, address: address, governorate: governorate, city: city }
   });
 
   btn.disabled = false;
@@ -174,6 +232,28 @@ $('saveBtn').addEventListener('click', async function () {
   if (error) { say(msg, 'حصل خطأ: ' + error.message); return; }
 
   if (data && data.user) ME = data.user;
+
+  // نخزّنها كمان على الجهاز عشان فورم الطلب وصفحة الفنيين يملّوها لوحدهم
+  try {
+    const saved = JSON.parse(localStorage.getItem('repair_customer_v1') || 'null') || {};
+    saved.name = name;
+    saved.phone = phone;
+    saved.governorate = governorate;
+    saved.city = city;
+    if (address) saved.address = address;
+    localStorage.setItem('repair_customer_v1', JSON.stringify(saved));
+  } catch (e) {}
+
+  // مزامنة مع جدول customers لو الأعمدة موجودة (بتتجاهل بهدوء لو مش موجودة)
+  try {
+    const up = await supabaseClient.from('customers')
+      .update({ governorate: governorate, city: city })
+      .eq('user_id', ME.id);
+    if (up && up.error && up.error.code !== '42703' && up.error.code !== '42501' && up.error.code !== 'PGRST204') {
+      console.warn('customers sync:', up.error.message);
+    }
+  } catch (e) {}
+
   say(msg, 'تم الحفظ.', '#15803d');
 });
 
@@ -247,6 +327,10 @@ $('passBtn').addEventListener('click', async function () {
 
   $('pPass').value = '';
   say(msg, 'تم تغيير كلمة السر.', '#15803d');
+});
+
+$('pGov').addEventListener('change', function () {
+  fillCities(this.value, '');
 });
 
 boot().catch(function (e) { say($('saveMsg'), 'حصل خطأ: ' + e.message); });
