@@ -165,6 +165,18 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
 function digitsOnly(v) { return (v || '').replace(/\D/g, ''); }
 
+// بعد التسجيل نرجع لنفس الطلب اللي جاي منه — بس صفحات الموقع نفسها
+function nextUrl(def) {
+  try {
+    var n = new URLSearchParams(window.location.search).get('next');
+    if (!n) return def;
+    n = String(n).trim();
+    if (!/^[a-z0-9][a-z0-9\-]*\.html(\?[^#]*)?$/i.test(n)) return def;
+    if (/^(login|signup|admin|reset)\.html/i.test(n)) return def;
+    return n;
+  } catch (e) { return def; }
+}
+
 function show(el, text, color) {
   el.style.color = color || '#b91c1c';
   el.textContent = text;
@@ -379,9 +391,11 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   btn.disabled = true;
   show(msg, 'جاري إنشاء الحساب...', '#697589');
 
+  var afterSignup = nextUrl('index.html');
+
   var backTo = '';
   if (window.location.protocol !== 'file:') {
-    backTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'index.html';
+    backTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + afterSignup;
   }
 
   var meta = {
@@ -427,7 +441,11 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
         governorate: gov,
         city: city,
         specialty: (chosenRole === 'technician' ? spec : null),
-        status: ((chosenRole === 'technician' && CENTER_ID) ? 'pending_center' : 'pending')
+        // حساب العميل بيتفعّل على طول (يدخل ويرد من غير انتظار موافقة).
+        // الفني والمركز زي ما هما: موافقة الإدارة / موافقة المركز.
+        status: (chosenRole === 'customer'
+          ? 'approved'
+          : ((chosenRole === 'technician' && CENTER_ID) ? 'pending_center' : 'pending'))
       }]);
     } catch (accErr) {}
   }
@@ -491,15 +509,35 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
 
   btn.disabled = false;
 
+  // لو التسجيل دخل العميل على طول (الإيميل متأكد والإدارة بتوافق تلقائي)،
+  // بنربط طلباته القديمة بحسابه قبل ما نوديه على طول على طلبه.
+  var hasSession = false;
+  try {
+    var ss = await supabaseClient.auth.getSession();
+    hasSession = !!(ss && ss.data && ss.data.session);
+  } catch (e) {}
+
+  if (hasSession && chosenRole === 'customer') {
+    try { await supabaseClient.rpc('claim_my_guest_orders'); } catch (e) {}
+  }
+
   // مفيش دخول أوتوماتيك: الحساب بيقف لحد موافقة الإدارة
   show(msg, CENTER_ID
     ? ('تم إنشاء حسابك ✓ طلبك اتبعت لمركز «' + CENTER_NAME + '» — أول ما يوافق عليه هتقدر تدخل من صفحة الدخول.')
     : 'تم إنشاء حسابك ✓ استنى لحظات بس وهنفعّلهولك — عادةً في خلال ١٠ دقايق.', '#15803d');
 
+  // لو الدخول اتعمل فعلاً، نروح على طول على الطلب/الصفحة اللي جاي منها
+  if (hasSession) {
+    setTimeout(function () { window.location.href = afterSignup; }, 1200);
+    return;
+  }
+
   try { await supabaseClient.auth.signOut(); } catch (e) {}
 
+  // بعد الموافقة/تأكيد الإيميل: الدخول بيرجّعه لنفس الطلب
+  var loginNext = afterSignup === 'index.html' ? 'login.html' : ('login.html?next=' + encodeURIComponent(afterSignup));
   setTimeout(function () {
-    window.location.href = 'login.html';
+    window.location.href = loginNext;
   }, 4500);
 });
 </script>

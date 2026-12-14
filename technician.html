@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
+<style id="tb-boot">
+  /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
+     لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
+  html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+</style>
+<script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
+
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
@@ -246,7 +255,7 @@
 
     @media (max-width: 560px) {
       .tech-tabs { flex-wrap: wrap; gap: 6px; padding: 6px; }
-      .tech-tab { flex: 1 1 44%; min-width: 0; font-size: 13px; padding: 9px 6px; }
+      .tech-tab { flex: 1 1 30%; min-width: 0; font-size: 12.5px; padding: 9px 4px; }
       .tech-tab .tab-count { font-size: 11px; padding: 1px 7px; min-width: 20px; }
     }
 
@@ -681,10 +690,7 @@
     </div>
 
     <div class="tech-tabs">
-      <button type="button" class="tech-tab on" id="tabGeneral" data-pane="paneGeneral">
-        طلبات عامة <span class="tab-count" id="tabGeneralCount">0</span>
-      </button>
-      <button type="button" class="tech-tab" id="tabOffered" data-pane="paneOffered">
+      <button type="button" class="tech-tab on" id="tabOffered" data-pane="paneOffered">
         موجّهة ليّ <span class="tab-count" id="tabOfferedCount">0</span>
       </button>
       <button type="button" class="tech-tab" id="tabNearby" data-pane="paneNearby">
@@ -695,11 +701,7 @@
       </button>
     </div>
 
-    <section class="requests pane on" id="paneGeneral">
-      <div id="listGeneral">جاري التحميل...</div>
-    </section>
-
-    <section class="requests pane" id="paneOffered">
+    <section class="requests pane on" id="paneOffered">
       <div id="listOffered">جاري التحميل...</div>
     </section>
 
@@ -769,7 +771,7 @@
 /* قائمة الطلبات المضغوطة + مودال التفاصيل
    الكارت الأصلي بيتنقل زي ما هو جوه المودال، فكل الأزرار والوظائف القديمة بتفضل شغالة. */
 (function () {
-  var CFG = {boxes:['listGeneral','listOffered','listNearby','mineList'],cardSel:'.request-card',titleSel:'.card-name',badgeSel:'.status-badge',pairSel:'.card-row',kSel:'.k',vSel:'.v',dotSel:'.chat-dot',subLabels:['رقم الطلب','الجهاز']};
+  var CFG = {boxes:['listOffered','listNearby','mineList'],cardSel:'.request-card',titleSel:'.card-name',badgeSel:'.status-badge',pairSel:'.card-row',kSel:'.k',vSel:'.v',dotSel:'.chat-dot',subLabels:['رقم الطلب','الجهاز']};
 
   var ov = null, body = null, openCard = null;
 

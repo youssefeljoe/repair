@@ -22,6 +22,7 @@ let myGov = '';
 let myCity = '';
 let MYID = '';
 let MY_REQS = [];
+let OFFERED_REQS = [];   // طلبات المركز وجّهها للفني ده — بتظهر إشعار في الجرس
 let bellTimer = null;
 
 const generalList = document.getElementById('listGeneral');
@@ -421,6 +422,7 @@ async function loadRequests(userId) {
   fillBox(nearbyList, sortForTech(nearby, mySpec, userId), true, userId, 'مفيش طلبات قريبة منك');
   fillBox(mineList, mine, false, userId, 'لسه مقبلتش أي طلب');
   MY_REQS = mine;
+  OFFERED_REQS = offered;
   markNewMessages(mine);
   refreshBell();
 }
@@ -736,12 +738,49 @@ function bellMarkAllRead() {
   refreshBell();
 }
 
+// إشعار «وجّهلك طلب» بيفتح تاب «موجّهة ليّ»
+function openOffered() {
+  var tab = document.getElementById('tabOffered');
+  if (tab) tab.click();
+  var pane = document.getElementById('paneOffered');
+  if (pane && pane.scrollIntoView) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function refreshBell() {
   const countEl = document.getElementById('bellCount');
   const listEl = document.getElementById('bellList');
   if (!listEl) return;
 
+  // تحديث سريع لطلبات التوجيه عشان الإشعار يوصل من غير ما الصفحة تتعملها ريفريش
+  if (MYID) {
+    try {
+      const off = await supabaseClient
+        .from('repair_requests')
+        .select('*')
+        .eq('offered_to', MYID)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (off && !off.error && off.data) {
+        OFFERED_REQS = off.data.filter(function (r) {
+          return !r.technician_id && (!r.status || r.status === 'new');
+        });
+      }
+    } catch (e) {}
+  }
+
   const items = [];
+
+  // طلب المركز وجّههولك — إشعار لحد ما تقبله (بيتشال لوحده أول ما تقبله)
+  (OFFERED_REQS || []).forEach(function (r) {
+    items.push({
+      key: 'offer:' + r.id + ':' + (r.offered_at || ''),
+      kind: 'new',
+      title: 'المركز وجّهلك طلب — ' + (r.device_type || 'صيانة'),
+      sub: (r.customer_address || r.governorate || '') + (r.problem ? ' · ' + String(r.problem).slice(0, 50) : ''),
+      meta: (r.offered_at ? new Date(r.offered_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'موجّه ليك'),
+      onClick: function () { closeBell(); openOffered(); }
+    });
+  });
 
   if (MY_REQS && MY_REQS.length) {
     const ids = MY_REQS.map(function (r) { return String(r.id); });

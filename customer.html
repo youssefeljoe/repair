@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
+<style id="tb-boot">
+  /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
+     لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
+  html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+</style>
+<script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
+
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
@@ -19,6 +28,29 @@
   .cust-sub { color: #6B6480; font-size: 13.5px; margin: 4px 0 14px; }
 
   .cust-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  /* ===== بوابة الزائر: مفيش كتابة ولا إرسال قبل الحساب ===== */
+  .gate-card { background: #fff; border: 1px solid #EAE4F7; border-radius: 18px; padding: 26px 18px 22px; text-align: center; box-shadow: 0 10px 30px rgba(76,29,149,.07); max-width: 520px; margin: 8px auto 0; }
+  .gate-ico { width: 54px; height: 54px; border-radius: 16px; background: #F3EDFF; color: #4C1D95; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+  .gate-ico svg { width: 26px; height: 26px; }
+  .gate-card h2 { font-size: 18px; color: #3B1578; margin: 0 0 8px; }
+  .gate-card p { font-size: 13.5px; color: #6B6480; line-height: 1.9; margin: 0 0 12px; }
+  .gate-note { background: #FFF7EC; border: 1px solid #F7D9AE; color: #92400E; font-size: 12.5px; font-weight: 700; border-radius: 10px; padding: 9px 12px; margin: 0 0 14px; }
+  .gate-acts { display: flex; gap: 8px; }
+  .gate-acts a { flex: 1; text-align: center; text-decoration: none; font-weight: 700; font-size: 14px; padding: 13px 10px; border-radius: 12px; }
+  .gate-acts .g-solid { background: #f49b36; color: #fff; }
+  .gate-acts .g-line { background: #F3EDFF; color: #4C1D95; }
+  .gate-small { font-size: 11.5px; color: #9A93B0; margin: 12px 0 0; }
+  /* ===== ربط طلب قديم ===== */
+  .claim-card { background: #fff; border: 1px dashed #D9CCF6; border-radius: 14px; padding: 14px; margin-top: 14px; }
+  .claim-card b { display: block; font-size: 13.5px; color: #3B1578; margin-bottom: 4px; }
+  .claim-card p { font-size: 12px; color: #8A83A3; margin: 0 0 10px; line-height: 1.8; }
+  .claim-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .claim-row input { flex: 1; min-width: 0; border: 1px solid #E4DBF7; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 13px; color: #2B0F5C; background: #FCFAFF; }
+  .claim-card button { width: 100%; border: none; background: #4C1D95; color: #fff; font-family: inherit; font-weight: 700; font-size: 13px; padding: 11px; border-radius: 10px; cursor: pointer; }
+  .claim-card button[disabled] { opacity: .6; }
+  .claim-msg { font-size: 12px; margin-top: 8px; }
+  .claim-msg.ok { color: #15803d; }
+  .claim-msg.bad { color: #b91c1c; }
   .cust-stat { flex: 1 1 96px; background: #F7F3FF; border-radius: 10px; padding: 7px 10px; text-align: center; white-space: nowrap; }
   .cust-stat strong { display: inline-block; font-size: 16px; color: #f49b36; margin-inline-end: 5px; }
   .cust-stat span { font-size: 11.5px; color: #6B6480; }
@@ -184,15 +216,10 @@
     <a href="index.html">الرئيسية</a>
     <a href="index.html#services">خدماتنا</a>
     <a href="index.html#contact">اطلب صيانة</a>
-    <a href="cust-profile.html">ملفي</a>
     <div class="tb-sep"></div>
     <a href="#" id="logoutBtn" class="tb-logout">تسجيل خروج</a>
   </nav>
   <div class="header-actions">
-    <a href="cust-profile.html" class="hdr-avatar" id="hdrAvatar" title="ملفي" aria-label="ملفي">
-      <span id="hdrAvTxt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
-      <img id="hdrAvImg" alt="" style="display:none">
-    </a>
     <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -349,11 +376,77 @@ function line(k, v) {
   return d;
 }
 
+/* ===== الزائر: بوابة الحساب بدل ما نطرده على صفحة دخول ===== */
+function guestGate() {
+  var wrap = document.querySelector('.cust-wrap');
+  if (!wrap) return;
+  var ord = '';
+  try { ord = new URLSearchParams(window.location.search).get('order') || ''; } catch (e) {}
+  ord = String(ord).replace(/[^0-9A-Za-z\-]/g, '');
+  var back = 'customer.html' + (ord ? '?order=' + encodeURIComponent(ord) : '');
+  var card = document.createElement('div');
+  card.className = 'gate-card';
+  card.innerHTML =
+    '<div class="gate-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></div>' +
+    '<h2>' + (ord ? 'الطلب رقم ' + ord + ' محتاج حساب' : 'طلباتك محتاجة حساب') + '</h2>' +
+    '<p>عشان تتابع طلبك وتشوف رسائل الفني وترد عليه، لازم تدخل بحساب.</p>' +
+    '<div class="gate-note">عندك رسائل من الفني — سجّل دخول تشوفها.</div>' +
+    '<div class="gate-acts">' +
+      '<a class="g-solid" href="signup.html' + (ord ? '?next=' + encodeURIComponent(back) : '') + '">إنشاء حساب</a>' +
+      '<a class="g-line" href="login.html?next=' + encodeURIComponent(back) + '">تسجيل الدخول</a>' +
+    '</div>' +
+    '<p class="gate-small">سجّل بنفس رقم الموبايل اللي كتبته في الطلب، وطلبك هيظهر هنا على طول.</p>';
+  wrap.innerHTML = '';
+  wrap.appendChild(card);
+}
+
+/* ===== كارت «اربط طلبك» لطلب قديم اتعمل قبل الحساب ===== */
+function claimCard() {
+  if (document.getElementById('claimCard')) return;
+  var wrap = document.querySelector('.cust-wrap');
+  if (!wrap) return;
+  var d = document.createElement('div');
+  d.className = 'claim-card';
+  d.id = 'claimCard';
+  d.innerHTML = '<b>عندك طلب قديم مش مربوط بحسابك؟</b>' +
+    '<p>لو طلبت قبل كده من غير حساب، اكتب رقم الطلب والرقم اللي طلبت بيه.</p>' +
+    '<div class="claim-row"><input id="claimNo" inputmode="numeric" placeholder="رقم الطلب"><input id="claimPhone" type="tel" inputmode="tel" placeholder="الموبايل اللي طلبت بيه"></div>' +
+    '<button type="button" id="claimBtn">اربط الطلب بحسابي</button>' +
+    '<div class="claim-msg" id="claimMsg"></div>';
+  wrap.appendChild(d);
+  d.querySelector('#claimBtn').addEventListener('click', claimNow);
+}
+
+async function claimNow() {
+  var no = (document.getElementById('claimNo') || {}).value || '';
+  var ph = (document.getElementById('claimPhone') || {}).value || '';
+  var msgEl = document.getElementById('claimMsg');
+  var btn = document.getElementById('claimBtn');
+  function say(t, ok) { if (msgEl) { msgEl.textContent = t; msgEl.className = 'claim-msg ' + (ok ? 'ok' : 'bad'); } }
+  if (!no.trim() || !ph.trim()) { say('اكتب رقم الطلب ورقم الموبايل.', false); return; }
+  btn.disabled = true;
+  btn.textContent = 'جاري الربط…';
+  try {
+    var r = await supabaseClient.rpc('claim_guest_order', { p_order_no: no.trim(), p_phone: ph.trim() });
+    var res = (r && !r.error) ? r.data : null;
+    if (r && r.error) { say('الربط لسه مش متفعّل على السيرفر.', false); }
+    else if (res === 'ok' || res === 'already_mine') { say('تم الربط ✓', true); setTimeout(function () { window.location.reload(); }, 900); }
+    else if (res === 'taken') { say('الطلب ده مربوط بحساب تاني.', false); }
+    else if (res === 'no_auth') { say('سجّل دخول الأول.', false); }
+    else { say('مفيش طلب بالرقم والموبايل دول.', false); }
+  } catch (e) { say('حصل خطأ — جرّب تاني.', false); }
+  btn.disabled = false;
+  btn.textContent = 'اربط الطلب بحسابي';
+}
+
 async function boot() {
   const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session) { window.location.replace('login.html'); return; }
+  if (!session) { guestGate(); return; }
 
   const uid = session.user.id;
+
+  // طلبات الزائر اللي بنفس رقم الحساب بتربط لوحدها (دالة على السيرفر)
+  try { await supabaseClient.rpc('claim_my_guest_orders'); } catch (e) {}
   const meta = session.user.user_metadata || {};
   MYUID = uid;
   myCustName = meta.full_name || '';
@@ -405,6 +498,8 @@ async function boot() {
   document.getElementById('stDone').textContent = rows.filter(function (r) {
     return r.status === 'done';
   }).length;
+
+  claimCard();
 
   if (!rows.length) {
     const e = el('div', 'empty');
@@ -857,39 +952,7 @@ boot().catch(function (e) {
   <script src="live.js"></script>
 
 <script>
-/* أفاتار الهيدر: صورة المستخدم أو أول حرف من اسمه */
-(function () {
-  var box = document.getElementById('hdrAvatar');
-  if (!box) return;
-  var txt = document.getElementById('hdrAvTxt');
-  var img = document.getElementById('hdrAvImg');
-  var hasPhoto = false;
-  function setLetter(name) {
-    var s = String(name || '').replace(/\s+/g, ' ').trim();
-    if (!s || !txt) return;
-    var ch = s.charAt(0);
-    if (!/[A-Za-z\u0600-\u06FF]/.test(ch)) return;   // مش حرف: سيب أيقونة الشخص
-    txt.textContent = ch;
-    if (!hasPhoto) txt.style.display = '';             // متغطيش صورة ظاهرة
-  }
-  function setPhoto(url) {
-    if (!url || !img) return;
-    img.onload = function () { hasPhoto = true; img.style.display = 'block'; if (txt) txt.style.display = 'none'; };
-    img.onerror = function () { hasPhoto = false; img.style.display = 'none'; if (txt) txt.style.display = ''; };
-    img.src = String(url).trim();
-  }
-  var c = null;
-  try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) || window.supabaseClient || null; }
-  catch (e) { c = window.supabaseClient || null; }
-  if (!c || !c.auth) return;
-  c.auth.getSession().then(function (r) {
-    var u = r && r.data && r.data.session && r.data.session.user;
-    if (!u) return;
-    var m = u.user_metadata || {};
-    setLetter(m.full_name || m.name || u.email);
-    if (m.avatar_url) setPhoto(m.avatar_url);
-  }).catch(function () {});
-})();
+/* زرار الملف الشخصي اتشال من الصفحة دي — البروفايل بقى من صف الحساب في الدرج */
 </script>
 <script>
 /* قائمة الطلبات المضغوطة + مودال التفاصيل

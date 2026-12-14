@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
+<style id="tb-boot">
+  /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
+     لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
+  html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+</style>
+<script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
+
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
@@ -705,7 +714,8 @@
                 font-size: 13px;
             }
         }
-    </style>
+    
+</style>
 <style>
   /* ===== بنرات لوحة التحكم ===== */
   #siteBanners { display:none; gap:14px; padding:0 8%; margin:26px auto 0; max-width:1200px; flex-wrap:wrap; }
@@ -984,6 +994,22 @@
 
         <!-- ===== الطلبات المفتوحة (بتتحدّث لوحدها) ===== -->
         <style>
+        #ordersFeed.of-wait { display:none; }  /* مستخبي لحظة التحميل لحد ما نحدد مكانه */
+        /* ===== نسخة الفني: ليستة كثيفة جوه إطار واحد، صفوف مفصولة بخط ===== */
+        #ordersFeed.of-tech { padding:24px 4% 10px; }
+        #ordersFeed.of-tech .of-head h2 { font-size:19px; }
+        #ordersFeed.of-tech .of-sub { font-size:12px; margin:0 0 10px; }
+        #ordersFeed.of-tech .of-list { gap:0; background:#fff; border:1px solid #EBE3FA; border-radius:14px; overflow:hidden; box-shadow:0 4px 16px rgba(76,29,149,.05); }
+        #ordersFeed.of-tech .of-row { border:none; border-radius:0; background:transparent; padding:10px 12px; gap:8px; }
+        #ordersFeed.of-tech .of-row + .of-row { border-top:1px solid #F3EEFC; }
+        #ordersFeed.of-tech .of-row:hover { background:#FAF7FF; box-shadow:none; }
+        #ordersFeed.of-tech .of-row.is-new { background:#FFFDF7; box-shadow:inset 3px 0 0 #f49b36; }
+        #ordersFeed.of-tech .of-row.is-new + .of-row { border-top-color:#F3EEFC; }
+        #ordersFeed.of-tech .of-title { font-size:13px; gap:6px; }
+        #ordersFeed.of-tech .of-badge { font-size:10px; padding:2px 7px; }
+        #ordersFeed.of-tech .of-sub2 { font-size:11.5px; margin-top:1px; }
+        #ordersFeed.of-tech .of-chev { font-size:17px; }
+        #ordersFeed.of-tech .of-empty { border:none; background:transparent; padding:16px 10px; }
         #ordersFeed { padding:34px 8% 10px; background:#FBF9FF; border-top:1px solid #F1ECFA; border-bottom:1px solid #F1ECFA; }
         #ordersFeed .of-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 6px; }
         #ordersFeed .of-head h2 { margin:0; font-size:22px; color:#3B1578; }
@@ -999,6 +1025,9 @@
         .of-badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#F3EDFF; color:#4C1D95; }
         .of-badge.is-new { background:#f49b36; color:#fff; }
         .of-sub2 { font-size:12px; color:#8A83A3; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .of-title { flex-wrap:nowrap; overflow:hidden; }
+        .of-title > span.of-dev { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .of-badge { flex:0 0 auto; }
         .of-chev { flex:0 0 auto; color:#C4B5E8; font-size:20px; line-height:1; }
         .of-empty { text-align:center; color:#8A83A3; font-size:13px; background:#fff; border:1px dashed #E4DBF7; border-radius:12px; padding:18px 12px; }
         .of-empty a { color:#4C1D95; font-weight:700; text-decoration:none; }
@@ -1016,6 +1045,10 @@
         .ofm-cta a { flex:1; text-align:center; text-decoration:none; padding:13px 10px; border-radius:12px; font-weight:700; font-size:13.5px; }
         .ofm-cta .a1 { background:#f49b36; color:#fff; }
         .ofm-cta .a2 { background:#F3EDFF; color:#4C1D95; }
+        .ofm-cta button { flex:1; text-align:center; padding:13px 10px; border-radius:12px; font-weight:700; font-size:13.5px; border:none; cursor:pointer; font-family:inherit; }
+        .ofm-cta button[disabled] { opacity:.6; cursor:default; }
+        #ofToast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(16px); background:#3B1578; color:#fff; font-size:13px; font-weight:700; padding:11px 16px; border-radius:12px; box-shadow:0 12px 30px rgba(20,10,40,.28); opacity:0; pointer-events:none; transition:.2s; z-index:9700; max-width:calc(100vw - 32px); text-align:center; }
+        #ofToast.on { opacity:1; transform:translateX(-50%) translateY(0); }
         body.ofm-lock { overflow:hidden; }
         @media (max-width:640px) {
           #ordersFeed { padding:22px 4% 6px; }
@@ -1025,15 +1058,6 @@
           .ofm-sheet { max-width:none; border-radius:18px 18px 0 0; max-height:90vh; }
         }
         </style>
-
-        <section id="ordersFeed">
-            <div class="of-head">
-                <h2>طلبات مفتوحة دلوقتي</h2>
-                <span class="of-live"><i></i> بتتحدّث لوحدها</span>
-            </div>
-            <p class="of-sub">آخر الطلبات العامة اللي مستنية فني. بتظهر لوحدها أول ما تيجي من غير تحديث للصفحة.</p>
-            <div class="of-list" id="ofList"><div class="of-empty">جاري تحميل الطلبات…</div></div>
-        </section>
 
         <section class="services" id="services">
             <h2>خدماتنا</h2>
@@ -1244,6 +1268,15 @@
                 <a href="rate.html" class="ql-solid">قيّم طلبك</a>
                 <a href="tech-account.html" class="ql-outline tech-signup-link">سجّل كفني</a>
             </div>
+        </section>
+
+        <section id="ordersFeed" class="of-wait">
+            <div class="of-head">
+                <h2>طلبات محتاج فني</h2>
+                <span class="of-live"><i></i> بتتحدّث لوحدها</span>
+            </div>
+            <p class="of-sub">آخر الطلبات العامة اللي مستنية فني. بتظهر لوحدها أول ما تيجي من غير تحديث للصفحة.</p>
+            <div class="of-list" id="ofList"><div class="of-empty">جاري تحميل الطلبات…</div></div>
         </section>
 
         <style>
@@ -1941,20 +1974,49 @@
 
                     var ids = rows.map(function (x) { return String(x.id); });
                     var items = [];
-                    if (!ids.length) {
+
+                    // ===== الفني: الطلبات اللي المركز وجّهها له =====
+                    // نفس مصدر صفحة الفني (offered_to)، وبتختفي لوحدها أول ما يقبل الطلب.
+                    var isTech = !!(ME_USER && ((ME_USER.user_metadata || {}).role === 'technician'));
+                    if (isTech) {
+                        try {
+                            var off = await supabaseClient.from('repair_requests')
+                                .select('*')
+                                .eq('offered_to', uid)
+                                .order('created_at', { ascending: false })
+                                .limit(20);
+                            var offRows = (off && !off.error && off.data ? off.data : []).filter(function (r) {
+                                return !r.technician_id && (!r.status || r.status === 'new');
+                            });
+                            offRows.forEach(function (r) {
+                                items.push({
+                                    key: 'offer:' + r.id + ':' + (r.offered_at || ''),
+                                    kind: 'new',
+                                    title: 'المركز وجّهلك طلب — ' + (r.device_type || 'صيانة'),
+                                    sub: (r.customer_address || r.governorate || '') + (r.problem ? ' · ' + String(r.problem).slice(0, 50) : ''),
+                                    meta: (r.offered_at ? new Date(r.offered_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'موجّه ليك'),
+                                    onClick: function () { window.location.href = 'technician.html'; }
+                                });
+                            });
+                        } catch (e) {}
+                    }
+
+                    if (!ids.length && !items.length) {
                         cnt.style.display = 'none';
                         renderBell([]);
                         return;
                     }
 
-                    var m = await supabaseClient.from('request_messages')
-                        .select('request_id, sender_role, sender_name, body, created_at')
-                        .in('request_id', ids)
-                        .eq('sender_role', 'technician')
-                        .order('created_at', { ascending: false })
-                        .limit(30);
-
-                    var data = (m && m.data ? m.data : []);
+                    var data = [];
+                    if (ids.length) {
+                        var m = await supabaseClient.from('request_messages')
+                            .select('request_id, sender_role, sender_name, body, created_at')
+                            .in('request_id', ids)
+                            .eq('sender_role', 'technician')
+                            .order('created_at', { ascending: false })
+                            .limit(30);
+                        data = (m && m.data ? m.data : []);
+                    }
 
                     // إشعارات حالة الطلب (كانت بانر فوق — بقت في الجرس)
                     var ST_TXT = {
@@ -2016,7 +2078,7 @@
 
             refreshBell();
             if (bellTimer) clearInterval(bellTimer);
-            bellTimer = setInterval(refreshBell, 30000);
+            bellTimer = setInterval(refreshBell, 20000);
         }
 
         var ME_USER = null;
@@ -2580,6 +2642,7 @@ function pickOther() {
   if (c) c.scrollIntoView({ behavior: 'smooth' });
 }
 </script>
+
 <script src="gov-picker.js" defer></script><script src="topbar.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
 
 <script>
@@ -2605,6 +2668,47 @@ function pickOther() {
 </script>
 
 <script>
+/* ===== مكان «الطلبات المفتوحة» بيتغير حسب مين اللي فاتح =====
+   الفني: الطلبات فوق الخدمات — أول حاجة يشوفها هي الشغل المتاح.
+   العميل أو الزائر: تحت الخدمات — الأولوية للخدمة اللي عايزها أو لطلبه.
+   قسم واحد بس في الصفحة، بننقله مكانه في الـDOM. مفيش نسخة تانية ومفيش قراءة زيادة. */
+(function () {
+  var feed = document.getElementById('ordersFeed');
+  var svc = document.getElementById('services');
+  if (!feed || !svc || !svc.parentNode) return;
+
+  function show() { feed.classList.remove('of-wait'); }
+
+  function place(above) {
+    var parent = svc.parentNode;
+    if (above) {
+      if (feed.nextElementSibling !== svc) parent.insertBefore(feed, svc);
+    } else {
+      if (feed.previousElementSibling !== svc) parent.insertBefore(feed, svc.nextSibling);
+    }
+    show();
+  }
+
+  place(false);                                  // الافتراضي: تحت الخدمات
+  var t = setTimeout(show, 1500);                // شبكة أمان لو الجلسة اتأخرت
+
+  try {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient.auth) { clearTimeout(t); show(); return; }
+    supabaseClient.auth.getSession().then(function (res) {
+      clearTimeout(t);
+      var s = res && res.data ? res.data.session : null;
+      var u = (s && s.user) || null;
+      var meta = (u && u.user_metadata) || {};
+      var em = String((u && u.email) || '').toLowerCase();
+      var isTech = meta.role === 'technician' || meta.role === 'admin' || em === 'yh1608171@gmail.com';
+      if (isTech) feed.classList.add('of-tech');
+      place(!!isTech);
+    }).catch(function () { clearTimeout(t); show(); });
+  } catch (e) { clearTimeout(t); show(); }
+})();
+</script>
+
+<script>
 /* ===== الطلبات المفتوحة على الرئيسية (بتتحدّث لوحدها) =====
    بتقرأ الأعمدة العامة بس: من غير اسم العميل ولا رقمه ولا عنوانه.
    لحظي: Realtime على جدول repair_requests + شبكة أمان: تحديث كل 12 ثانية. */
@@ -2612,7 +2716,34 @@ function pickOther() {
   var list = document.getElementById('ofList');
   if (!list || typeof supabaseClient === 'undefined') return;
 
-  var COLS = 'id, order_no, device_type, problem, governorate, city, status, offered_to, created_at, technician_id';
+  /* مين اللي فاتح؟ الفني (أو الأدمن) يقدر يقبل الطلب من هنا على طول،
+     عشان الطلبات العامة بقت في الفيد ده بدل تاب «طلبات عامة». */
+  var ME = null;
+  try {
+    if (supabaseClient.auth && supabaseClient.auth.getSession) {
+      supabaseClient.auth.getSession().then(async function (r) {
+        var s = r && r.data ? r.data.session : null;
+        var u = (s && s.user) || null;
+        var meta = (u && u.user_metadata) || {};
+        var em = String((u && u.email) || '').toLowerCase();
+        if (u && (meta.role === 'technician' || meta.role === 'admin' || em === 'yh1608171@gmail.com')) {
+          ME = u.id;
+          try {
+            var t = await supabaseClient.from('technicians').select('specialty, governorate').eq('user_id', u.id).limit(1);
+            var tr = (t && !t.error && t.data && t.data[0]) || null;
+            if (tr) {
+              MY_SPEC = tr.specialty || '';
+              MY_GOV = tr.governorate || meta.governorate || '';
+              refresh();
+            }
+          } catch (e) {}
+        }
+      }).catch(function () {});
+    }
+  } catch (e) {}
+
+  var COLS_VIEW = 'id, device_type, problem, governorate, status, created_at';
+  var COLS_TABLE = 'id, device_type, problem, governorate, status, created_at, technician_id';
   var MAX = 8;
   var NEW_MS = 5 * 60 * 1000;
   var src = 'public_orders';       // العرض العام الآمن، ولو مش موجود نرجع للجدول
@@ -2652,6 +2783,44 @@ function pickOther() {
     return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0);
   }
 
+  /* ترتيب الفني: تخصصه الأول، بعدين محافظته، بعدين الأحدث.
+     مفيش إخفاء لحاجة — الطلبات البعيدة بتفضل موجودة وبتبان بعده. */
+  var MY_SPEC = '', MY_GOV = '';
+
+  function normar(t) {
+    return String(t || '')
+      .replace(/[\u064B-\u0652]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^ال/, '')
+      .replace(/(ات|ون|ين|ة|ه)$/, '');
+  }
+
+  function specMatch(device) {
+    var d = normar(device);
+    if (!d || !MY_SPEC) return false;
+    var toks = String(MY_SPEC).split(/[\u060C,\u2022\/\-\n]+/);
+    for (var i = 0; i < toks.length; i++) {
+      var t = normar(toks[i]);
+      if (t.length < 3) continue;
+      if (d.indexOf(t) !== -1 || t.indexOf(d) !== -1) return true;
+    }
+    return false;
+  }
+
+  function rankScore(r) {
+    var sc = 0;
+    if (specMatch(r.device_type)) sc += 2;
+    if (MY_GOV && String(r.governorate || '') === String(MY_GOV)) sc += 1;
+    return sc;
+  }
+
+  function rankRows(a, b) {
+    var d = rankScore(b) - rankScore(a);
+    if (d) return d;
+    return byDate(a, b);
+  }
+
   function fresh(id) {
     var t = newIds[id];
     if (!t) return false;
@@ -2669,7 +2838,10 @@ function pickOther() {
 
     var top = document.createElement('div');
     top.className = 'of-title';
-    top.appendChild(document.createTextNode(esc(r.device_type || 'طلب صيانة')));
+    var dev = document.createElement('span');
+    dev.className = 'of-dev';
+    dev.textContent = String(r.device_type || 'طلب صيانة');
+    top.appendChild(dev);
     var badge = document.createElement('span');
     var isNew = fresh(String(r.id));
     badge.className = 'of-badge' + (isNew ? ' is-new' : '');
@@ -2679,7 +2851,7 @@ function pickOther() {
 
     var bits = [];
     if (r.problem) bits.push(String(r.problem));
-    var area = [r.governorate, r.city].filter(Boolean).join(' - ');
+    var area = r.governorate || '';
     if (area) bits.push(area);
     bits.push(ago(r.created_at));
     var sub = document.createElement('div');
@@ -2712,7 +2884,7 @@ function pickOther() {
       for (var i = 0; i < rows.length; i++) { if (String(rows[i].id) === id) { at = i; break; } }
       if (at >= 0) rows[at] = r; else rows.push(r);
     });
-    rows = rows.filter(isOpen).sort(byDate).slice(0, MAX);
+    rows = rows.filter(isOpen).sort(rankRows).slice(0, MAX);
   }
 
   function drop(id) {
@@ -2722,10 +2894,10 @@ function pickOther() {
 
   async function refresh() {
     try {
-      var res = await supabaseClient.from(src).select(COLS).order('created_at', { ascending: false }).limit(MAX);
+      var res = await supabaseClient.from(src).select(src === 'public_orders' ? COLS_VIEW : COLS_TABLE).order('created_at', { ascending: false }).limit(MAX);
       if (res && res.error && src === 'public_orders') {
         src = 'repair_requests';
-        res = await supabaseClient.from(src).select(COLS).eq('status', 'new').order('created_at', { ascending: false }).limit(MAX);
+        res = await supabaseClient.from(src).select(COLS_TABLE).eq('status', 'new').order('created_at', { ascending: false }).limit(MAX);
       }
       var data = (res && res.data) ? res.data : [];
       rows = [];
@@ -2795,13 +2967,46 @@ function pickOther() {
     document.body.classList.remove('ofm-lock');
   }
 
+  function toast(txt) {
+    var d = document.getElementById('ofToast');
+    if (!d) { d = document.createElement('div'); d.id = 'ofToast'; document.body.appendChild(d); }
+    d.textContent = txt;
+    d.classList.add('on');
+    clearTimeout(d._t);
+    d._t = setTimeout(function () { d.classList.remove('on'); }, 3200);
+  }
+
+  /* الفني بيقبل الطلب من الفيد. بعد القبول الطلب مش «مفتوح» خلاص،
+     فبيختفي من الفيد على طول ويروح في «طلباتي» في لوحة الفني. */
+  function takeJob(r, btn) {
+    if (!ME) return;
+    btn.disabled = true;
+    btn.textContent = 'جاري القبول…';
+    Promise.resolve(supabaseClient.from('repair_requests').update({ technician_id: ME, status: 'accepted' }).eq('id', r.id))
+      .then(function (res) {
+        if (res && res.error) {
+          btn.disabled = false;
+          btn.textContent = 'قبول الطلب';
+          toast('مش عارفين نقبل الطلب دلوقتي — جرّب تاني.');
+          return;
+        }
+        drop(r.id);
+        closeModal();
+        toast('تم قبول الطلب ✓ هتلاقيه في «طلباتي» في لوحة الفني.');
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'قبول الطلب';
+        toast('مش عارفين نقبل الطلب دلوقتي — جرّب تاني.');
+      });
+  }
+
   function openModal(r) {
     buildModal();
     var lines = [
-      ['رقم الطلب', r.order_no ? '#' + r.order_no : '—'],
       ['الجهاز', r.device_type || '—'],
       ['المشكلة', r.problem || '—'],
-      ['المنطقة', [r.governorate, r.city].filter(Boolean).join(' - ') || '—'],
+      ['المنطقة', r.governorate || '—'],
       ['وقت الطلب', ago(r.created_at) || '—'],
       ['الحالة', 'مفتوح ومستني فني']
     ];
@@ -2809,12 +3014,18 @@ function pickOther() {
     lines.forEach(function (l) {
       html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>';
     });
-    html += '<div class="ofm-cta"><a class="a1" href="#contact">اطلب فحص جهازك</a><a class="a2" href="technicians.html">أنا فني</a></div>';
+    if (ME) {
+      html += '<div class="ofm-cta"><button type="button" class="a1" id="ofmAccept">قبول الطلب</button><a class="a2" href="technician.html">لوحة طلباتي</a></div>';
+    } else {
+      html += '<div class="ofm-cta"><a class="a1" href="#contact">اطلب فحص جهازك</a><a class="a2" href="technicians.html">أنا فني</a></div>';
+    }
     mBody.innerHTML = html;
     mBody.scrollTop = 0;
     mBody.querySelectorAll('.ofm-cta a').forEach(function (a) {
       a.addEventListener('click', function () { closeModal(); });
     });
+    var accBtn = mBody.querySelector('#ofmAccept');
+    if (accBtn) accBtn.addEventListener('click', function () { takeJob(r, accBtn); });
     ov.classList.add('on');
     document.body.classList.add('ofm-lock');
   }

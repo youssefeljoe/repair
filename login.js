@@ -5,6 +5,18 @@ const authMessage = document.getElementById('authMessage');
 
 var ADMIN_EMAILS = ['yh1608171@gmail.com'];
 
+// بعد الدخول نرجع للصفحة اللي جاي منها — بس صفحات الموقع نفسها (مفيش تحويل لموقع تاني)
+function nextUrl(def) {
+  try {
+    var n = new URLSearchParams(window.location.search).get('next');
+    if (!n) return def;
+    n = String(n).trim();
+    if (!/^[a-z0-9][a-z0-9\-]*\.html(\?[^#]*)?$/i.test(n)) return def;
+    if (/^(login|signup|admin|reset)\.html/i.test(n)) return def;
+    return n;
+  } catch (e) { return def; }
+}
+
 // نوع الحساب بقى بيتحدد وقت الإنشاء بس، مش وقت الدخول.
 // هنا بنعرف نوع الحساب من الحساب نفسه.
 async function detectRole(user) {
@@ -87,7 +99,10 @@ authForm.addEventListener('submit', async function (e) {
 
   var role = await detectRole(user);
   if (role === 'center') { window.location.href = 'center.html'; return; }
-  window.location.href = (role === 'technician') ? 'technician.html' : 'index.html';
+  // الفني بيدخل على الصفحة الرئيسية — فيها الطلبات المفتوحة اللي بتتحدّث لوحدها.
+  // لوحته هو متاحة له من القائمة (لوحة الفني).
+  // لو جاي من بوابة «طلباتي» بنرجّعه لنفس الطلب بعد الدخول.
+  window.location.href = nextUrl('index.html');
 });
 
 // إنشاء حساب جديد: صفحة واحدة فيها نوع الحساب في الأول
