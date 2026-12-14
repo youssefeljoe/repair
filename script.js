@@ -37,6 +37,17 @@ const formMessage = document.getElementById('formMessage');
 repairForm.addEventListener('submit', async (e) => {
     e.preventDefault(); // يمنع الصفحة من الريفريش
 
+    // مفيش طلب من غير حساب: بنحفظ اللي كتبه ونوديه يسجل/يدخل ويرجع لنفس الفورم
+    let session = null;
+    try {
+        const sr = await supabaseClient.auth.getSession();
+        session = sr && sr.data ? sr.data.session : null;
+    } catch (err) {}
+    if (!session) {
+        window.location.href = 'signup.html?next=' + encodeURIComponent('index.html#contact');
+        return;
+    }
+
     // 1. بناخد البيانات من الخانات
     const customer_name = document.getElementById('customerName').value;
     const customer_phone = document.getElementById('customerPhone').value;
@@ -119,6 +130,7 @@ repairForm.addEventListener('submit', async (e) => {
     }
 
     const row = {
+        customer_id: session.user.id,
         customer_name: customer_name,
         customer_phone: customer_phone,
         device_type: deviceFinal,
@@ -145,7 +157,7 @@ repairForm.addEventListener('submit', async (e) => {
         formMessage.textContent = 'حصل خطأ: ' + error.message;
         formMessage.style.color = 'red';
     } else {
-        formMessage.textContent = 'تم إرسال طلبك بنجاح! هنتواصل معاك قريب.';
+        formMessage.textContent = 'تم إرسال طلبك بنجاح! هنتواصل معاك قريب — وتقدر تتابعه من «طلباتي».';
         formMessage.style.color = 'green';
         repairForm.reset(); // بيمسح الخانات بعد الإرسال
         const ob = document.getElementById('otherBox');

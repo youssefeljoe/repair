@@ -160,6 +160,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script src="verify-badge.js"></script>
 <script>
 var CATS = {
   home: ['ثلاجة','غسالة','شاشة','تكييف','بوتاجاز','سخان','ميكروويف','ديب فريزر','فلتر مياه','أجهزة منزلية','غسالات','ثلاجات','شاشات','تكييفات'],
@@ -257,6 +258,11 @@ function render() {
       img.src = t.photo_url;
       img.alt = '';
       img.loading = 'lazy';
+      // لو الصورة مش موجودة أو الرابط باظ، بنرجع للحرف بدل أيقونة الصورة المكسورة
+      img.onerror = function () {
+        if (img.parentNode) img.parentNode.removeChild(img);
+        av.textContent = (t.full_name || '?').trim().charAt(0);
+      };
       av.appendChild(img);
     } else {
       av.textContent = (t.full_name || '?').trim().charAt(0);
@@ -269,6 +275,7 @@ function render() {
     var nm = document.createElement('div');
     nm.className = 'tm-name';
     nm.textContent = t.full_name || 'فني';
+    if (window.vrfInto) vrfInto(nm, t.__v);
     body.appendChild(nm);
 
     var parts = [];
@@ -333,7 +340,10 @@ async function load() {
     agg[row.technician_id].n += 1;
   });
 
+  var vmap = await vrfMap('technicians', 'id');
+
   ALL = (techs || []).map(function (t) {
+    t.__v = !!vmap[String(t.id)];
     var a = agg[t.id] || { sum: 0, n: 0 };
     t.avg = a.n ? a.sum / a.n : 0;
     t.n = a.n;

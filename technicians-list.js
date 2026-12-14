@@ -64,6 +64,8 @@
             return;
         }
 
+        var vmap = (window.vrfMap ? await vrfMap('technicians', 'id') : {});
+
         var r = await supabaseClient.from('technician_ratings').select('technician_id, stars');
         var agg = {};
         ((r && r.data) || []).forEach(function (row) {
@@ -75,6 +77,7 @@
         box.innerHTML = '';
 
         techs.forEach(function (t) {
+            t.__v = !!vmap[String(t.id)];
             var a = agg[t.id] || { sum: 0, n: 0 };
             var avg = a.n ? a.sum / a.n : 0;
 
@@ -90,6 +93,10 @@
                 img.src = t.photo_url;
                 img.alt = '';
                 img.loading = 'lazy';
+                img.onerror = function () {
+                    if (img.parentNode) img.parentNode.removeChild(img);
+                    av.textContent = (t.full_name || '?').trim().charAt(0);
+                };
                 av.appendChild(img);
             } else {
                 av.textContent = (t.full_name || '?').trim().charAt(0);
@@ -102,6 +109,7 @@
             var nm = document.createElement('div');
             nm.className = 'tm-name';
             nm.textContent = t.full_name || 'فني';
+            if (window.vrfInto) vrfInto(nm, t.__v);
             body.appendChild(nm);
 
             var sp = document.createElement('div');

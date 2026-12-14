@@ -41,7 +41,8 @@
     'ملفي': '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
     'الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     'تسجيل خروج': '<path d="M9.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4.5"/><path d="M16 16.5l4.5-4.5L16 7.5"/><path d="M20.5 12H9"/>',
-    'فعّل الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'
+    'فعّل الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    'طلباتي كعميل': '<path d="M8 6h11"/><path d="M8 12h11"/><path d="M8 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>'
   };
 
   function svgFor(txt) {
@@ -54,6 +55,9 @@
     if (!menu) return;
     var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     Array.prototype.slice.call(menu.querySelectorAll('a')).forEach(function (a) {
+      // اللوجو وصف الحساب مش بنود في القائمة: مينفعش ياخدوا خلفية «الصفحة الحالية»
+      if (String(a.className || '').indexOf('tb-brand') !== -1) { a.classList.remove('tb-active'); return; }
+      if (String(a.className || '').indexOf('tb-acc') !== -1) { a.classList.remove('tb-active'); return; }
       var t = String(a.textContent || '').trim();
       var d = ICONS[t] ? t : (isLogout(a) ? 'تسجيل خروج' : '');
       if (d && !a.querySelector('.tb-ic')) {
@@ -240,17 +244,58 @@
     function paint(name, photo) {
       var av = row.querySelector('.tb-acc-av');
       var b = row.querySelector('.tb-acc-tx b');
-      if (b) b.textContent = name || 'حسابي';
+      var label = String(name || '').trim() || 'حسابي';
+      if (b) b.textContent = label;
       if (!av) return;
+      var ini = initials(label);
+      if (!ini) {
+        var ch = label.replace(/\s+/g, '').charAt(0);
+        ini = ch || 'ح';
+      }
       if (photo) {
         av.innerHTML = '<img alt="">';
         var img = av.querySelector('img');
-        img.onerror = function () { av.textContent = initials(name) || '؟'; };
+        img.onerror = function () { av.textContent = ini; };
         img.src = photo;
       } else {
-        av.textContent = initials(name) || '؟';
+        av.textContent = ini;
       }
     }
+    // الاسم الحقيقي: نفس مصدر الملف الشخصي (user_metadata). لو فاضي بندوّر
+    // في جدول الحساب/العملاء/الفنيين، وبعدين الموبايل أو أول جزء من الإيميل. مش بنحط «؟» أبداً.
+    function fromUser(u) {
+      var m = (u && u.user_metadata) || {};
+      var n = m.full_name || m.name || m.display_name || '';
+      if (String(n).trim()) return String(n).trim();
+      var ph = String(m.phone || '').replace(/\D/g, '');
+      if (ph) return ph;
+      var em = String((u && u.email) || '');
+      if (em.indexOf('@') > 0) return em.split('@')[0];
+      return 'حسابي';
+    }
+
+    function lookupRow(u) {
+      var sb = window.supabaseClient;
+      if (!sb) return Promise.resolve(null);
+      function one(table, col, val) {
+        try {
+          return sb.from(table).select('*').eq(col, val).limit(1).then(function (r) {
+            return (r && !r.error && r.data && r.data[0]) ? r.data[0] : null;
+          }).catch(function () { return null; });
+        } catch (e) { return Promise.resolve(null); }
+      }
+      return one('customers', 'user_id', u.id).then(function (c) {
+        if (c && c.full_name) return { name: c.full_name, photo: c.photo_url || '' };
+        return one('technicians', 'user_id', u.id).then(function (t) {
+          if (t && t.full_name) return { name: t.full_name, photo: t.photo_url || '' };
+          return one('accounts', 'id', u.id).then(function (a) {
+            if (a && a.full_name) return { name: a.full_name, photo: '' };
+            return null;
+          });
+        });
+      }).catch(function () { return null; });
+    }
+
     paint('', '');
     try {
       if (window.supabaseClient && window.supabaseClient.auth && window.supabaseClient.auth.getSession) {
@@ -258,7 +303,16 @@
           var u = r && r.data && r.data.session ? r.data.session.user : null;
           if (!u) { paint('', ''); return; }
           var m = u.user_metadata || {};
-          paint(m.full_name || m.name || '', m.avatar_url || '');
+          // الفني: «حسابي» لازم تفتح ملفه هو (profile.html) مش ملف العميل
+          if (String(m.role || '').toLowerCase() === 'technician' && /cust-profile\.html/i.test(String(row.getAttribute('href') || ''))) {
+            row.setAttribute('href', 'profile.html');
+          }
+          var nm = m.full_name || m.name || m.display_name || '';
+          if (String(nm).trim()) { paint(String(nm).trim(), m.avatar_url || ''); return; }
+          paint(fromUser(u), m.avatar_url || '');
+          lookupRow(u).then(function (row) {
+            if (row && row.name) paint(row.name, row.photo || m.avatar_url || '');
+          });
         }).catch(function () {});
       }
     } catch (e) {}
@@ -278,17 +332,43 @@
       byKey[normKey(a.getAttribute('href'))] = a;
     });
 
+    // لو بند من بنود القائمة اتغيّر هريفه من برّه (زي «تواصل معنا» من اللوحة بيبقى واتساب)،
+    // بناخد اللينك الجديد ونشيل أي نسخة تانية بنفس الاسم — مفيش سطرين متكررين
+    var altByText = {};
+    Object.keys(byKey).forEach(function (k) {
+      var a = byKey[k];
+      var t = String(a.textContent || '').trim();
+      var site = null;
+      SITE.forEach(function (it) { if (it.text === t) site = it; });
+      if (!site) return;
+      var h = String(a.getAttribute('href') || '').trim();
+      if (!h) return;
+      if (site.keys.indexOf(h) === -1 && normKey(h) !== normKey(site.href)) {
+        altByText[t] = h;
+        delete byKey[k];
+      }
+    });
+
     var ordered = [];
     SITE.forEach(function (it) {
       var found = null;
       it.keys.forEach(function (k) { if (!found && byKey[k]) found = byKey[k]; });
       if (found) {
         found.textContent = it.text;
+        if (altByText[it.text]) {
+          found.setAttribute('href', altByText[it.text]);
+          found.setAttribute('target', '_blank');
+          found.setAttribute('rel', 'noopener');
+        }
         ordered.push(found);
         delete byKey[normKey(found.getAttribute('href'))];
       } else {
         var a = document.createElement('a');
-        a.href = it.href;
+        a.href = altByText[it.text] || it.href;
+        if (altByText[it.text]) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener');
+        }
         a.textContent = it.text;
         ordered.push(a);
       }

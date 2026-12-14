@@ -11,7 +11,7 @@ function nextUrl(def) {
     var n = new URLSearchParams(window.location.search).get('next');
     if (!n) return def;
     n = String(n).trim();
-    if (!/^[a-z0-9][a-z0-9\-]*\.html(\?[^#]*)?$/i.test(n)) return def;
+    if (!/^[a-z0-9][a-z0-9\-]*\.html(\?[^#]*)?(#[A-Za-z0-9_\-]*)?$/i.test(n)) return def;
     if (/^(login|signup|admin|reset)\.html/i.test(n)) return def;
     return n;
   } catch (e) { return def; }

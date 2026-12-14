@@ -191,6 +191,7 @@
     <h4>أقسام اللوحة</h4>
     <button type="button" class="adm-tab active" data-panel="requests">الطلبات</button>
     <button type="button" class="adm-tab" data-panel="accounts">الحسابات <span class="acc-badge" id="pendBadge"></span></button>
+    <button type="button" class="adm-tab" data-panel="verify">التوثيق</button>
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
     <button type="button" class="adm-tab" data-panel="brand">الهوية</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
@@ -242,6 +243,15 @@
       <h2 class="adm-h" style="margin:28px 0 6px">كل الحسابات</h2>
       <p class="adm-sub">الموافق عليهم والمرفوضين كمان.</p>
       <div class="acc-rows" id="accAll"></div>
+    </section>
+
+    <!-- ================= التوثيق ================= -->
+    <section class="adm-panel" id="panel-verify">
+      <h2 class="adm-h">التوثيق</h2>
+      <p class="adm-sub">كل حساب بيظهر هنا بالقسم بتاعه، وجنب كل واحد سبب وجوده: بياناته كاملة ولا ناقص إيه. لما توثّق حساب، بيظهر له شارة «موثّق» على الموقع لكل الناس.</p>
+      <div class="vrf-tabs" id="vrfTabs"></div>
+      <div class="bar"><span class="count" id="vrfCount"></span></div>
+      <div id="vrfList"></div>
     </section>
 
     <!-- ================= المراكز ================= -->
@@ -456,7 +466,7 @@
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'accounts', 'centers', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'verify', 'centers', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -1251,6 +1261,7 @@
 
   <script src="branding-admin.js"></script>
   <script src="centers-admin.js"></script>
+  <script src="verify-admin.js"></script>
   <script src="live.js"></script>
   <script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
 

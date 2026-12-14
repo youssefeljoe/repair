@@ -114,6 +114,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script src="verify-badge.js"></script>
 <script>
 (function () {
   var view = document.getElementById('view');
@@ -147,6 +148,7 @@
     if (res.error || !res.data) { state('مش لاقي الفني ده. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
 
     var t = res.data;
+    try { var vmap = await vrfMap('technicians', 'id'); t.__v = !!vmap[String(t.id)]; } catch (e) { t.__v = false; }
     if (t.is_active === false) { state('الفني ده مش متاح دلوقتي. <a href="technicians.html">شوف فنيين تانيين</a>'); return; }
 
     var r = await supabaseClient.from('technician_ratings').select('stars').eq('technician_id', t.id);
@@ -177,7 +179,7 @@
     html += t.photo_url ? '<img src="' + esc(t.photo_url) + '" alt="">' : esc((t.full_name || '?').trim().charAt(0));
     html += '</div>';
     html += '<div class="who">';
-    html += '<h1>' + esc(t.full_name || 'فني') + '</h1>';
+    html += '<h1>' + esc(t.full_name || 'فني') + (t.__v ? vrfHtml() : '') + '</h1>';
     html += '<div class="spec">' + esc(specs.length ? specs.join(' • ') : 'فني صيانة') + (area ? ' — ' + esc(area) : '') + '</div>';
     html += '<div class="stars">' + starsText(avg, rows.length) + '</div>';
     html += '</div></div>';
@@ -205,6 +207,15 @@
     html += '</div>';
 
     view.innerHTML = html;
+    // نفس الحكاية: لو صورة الفني مش بتحمّل، بنعرض الحرف بدالها
+    (function () {
+      var im = view.querySelector('.avatar img');
+      if (!im) return;
+      im.addEventListener('error', function () {
+        var par = im.parentNode;
+        if (par) par.textContent = (t.full_name || '?').trim().charAt(0);
+      });
+    })();
 
     var ask = document.getElementById('askBtn');
     if (ask) {

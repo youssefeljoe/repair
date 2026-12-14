@@ -1049,6 +1049,15 @@
         .ofm-cta button[disabled] { opacity:.6; cursor:default; }
         #ofToast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(16px); background:#3B1578; color:#fff; font-size:13px; font-weight:700; padding:11px 16px; border-radius:12px; box-shadow:0 12px 30px rgba(20,10,40,.28); opacity:0; pointer-events:none; transition:.2s; z-index:9700; max-width:calc(100vw - 32px); text-align:center; }
         #ofToast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+        .order-gate { background:#fff; border:1px solid #EAE4F7; border-radius:18px; padding:26px 18px 22px; text-align:center; box-shadow:0 10px 30px rgba(76,29,149,.07); max-width:520px; margin:0 auto; }
+        .order-gate .og-ico { width:54px; height:54px; border-radius:16px; background:#F3EDFF; color:#4C1D95; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; }
+        .order-gate .og-ico svg { width:26px; height:26px; }
+        .order-gate b { display:block; font-size:18px; color:#3B1578; margin-bottom:8px; }
+        .order-gate p { font-size:13.5px; color:#6B6480; line-height:1.9; margin:0 0 14px; }
+        .og-acts { display:flex; gap:8px; }
+        .og-acts a { flex:1; text-align:center; text-decoration:none; font-weight:700; font-size:14px; padding:13px 10px; border-radius:12px; }
+        .og-acts .og-solid { background:#f49b36; color:#fff; }
+        .og-acts .og-line { background:#F3EDFF; color:#4C1D95; }
         body.ofm-lock { overflow:hidden; }
         @media (max-width:640px) {
           #ordersFeed { padding:22px 4% 6px; }
@@ -1447,6 +1456,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
+    <script src="verify-badge.js"></script>
     <script src="technicians-list.js"></script>
 
     <script>
@@ -2641,6 +2651,64 @@ function pickOther() {
   var c = document.getElementById('contact');
   if (c) c.scrollIntoView({ behavior: 'smooth' });
 }
+</script>
+
+<script>
+/* ===== مفيش طلب من غير حساب =====
+   البوابة في الأول مش في الآخر: أي حد بيدوس «اطلب الخدمة» أو بيفتح الفورم وهو مش داخل
+   بيتحوّل على التسجيل/الدخول وبيرجع للفورم فاضي. والفورم نفسه مش بيتعرض لغير المسجلين. */
+(function () {
+  var logged = null;
+
+  function goAuth() {
+    window.location.href = 'signup.html?next=' + encodeURIComponent('index.html#contact');
+  }
+
+  // بديل الفورم للزائر: كارت صغير فيه الطريقين
+  function gateTheForm() {
+    var frm = document.getElementById('repairForm');
+    if (!frm || document.getElementById('orderGate')) return;
+    frm.style.display = 'none';
+    var card = document.createElement('div');
+    card.id = 'orderGate';
+    card.className = 'order-gate';
+    card.innerHTML =
+      '<div class="og-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></div>' +
+      '<b>محتاج حساب عشان تطلب</b>' +
+      '<p>اعمل حساب في نص دقيقة، وبعدها ترجع هنا وتطلب وتتابع طلبك وترد على الفني.</p>' +
+      '<div class="og-acts">' +
+        '<a class="og-solid" href="signup.html?next=' + encodeURIComponent('index.html#contact') + '">إنشاء حساب</a>' +
+        '<a class="og-line" href="login.html?next=' + encodeURIComponent('index.html#contact') + '">تسجيل الدخول</a>' +
+      '</div>';
+    if (frm.parentNode) frm.parentNode.insertBefore(card, frm);
+  }
+
+  function checkHash() {
+    if (logged !== false) return;
+    if (String(location.hash || '') === '#contact') { goAuth(); }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (logged !== false) return;
+    var a = e.target && e.target.closest ? e.target.closest('a') : null;
+    if (!a) return;
+    var h = String(a.getAttribute('href') || '');
+    if (h === '#contact' || /(^|\/)index\.html#contact$/.test(h)) {
+      e.preventDefault();
+      goAuth();
+    }
+  }, true);
+
+  try {
+    if (typeof supabaseClient !== 'undefined' && supabaseClient.auth) {
+      supabaseClient.auth.getSession().then(function (r) {
+        var ss = r && r.data ? r.data.session : null;
+        logged = !!ss;
+        if (!logged) { gateTheForm(); checkHash(); }
+      }).catch(function () {});
+    }
+  } catch (e) {}
+})();
 </script>
 
 <script src="gov-picker.js" defer></script><script src="topbar.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
