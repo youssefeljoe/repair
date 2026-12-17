@@ -21,6 +21,7 @@
     '.vrf-row .vrf-meta{font-size:12.5px;color:#8A83A3;margin-top:3px;line-height:1.7;direction:ltr;text-align:right;unicode-bidi:plaintext}',
     '.vrf-row .vrf-why{flex:1;min-width:170px;font-size:12.5px;line-height:1.8}',
     '.vrf-row .vrf-ok{color:#15803D;font-weight:700}',
+    '.vrf-row .vrf-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#15803D;margin-inline-end:6px;vertical-align:middle}',
     '.vrf-row .vrf-miss{color:#B45309;font-weight:700}',
     '.vrf-row .vrf-btn{padding:9px 16px;border-radius:10px;border:1.5px solid #4C1D95;background:#fff;color:#4C1D95;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}',
     '.vrf-row .vrf-btn.on{background:#4C1D95;color:#fff}',
@@ -309,10 +310,11 @@
 
     var who = el('div', 'vrf-who');
     var nm = el('div', 'vrf-nm', txt(r.full_name) || 'من غير اسم');
-    if (r.verified) {
+    // شارة واحدة بس، وجنب الاسم بس، ولما الصف يكون متوثّق فعلاً (true مش أي قيمة)
+    if (r.verified === true && window.vrfRoleSvg) {
       var chip = el('span', 'vrf-chip');
-      chip.innerHTML = window.vrfRoleSvg ? window.vrfRoleSvg(kind, true) : 'موثّق';
-      nm.appendChild(chip);
+      chip.innerHTML = window.vrfRoleSvg(kind, true);
+      if (chip.innerHTML) nm.appendChild(chip);
     }
     if (r.center_id && window.vrfCenterTag) {
       nm.appendChild(window.vrfCenterTag(r.center_name || 'مركز'));
@@ -334,7 +336,10 @@
 
     var why = el('div', 'vrf-why');
     if (!miss.length) {
-      why.appendChild(el('span', 'vrf-ok', 'البيانات كاملة ✓'));
+      // من غير أي علامة صح هنا — عشان ما تتلخبطش مع علامة التوثيق
+      var dot = el('span', 'vrf-dot');
+      why.appendChild(dot);
+      why.appendChild(el('span', 'vrf-ok', 'البيانات كاملة'));
       why.appendChild(el('div', '', ruleText(kind) + ' كلهم موجودين.'));
     } else {
       why.appendChild(el('span', 'vrf-miss', 'ناقص: ' + miss.join('، ')));
@@ -643,7 +648,7 @@
     renderTabs();
     renderList();
     var again = document.querySelector('.vrf-row');
-    if (again) rowNote(item, v ? 'تم التوثيق ✓ (اتحفظ)' : 'اتشال التوثيق ✓ (اتحفظ)', false);
+    if (again) rowNote(item, v ? 'تم التوثيق — اتحفظ' : 'اتشال التوثيق — اتحفظ', false);
   }
 
   function friendly(e) {

@@ -147,6 +147,7 @@
   }
 
   window.vrfRoleSvg = function (role, withWord, onDark) {
+    if (!role || !window.VRF_ROLE_NAMES[role]) return '';
     var spec = window.vrfSpec(role);
     var name = window.VRF_ROLE_NAMES[role] || '';
     return '<svg class="vrf-svg" viewBox="0 0 24 24" role="img" aria-label="موثّق" focusable="false">' +
@@ -167,21 +168,29 @@
     return window.vrfRoleSvg(style === 'circle' ? 'customer' : 'tech', withWord);
   };
 
+  // نداء من غير دور معروف = مفيش علامة (عشان ما تظهرش علامة في أي مكان بالغلط)
+  function knownRole(role) {
+    return typeof role === 'string' && role !== '' && !!window.VRF_ROLE_NAMES[role];
+  }
+
   window.vrfHtml = function (withWord, role, size, onDark) {
+    if (!knownRole(role)) return '';
     return '<span class="vrf' + (withWord ? ' with-word' : '') + (size === 'sm' ? ' sm' : '') + (onDark ? ' on-dark' : '') + '">' +
-      (typeof role === 'string' ? window.vrfRoleSvg(role, withWord, onDark) : svgFor('tech', onDark)) + '</span>';
+      window.vrfRoleSvg(role, withWord, onDark) + '</span>';
   };
 
   window.vrfChip = function (withWord, role, size, onDark) {
     var s = document.createElement('span');
+    if (!knownRole(role)) { s.className = 'vrf-empty'; return s; }
     s.className = 'vrf' + (withWord ? ' with-word' : '') + (size === 'sm' ? ' sm' : '') + (onDark ? ' on-dark' : '');
-    s.innerHTML = (typeof role === 'string' ? window.vrfRoleSvg(role, withWord, onDark) : svgFor('tech', onDark));
+    s.setAttribute('data-vrf-role', role);
+    s.innerHTML = window.vrfRoleSvg(role, withWord, onDark);
     if (onDark) s.setAttribute('data-vrf-dark', '1');
     return s;
   };
 
   window.vrfInto = function (node, isVerified, withWord, role, size, onDark) {
-    if (!node || !isVerified) return;
+    if (!node || isVerified !== true) return;
     if (node.querySelector && node.querySelector('.vrf')) return;
     node.appendChild(window.vrfChip(withWord, role, size, onDark));
   };
@@ -190,7 +199,7 @@
   window.vrfPaint = function (node, role, size, onDark) {
     if (!node) return;
     var old = node.querySelector ? node.querySelector('.vrf') : null;
-    if (!role) { if (old) old.remove(); return; }
+    if (!role || !window.VRF_ROLE_NAMES[role]) { if (old) old.remove(); return; }
     if (old) old.remove();
     var chip = window.vrfChip(false, role, size || 'sm', onDark);
     // لو جوه العنصر سطر تاني (زي #chatSub) بنحط العلامة جنب الاسم مش تحته

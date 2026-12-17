@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
+(function(){try{
+ var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
+ var w=c.r?('calc(1.12em * '+c.r+')'):'auto';
+ var s=document.createElement('style');s.id='brandCache';
+ s.textContent='html.brand-cached .logo{display:inline-block;height:1.12em;max-height:46px;width:'+w+';background:url("'+String(c.u).replace(/"/g,'%22')+'") center/contain no-repeat;color:transparent!important;text-shadow:none}'+
+ 'html.brand-cached .logo span{color:transparent!important}'+
+ 'html.brand-cached .logo[data-brand="1"]{background:none!important;width:auto;color:inherit!important}';
+ (document.head||document.documentElement).appendChild(s);
+ document.documentElement.className+=' brand-cached';
+ if(c.i){var l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=c.i;}
+}catch(e){}})();</script>
+
+<script>(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
+<style id="tb-boot">
+  /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
+     لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
+  html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+</style>
+<script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | ملف المركز</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#F7F3FF; color:#17243b; min-height:100vh; }
+  header {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:16px 6%; background:#fff; border-bottom:1px solid #EFEAF9;
+  }
+  .logo { font-size:24px; font-weight:700; color:#4C1D95; letter-spacing:1px; }
+  .logo span { color:#f49b36; }
+  .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:nowrap; }
+  .bell-btn {
+    flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#4C1D95;
+    width:42px; height:42px; border-radius:10px; display:flex; align-items:center;
+    justify-content:center; cursor:pointer; transition:.18s; text-decoration:none;
+  }
+  .bell-btn:hover { border-color:#4C1D95; }
+
+  main { max-width:720px; margin:0 auto; padding:24px 16px 60px; }
+  .card { background:#fff; border:1px solid #EFEAF9; border-radius:20px; box-shadow:0 6px 24px rgba(76,29,149,.07); padding:24px; }
+  .top { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .avatar {
+    width:84px; height:84px; border-radius:50%; overflow:hidden; flex:0 0 auto;
+    background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center;
+    font-size:32px; font-weight:700; border:3px solid #F3EDFF;
+  }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .who { flex:1; min-width:180px; }
+  .who h1 { font-size:21px; color:#3B1578; margin-bottom:4px; }
+  .who .spec { color:#6B6480; font-size:13.5px; line-height:1.9; }
+  .stars { color:#f49b36; font-size:17px; letter-spacing:2px; margin-top:8px; }
+  .stars small { color:#94a3b8; font-size:12px; letter-spacing:0; margin-inline-start:6px; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .chip { background:#F5F1FF; color:#4C1D95; border:1px solid #E4DBF7; border-radius:999px; padding:6px 12px; font-size:12.5px; font-weight:700; }
+
+  .bio { margin-top:18px; color:#334155; font-size:14px; line-height:2; white-space:pre-line; }
+  .bio.empty { color:#94a3b8; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin-top:20px; }
+  .stat { background:#FBF9FF; border:1px solid #EFEAF9; border-radius:14px; padding:14px; text-align:center; }
+  .stat b { display:block; font-size:20px; color:#3B1578; }
+  .stat span { font-size:12px; color:#6B6480; }
+
+  .acts { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; }
+  .btn { flex:1; min-width:150px; text-align:center; text-decoration:none; font-family:inherit; font-size:15px; font-weight:700; padding:14px 18px; border-radius:12px; cursor:pointer; border:none; }
+  .btn.main { background:#f49b36; color:#fff; }
+  .btn.line { background:#fff; color:#4C1D95; border:2px solid #4C1D95; }
+  .btn:disabled { opacity:.6; cursor:default; }
+
+  .note { margin-top:16px; font-size:12.5px; color:#8A83A3; line-height:1.9; text-align:center; }
+  .state { text-align:center; padding:50px 10px; color:#6B6480; font-size:14px; line-height:2; }
+  .state a { color:#4C1D95; font-weight:700; }
+</style>
+<style>
+/* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
+@media (max-width: 640px) {
+  header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
+  header > h3 { display: none !important; }
+  .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-actions > * { flex: 0 0 auto; }
+  #pushEnable { display: none !important; }
+  #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
+  #pwaInstall span { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">REPAIR<span>.</span></div>
+
+  <nav id="siteMenu">
+    <a href="index.html">الرئيسية</a>
+    <a href="index.html#services">خدماتنا</a>
+    <a href="technicians.html">شركاء</a>
+    <a href="index.html#about">من نحن</a>
+    <a href="index.html#contact">تواصل معنا</a>
+  </nav>
+
+  <div class="header-actions">
+    <a href="customer.html" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+      </svg>
+    </a>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
+  </div>
+</header>
+<main>
+  <div id="view"><div class="state">جاري التحميل...</div></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="verify-badge.js"></script>
+<script>
+(function () {
+  var view = document.getElementById('view');
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function state(html) { view.innerHTML = '<div class="state">' + html + '</div>'; }
+
+  async function boot() {
+    var id = new URLSearchParams(location.search).get('id');
+    if (!id) { state('اللينك ناقص. <a href="technicians.html">شوف كل الشركاء</a>'); return; }
+
+    var res = await supabaseClient
+      .from('centers')
+      .select('id, name, phone, governorate, city, address, about, status, verified, created_at')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (res.error || !res.data) {
+      state('مش لاقي المركز ده. <a href="technicians.html">شوف كل الشركاء</a>');
+      return;
+    }
+
+    var c = res.data;
+    var ini = (c.name || '?').trim().charAt(0);
+    var area = [c.governorate, c.city].filter(Boolean).join(' - ');
+
+    var html = '';
+    html += '<div class="card">';
+    html += '<div class="top">';
+    html += '<div class="avatar">' + esc(ini) + '</div>';
+    html += '<div class="who">';
+    html += '<h1>' + esc(c.name || 'مركز') + (c.verified === true ? vrfHtml(false, 'center') : '') + '</h1>';
+    html += '<div class="spec">' + (area ? esc(area) : 'مركز خدمة') + (c.address ? ' — ' + esc(c.address) : '') + '</div>';
+    html += '<div class="chips"><span class="chip">مركز خدمة</span></div>';
+    html += '</div></div>';
+
+    if (c.about) html += '<div class="bio">' + esc(c.about) + '</div>';
+
+    html += '<div class="acts">';
+    html += '<a class="btn main" href="index.html#contact">اطلب الخدمة</a>';
+    html += '<a class="btn line" href="technicians.html">كل الشركاء</a>';
+    html += '</div>';
+    html += '<div class="note">المركز بيشتغل بفريق شركاء فنيين. اختار الخدمة اللي محتاجها وهنوصلك بأقرب شريك.</div>';
+    html += '</div>';
+
+    html += '<h2 style="font-size:16px;color:#3B1578;margin:22px 0 10px">شركاء المركز</h2>';
+    html += '<div id="team"><div class="state">جاري تحميل الفريق...</div></div>';
+
+    view.innerHTML = html;
+
+    // فريق المركز: الشركاء الفنيين اللي متسجلين على نفس المركز
+    var tRes = await supabaseClient
+      .from('technicians')
+      .select('id, full_name, specialty, governorate, city, address, verified, is_active, center_id')
+      .eq('center_id', id);
+
+    var team = (tRes && !tRes.error && tRes.data) ? tRes.data.filter(function (t) { return t.is_active !== false; }) : [];
+    var box = document.getElementById('team');
+    if (!box) return;
+
+    if (!team.length) {
+      box.innerHTML = '<div class="state">المركز لسه مضافش شركاء فنيين.</div>';
+      return;
+    }
+
+    box.innerHTML = '';
+    team.forEach(function (t) {
+      var a = document.createElement('a');
+      a.className = 'tech-mini';
+      a.href = 'tech-profile.html?id=' + encodeURIComponent(t.id);
+      a.style.cssText = 'display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E9E1FB;border-radius:14px;padding:10px 12px;text-decoration:none;margin-bottom:8px';
+
+      var av = document.createElement('div');
+      av.style.cssText = 'width:42px;height:42px;border-radius:50%;background:#EDE7FB;color:#4C1D95;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto';
+      av.textContent = (t.full_name || '?').trim().charAt(0);
+
+      var body2 = document.createElement('div');
+      body2.style.cssText = 'flex:1;min-width:0';
+      var nm = document.createElement('div');
+      nm.style.cssText = 'font-size:13.5px;font-weight:700;color:#3B1578;display:flex;align-items:center';
+      nm.textContent = t.full_name || 'شريك';
+      if (window.vrfInto) vrfInto(nm, t.verified);
+      var sp = document.createElement('div');
+      sp.style.cssText = 'font-size:11.5px;color:#8A83A3;margin-top:2px';
+      sp.textContent = [String(t.specialty || '').split(/[،,]/)[0].trim(), t.city || t.governorate || ''].filter(Boolean).join(' · ') || 'شريك صيانة';
+
+      body2.appendChild(nm);
+      body2.appendChild(sp);
+      a.appendChild(av);
+      a.appendChild(body2);
+      box.appendChild(a);
+    });
+  }
+
+  boot();
+})();
+</script>
+<script src="gov-picker.js" defer></script>
+<script src="topbar.js" defer></script>
+<script src="pwa.js" defer></script>
+<script src="push.js" defer></script>
+</body>
+</html>

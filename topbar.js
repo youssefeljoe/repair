@@ -377,19 +377,14 @@
       return 'حسابي';
     }
 
-    // بندوّر على صف الشخص بالترتيب الصح لصفحته:
-    // صفحة الفني → technicians الأول، صفحة العميل → customers الأول.
-    // (نفس الشخص ممكن يكون عنده صفين، فمينفعش صورة الفني تظهر في حساب العميل.)
-    // مصدر الصورة: الفني = technicians.photo_url، العميل = user_metadata.avatar_url
-    // (جدول customers مفيهوش عمود صورة خالص).
+    // اسم واحد للشخص في كل الصفحات.
+    // الترتيب: صف الفني (هو اللي بيكتبه في ملفه واللي العملاء بيشوفوه) →
+    // صف العميل → اسم الحساب → الإيميل. مفيش اسم بيتغيّر مع الصفحة.
+    // الصورة زي ما هي: صورة الفني لو له صف فني، وإلا صورة الحساب.
+    // العلامة: متوثّق لو أي صف من صفوفه متوثّق.
     function lookupRow(u) {
       var sb = window.supabaseClient;
       if (!sb) return Promise.resolve(null);
-
-      var here = String((window.location && window.location.pathname) || '').toLowerCase();
-      var hint = String(window.REPAIR_PROFILE_HREF || profileHref || '').toLowerCase();
-      var isCustomerPage = /cust-profile|customer\.html/.test(here) || (!/technician\.html|profile\.html|tech-profile/.test(here) && /cust-profile/.test(hint));
-      var order = isCustomerPage ? ['customers', 'technicians', 'accounts'] : ['technicians', 'customers', 'accounts'];
 
       function one(table, col, val) {
         try {
@@ -399,27 +394,25 @@
         } catch (e) { return Promise.resolve(null); }
       }
 
-      function step(i) {
-        if (i >= order.length) return Promise.resolve(null);
-        var t = order[i];
-        var key = (t === 'accounts') ? 'id' : 'user_id';
-        return one(t, key, u.id).then(function (row) {
-          if (row && (row.full_name || (t === 'technicians' && row.photo_url))) {
-            return {
-              name: row.full_name || '',
-              photo: (t === 'technicians') ? (row.photo_url || '') : '',
-              table: t,
-              // الدور بيتحدد من الصف نفسه: فني تابع لمركز لو عنده center_id
-              role: (t === 'technicians') ? (row.center_id ? 'center_tech' : 'tech')
-                    : (t === 'customers' ? 'customer' : ''),
-              verified: row.verified === true
-            };
-          }
-          return step(i + 1);
-        });
-      }
+      return Promise.all([
+        one('technicians', 'user_id', u.id),
+        one('customers', 'user_id', u.id),
+        one('accounts', 'id', u.id)
+      ]).then(function (res) {
+        var t = res[0] || null, c = res[1] || null, a = res[2] || null;
 
-      return step(0).catch(function () { return null; });
+        var techName = t ? String(t.full_name || '').trim() : '';
+        var custName = c ? String(c.full_name || '').trim() : '';
+        var accName = a ? String(a.full_name || '').trim() : '';
+
+        var name = techName || custName || accName || '';
+        var photo = (t && t.photo_url) ? t.photo_url : '';
+        var role = t ? (t.center_id ? 'center_tech' : 'tech') : (c ? 'customer' : '');
+        var verified = !!((t && t.verified === true) || (c && c.verified === true) || (a && a.verified === true));
+
+        if (!name && !photo && !verified) return null;
+        return { name: name, photo: photo, role: role, verified: verified, table: t ? 'technicians' : (c ? 'customers' : 'accounts') };
+      }).catch(function () { return null; });
     }
 
     // هل الحساب ده إدارة؟ بنسأل admin_roles: المالك والمشرف ليهم نفس العلامة الذهبية
@@ -444,7 +437,7 @@
       paint(String(em0.full_name || em0.name || em0.display_name || '').trim() || fromUser(early), em0.avatar_url || '');
       lookupRow(early).then(function (row) {
         if (row && (row.name || row.photo)) {
-          paint(row.name || String((early.user_metadata || {}).full_name || '').trim() || fromUser(early), row.photo || (early.user_metadata || {}).avatar_url || '', row.verified ? row.role : '');
+          paint(row.name || String((early.user_metadata || {}).full_name || '').trim() || fromUser(early), row.photo || (early.user_metadata || {}).avatar_url || '', (row.verified === true) ? row.role : '');
         }
       });
     } else {
@@ -467,7 +460,7 @@
           paint(String(nm).trim() || fromUser(u), m.avatar_url || '');
           lookupRow(u).then(function (row) {
             if (row && (row.name || row.photo)) {
-              paint(row.name || String(nm).trim() || fromUser(u), row.photo || m.avatar_url || '', row.verified ? row.role : '');
+              paint(row.name || String(nm).trim() || fromUser(u), row.photo || m.avatar_url || '', (row.verified === true) ? row.role : '');
             }
           });
         }).catch(function () {});
@@ -508,7 +501,9 @@
 
     var ordered = [];
     if (NAV) {
-      // كل القائمة من الجدول: الأساسي والمضاف، بترتيب sort_order، والمخفي مش موجود أصلاً
+      // كل القائمة من الجدول: الأساسي والمضاف، بترتيب sort_order، والمخفي مش موجود أصلاً.
+      // «دعوة» بتفضل آخر بند دايمًا، حتى لو ترتيبها في الجدول في الأول.
+      var pinned = [];
       NAV.forEach(function (r) {
         var label = String(r.label || '').trim();
         var href = String(r.url || '').trim();
@@ -517,8 +512,11 @@
         a.href = href;
         a.textContent = label;
         if (/^https?:/i.test(href)) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
-        ordered.push(a);
+        var isInvite = (label === 'دعوة') || /referral/i.test(href) || String(r.builtin_key || '') === 'invite';
+        if (isInvite) pinned.push(a);
+        else ordered.push(a);
       });
+      ordered = ordered.concat(pinned);
       byKey = {};   // مفيش بنود قديمة من الكود تفضل في القائمة
     } else {
     SITE.forEach(function (it) {
