@@ -252,16 +252,58 @@ function fillPhoto(url) {
   else { img.style.display = 'none'; }
 }
 
-async function loadTech() {
-  const { data, error } = await supabaseClient
+// بندوّر على ملف الفني بثلاث طرق بالترتيب: بحساب الدخول، وبعدين بالموبايل.
+// كتير من صفوف الفنيين القديمة user_id بتاعها فاضي، فالبحث بالحساب لوحده بيرجع «مفيش»
+// والصفحة كانت بتفتح فاضية كأنه حساب جديد.
+// ملف الفني بيتقرا بحساب الدخول بس.
+// مفيش ربط أوتوماتيك بصف قديم عن طريق رقم الموبايل: الرقم بيتكتب بإيد المستخدم
+// وقت التسجيل ومفيش أي تحقق منه (مفيش OTP)، فأي حد يقدر يكتب رقم غيره.
+// الصفوف القديمة اللي user_id بتاعها فاضي بتتربط من لوحة الأدمن، مش من هنا.
+async function findTech() {
+  var byUser = await supabaseClient
     .from('technicians')
     .select('*')
     .eq('user_id', ME.id)
     .maybeSingle();
 
-  if (error) { say($('saveMsg'), 'حصل خطأ في تحميل بياناتك: ' + error.message); return; }
+  if (byUser.error) return { error: byUser.error };
+  if (byUser.data) return { tech: byUser.data, via: 'user' };
 
+  return { tech: null, via: 'none' };
+}
+
+function showBindNote(text) {
+  var box = document.getElementById('techBindNote');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'techBindNote';
+    box.style.cssText = 'margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:700;line-height:1.9';
+    var form = document.getElementById('pName');
+    if (form && form.parentNode && form.parentNode.parentNode) form.parentNode.parentNode.insertBefore(box, form.parentNode);
+    else document.body.insertBefore(box, document.body.firstChild);
+  }
+  if (!text) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  box.style.background = text.ok ? '#ECFDF3' : '#FEF2F2';
+  box.style.color = text.ok ? '#15803D' : '#B91C1C';
+  box.style.border = '1px solid ' + (text.ok ? '#C6EBD2' : '#FECACA');
+  box.textContent = text.msg;
+}
+
+async function loadTech() {
+  const found = await findTech();
+  if (found.error) { say($('saveMsg'), 'حصل خطأ في تحميل بياناتك: ' + found.error.message); return; }
+
+  const data = found.tech;
   TECH = data || null;
+
+  if (found.via === 'phone-claimed') {
+    showBindNote({ ok: true, msg: 'ربطنا ملفك القديم بحسابك ✓ — دي بياناتك المحفوظة.' });
+  } else if (found.via === 'none') {
+    showBindNote({ ok: false, msg: 'مفيش ملف فني مربوط بحسابك لحد دلوقتي. املأ بياناتك واضغط حفظ، وهنعمل ملفك مرة واحدة. ولو عندك ملف قديم على النظام، الإدارة بتربطه بحسابك.' });
+  } else {
+    showBindNote(null);
+  }
 
   if (TECH) {
     $('pName').value = TECH.full_name || '';

@@ -10,9 +10,23 @@
   var msgEl = document.getElementById('ctrMsg');
   var searchEl = document.getElementById('ctrSearch');
 
+  var CENTER_BUCKET = 'centers';
   var centers = [];
   var techs = [];
   var accs = [];
+
+  (function logoCss() {
+    if (document.getElementById('ctrLogoCss')) return;
+    var st = document.createElement('style');
+    st.id = 'ctrLogoCss';
+    st.textContent = '.ctr-logo{display:flex;gap:12px;align-items:center;margin:12px 0 4px}' +
+      '.ctr-logo-prev{width:76px;height:56px;border-radius:12px;background:#FBF9FF;border:1px dashed #E4DBF7;' +
+      'display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto}' +
+      '.ctr-logo-prev.is-letter{font-size:22px;font-weight:700;color:#4C1D95;background:#EDE7FB;border-style:solid}' +
+      '.ctr-logo-prev img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}' +
+      '.ctr-logo-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -120,6 +134,96 @@
       if (c.address) card.appendChild(el('div', 'meta', 'العنوان: ' + c.address));
       if (acc && acc.email) card.appendChild(el('div', 'meta', 'إيميل الحساب: ' + acc.email));
       card.appendChild(el('div', 'meta', 'اتضاف: ' + fmt(c.created_at) + ' • فنيينه: ' + mine.length));
+
+      // ---------- لوجو المركز ----------
+      var logoBox = el('div', 'ctr-logo');
+      var logoPrev = el('div', 'ctr-logo-prev');
+      if (c.logo_url) {
+        var limg = document.createElement('img');
+        limg.src = c.logo_url + (c.logo_ver ? '?v=' + c.logo_ver : '');
+        limg.alt = 'لوجو ' + (c.name || 'المركز');
+        limg.onerror = function () {
+          logoPrev.innerHTML = '';
+          logoPrev.textContent = (c.name || '؟').trim().charAt(0);
+          logoPrev.classList.add('is-letter');
+        };
+        logoPrev.appendChild(limg);
+      } else {
+        logoPrev.textContent = (c.name || '؟').trim().charAt(0);
+        logoPrev.classList.add('is-letter');
+      }
+      logoBox.appendChild(logoPrev);
+
+      var logoRight = el('div', 'ctr-logo-acts');
+      var pick = document.createElement('input');
+      pick.type = 'file';
+      pick.accept = 'image/png,image/svg+xml,image/webp,image/*';
+      pick.style.display = 'none';
+      pick.id = 'ctrLogo_' + c.id;
+
+      var upBtn = el('button', 'cn-mini', c.logo_url ? 'غيّر اللوجو' : 'ارفع لوجو');
+      upBtn.type = 'button';
+      upBtn.addEventListener('click', function () { pick.click(); });
+
+      var lmsg = el('span', 'cn-msg', '');
+
+      pick.addEventListener('change', async function () {
+        var file = pick.files && pick.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) { lmsg.textContent = 'اللوجو كبير — خليه أقل من 2 ميجا.'; lmsg.style.color = '#ef4444'; return; }
+        upBtn.disabled = true;
+        lmsg.textContent = 'جاري الرفع...';
+        lmsg.style.color = '#6B6480';
+        try {
+          var ext = (String(file.name || '').split('.').pop() || 'png').toLowerCase();
+          if (['png', 'svg', 'webp', 'jpg', 'jpeg'].indexOf(ext) === -1) ext = 'png';
+          var path = 'centers/' + c.id + '.' + ext;
+          var up = await supabaseClient.storage.from(CENTER_BUCKET).upload(path, file, {
+            upsert: true,
+            contentType: file.type || 'image/png',
+            cacheControl: '300'
+          });
+          if (up.error) throw up.error;
+          var pub = supabaseClient.storage.from(CENTER_BUCKET).getPublicUrl(path);
+          var url = (pub && pub.data ? pub.data.publicUrl : '') || '';
+          var r = await supabaseClient.from('centers').update({
+            logo_url: url,
+            logo_ver: String(Date.now())
+          }).eq('id', c.id);
+          if (r.error) throw r.error;
+          lmsg.textContent = 'تم ✓';
+          lmsg.style.color = '#16a34a';
+          load();
+        } catch (e) {
+          upBtn.disabled = false;
+          var m = (e && e.message) ? e.message : String(e);
+          var low = m.toLowerCase();
+          if (low.indexOf('row-level security') !== -1 || low.indexOf('permission') !== -1 || low.indexOf('bucket') !== -1) {
+            m = 'مش مسموح — شغّل ملف الصلاحيات centers-logo-sql في سوبابيز.';
+          }
+          lmsg.textContent = 'مش اتحفظ: ' + m;
+          lmsg.style.color = '#ef4444';
+        }
+      });
+
+      var delBtn = el('button', 'cn-mini danger', 'امسح اللوجو');
+      delBtn.type = 'button';
+      delBtn.style.display = c.logo_url ? 'inline-block' : 'none';
+      delBtn.addEventListener('click', async function () {
+        if (!confirm('تمسح لوجو المركز ده؟')) return;
+        delBtn.disabled = true;
+        var r = await supabaseClient.from('centers').update({ logo_url: null, logo_ver: null }).eq('id', c.id);
+        delBtn.disabled = false;
+        if (r.error) { lmsg.textContent = 'مش اتمسح: ' + r.error.message; lmsg.style.color = '#ef4444'; return; }
+        load();
+      });
+
+      logoRight.appendChild(upBtn);
+      logoRight.appendChild(delBtn);
+      logoRight.appendChild(pick);
+      logoRight.appendChild(lmsg);
+      logoBox.appendChild(logoRight);
+      card.appendChild(logoBox);
 
       // ---------- اللينكات ----------
       var links = el('div', 'ctr-links');

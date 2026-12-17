@@ -6,6 +6,18 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>REPAIR | لوحة التحكم</title>
 <link rel="stylesheet" href="style.css">
+<script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
+(function(){try{
+ var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
+ var w=c.r?('calc(1.12em * '+c.r+')'):'auto';
+ var s=document.createElement('style');s.id='brandCache';
+ s.textContent='html.brand-cached .logo{display:inline-block;height:1.12em;max-height:46px;width:'+w+';background:url("'+String(c.u).replace(/"/g,'%22')+'") center/contain no-repeat;color:transparent!important;text-shadow:none}'+
+ 'html.brand-cached .logo span{color:transparent!important}'+
+ 'html.brand-cached .logo[data-brand="1"]{background:none!important;width:auto;color:inherit!important}';
+ (document.head||document.documentElement).appendChild(s);
+ document.documentElement.className+=' brand-cached';
+ if(c.i){var l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=c.i;}
+}catch(e){}})();</script>
 <style>
   * { box-sizing: border-box; }
 
@@ -194,6 +206,7 @@
     <button type="button" class="adm-tab" data-panel="verify">التوثيق</button>
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
     <button type="button" class="adm-tab" data-panel="brand">الهوية</button>
+    <button type="button" class="adm-tab" data-panel="nav">القائمة</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
     <button type="button" class="adm-tab" data-panel="customers">العملاء</button>
     <button type="button" class="adm-tab" data-panel="content">الصفحة الرئيسية</button>
@@ -248,8 +261,9 @@
     <!-- ================= التوثيق ================= -->
     <section class="adm-panel" id="panel-verify">
       <h2 class="adm-h">التوثيق</h2>
-      <p class="adm-sub">كل حساب بيظهر هنا بالقسم بتاعه، وجنب كل واحد سبب وجوده: بياناته كاملة ولا ناقص إيه. لما توثّق حساب، بيظهر له شارة «موثّق» على الموقع لكل الناس.</p>
+      <p class="adm-sub">كل حساب بيظهر هنا بالقسم بتاعه، وجنب كل واحد سبب وجوده: بياناته كاملة ولا ناقص إيه. لما توثّق حساب، بيظهر له شارة «موثّق» على الموقع لكل الناس.<br>القاعدة: عميل = الاسم + موبايل 11 رقم + العنوان. فني = نفس الحاجات + المحافظة + المدينة + التخصص. مركز = الاسم + الموبايل + المحافظة + المدينة + العنوان.</p>
       <div class="vrf-tabs" id="vrfTabs"></div>
+      <div id="vrfDiag"></div>
       <div class="bar"><span class="count" id="vrfCount"></span></div>
       <div id="vrfList"></div>
     </section>
@@ -314,6 +328,30 @@
     </section>
 
     <!-- ================= الفنيين ================= -->
+
+    <section class="adm-panel" id="panel-nav">
+      <h2 class="adm-h">القائمة</h2>
+      <p class="adm-sub">بنود القائمة الجانبية اللي بتظهر في كل صفحات الموقع. البنود الأساسية ثابتة، واللي بتضيفه هنا بيتحط بعدها بالترتيب.</p>
+
+      <div class="cn-box">
+        <h3 id="navFormTitle">إضافة بند</h3>
+        <label for="navLabel">الاسم اللي يظهر في القائمة</label>
+        <input type="text" id="navLabel" placeholder="مثال: دعوة">
+        <label for="navUrl">اللينك</label>
+        <input type="text" id="navUrl" placeholder="index.html#invite أو https://example.com">
+        <label for="navSort">الترتيب (الأصغر بيظهر الأول)</label>
+        <input type="number" id="navSort" value="100" min="0" step="10">
+        <button type="button" class="cn-save" id="navSave">إضافة البند</button>
+        <button type="button" class="cn-mini" id="navCancel" style="display:none">إلغاء التعديل</button>
+        <span class="cn-msg" id="navMsg"></span>
+        <p class="cn-hint">لو اللينك جوّه الموقع (#قسم أو صفحة .html) بيتفتح عادي في نفس التاب. لو لينك خارجي بيبدأ بـ http بيتفتح في تاب جديد.</p>
+      </div>
+
+      <div class="cn-box">
+        <h3>بنود القائمة</h3>
+        <div id="navList"><p class="cn-hint">جاري التحميل...</p></div>
+      </div>
+    </section>
     <section class="adm-panel" id="panel-technicians">
       <h2 class="adm-h">الفنيين</h2>
       <p class="adm-sub">كل فني وبياناته قدامك — تعدّل وتحفظ، أو توقف حسابه.</p>
@@ -663,7 +701,6 @@
   var searchEl = document.getElementById('custSearch');
   var countEl = document.getElementById('custCount');
   var all = [];
-
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -1076,9 +1113,26 @@
     } catch (e) { return ''; }
   }
 
+  var centerNames = {};   // id المركز → اسمه (لعرض اختصار المركز جوه صفوف الفنيين)
+
+  async function loadCenters() {
+    try {
+      var r = await supabaseClient.from('centers').select('id,name');
+      (r.data || []).forEach(function (c) { centerNames[c.id] = c.name; });
+    } catch (e) { /* لو مقروضش، الصفوف تظهر عادي من غير الاختصار */ }
+  }
+
+  function tagFor(acc) {
+    if (!acc || !acc.center_id) return null;
+    var nm = centerNames[acc.center_id];
+    if (!nm) return null;
+    return window.vrfCenterTag ? window.vrfCenterTag(nm) : null;
+  }
+
   async function load() {
     listEl.innerHTML = '';
     listEl.appendChild(el('div', 'meta', 'جاري التحميل...'));
+    await loadCenters();
     var res = await supabaseClient.from('accounts').select('*').order('created_at', { ascending: false });
     if (res.error) {
       listEl.innerHTML = '';
@@ -1119,6 +1173,8 @@
       var head = el('div', 'head', '');
       var nm = el('div', '', a.full_name || 'بدون اسم');
       nm.style.cssText = 'font-weight:700;color:#3B1578;font-size:15px;';
+      var tg = tagFor(a);
+      if (tg) nm.appendChild(tg);
       head.appendChild(nm);
       head.appendChild(el('span', 'state on', ROLE[a.role] || 'عميل'));
       card.appendChild(head);
@@ -1151,7 +1207,10 @@
       if (!all.length) allEl.appendChild(el('div', 'meta', 'لسه مفيش حسابات جديدة.'));
       all.slice(0, 100).forEach(function (a) {
         var r = el('div', 'acc-row', '');
-        r.appendChild(el('span', 'who', a.full_name || a.email || '—'));
+        var who = el('span', 'who', a.full_name || a.email || '—');
+        var tg2 = tagFor(a);
+        if (tg2) who.appendChild(tg2);
+        r.appendChild(who);
         r.appendChild(el('span', 'role', ROLE[a.role] || 'عميل'));
         var st = a.status || 'pending';
         r.appendChild(el('span', 'st ' + st, ST[st] || st));
@@ -1261,9 +1320,163 @@
 
   <script src="branding-admin.js"></script>
   <script src="centers-admin.js"></script>
+  <script src="verify-badge.js"></script>
   <script src="verify-admin.js"></script>
   <script src="live.js"></script>
   <script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+
+
+<script>
+/* ================= قسم القائمة (بنود المنيو الجانبي) ================= */
+(function () {
+  var listEl = document.getElementById('navList');
+  if (!listEl) return;
+
+  var labelEl = document.getElementById('navLabel');
+  var urlEl = document.getElementById('navUrl');
+  var sortEl = document.getElementById('navSort');
+  var saveBtn = document.getElementById('navSave');
+  var cancelBtn = document.getElementById('navCancel');
+  var msgEl = document.getElementById('navMsg');
+  var titleEl = document.getElementById('navFormTitle');
+  var editing = null;
+  var rows = [];
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function say(t, ok) {
+    if (!msgEl) return;
+    msgEl.textContent = t || '';
+    msgEl.style.color = ok ? '#15803D' : '#B91C1C';
+  }
+
+  function resetForm() {
+    editing = null;
+    if (labelEl) labelEl.value = '';
+    if (urlEl) urlEl.value = '';
+    if (sortEl) sortEl.value = '100';
+    if (titleEl) titleEl.textContent = 'إضافة بند';
+    if (saveBtn) saveBtn.textContent = 'إضافة البند';
+    if (cancelBtn) cancelBtn.style.display = 'none';
+  }
+
+  function startEdit(r) {
+    editing = r.id;
+    if (labelEl) labelEl.value = r.label || '';
+    if (urlEl) urlEl.value = r.url || '';
+    if (sortEl) sortEl.value = r.sort_order || 100;
+    if (titleEl) titleEl.textContent = 'تعديل البند';
+    if (saveBtn) saveBtn.textContent = 'حفظ التعديل';
+    if (cancelBtn) cancelBtn.style.display = 'inline-block';
+    say('');
+    if (labelEl && labelEl.scrollIntoView) labelEl.scrollIntoView({ block: 'center' });
+  }
+
+  async function load() {
+    var res = await supabaseClient.from('nav_links').select('*').order('sort_order', { ascending: true });
+    if (res.error) {
+      listEl.innerHTML = '';
+      listEl.appendChild(el('p', 'cn-hint', 'مش قادر أقرا بنود القائمة: ' + res.error.message + ' — شغّل ملف nav-links-sql في سوبابيز.'));
+      return;
+    }
+    rows = res.data || [];
+    render();
+  }
+
+  function render() {
+    listEl.innerHTML = '';
+    if (!rows.length) {
+      listEl.appendChild(el('p', 'cn-hint', 'مفيش بنود مضافة. البنود الأساسية في الموقع شغالة زي ما هي.'));
+      return;
+    }
+    rows.forEach(function (r) {
+      var row = el('div', 'acc-row');
+      var who = el('span', 'who', r.label || '—');
+      row.appendChild(who);
+      var u = el('span', 'date', r.url || '');
+      u.style.direction = 'ltr';
+      u.style.unicodeBidi = 'plaintext';
+      row.appendChild(u);
+      row.appendChild(el('span', 'role', 'ترتيب ' + (r.sort_order == null ? 100 : r.sort_order)));
+      row.appendChild(el('span', 'st ' + (r.is_active ? 'approved' : 'rejected'), r.is_active ? 'ظاهر' : 'مخفي'));
+
+      var acts = el('span', 'date');
+      acts.style.cssText = 'display:flex;gap:6px;margin-right:auto';
+
+      var ed = el('button', 'cn-mini', 'تعديل');
+      ed.type = 'button';
+      ed.addEventListener('click', function () { startEdit(r); });
+      acts.appendChild(ed);
+
+      var tg = el('button', 'cn-mini', r.is_active ? 'إخفاء' : 'إظهار');
+      tg.type = 'button';
+      tg.addEventListener('click', function () { save(r, !r.is_active); });
+      acts.appendChild(tg);
+
+      var dl = el('button', 'cn-mini', 'حذف');
+      dl.type = 'button';
+      dl.style.color = '#B91C1C';
+      dl.addEventListener('click', async function () {
+        if (!confirm('تحذف بند «' + (r.label || '') + '» من القائمة؟')) return;
+        dl.disabled = true;
+        var res = await supabaseClient.rpc('admin_nav_delete', { p_id: r.id });
+        dl.disabled = false;
+        if (res.error) { say('مش قادر أحذف: ' + res.error.message, false); return; }
+        var out = String(res.data || '');
+        if (out === 'ok') { say('اتحذف ✓', true); load(); }
+        else { say(out === 'not_admin' ? 'الحساب ده مش حساب الأدمن.' : 'الحذف ما تمش.', false); }
+      });
+      acts.appendChild(dl);
+
+      row.appendChild(acts);
+      listEl.appendChild(row);
+    });
+  }
+
+  async function save(row, activeOverride) {
+    var label = (labelEl && labelEl.value || '').trim();
+    var url = (urlEl && urlEl.value || '').trim();
+    var sort = parseInt((sortEl && sortEl.value) || '100', 10);
+    if (isNaN(sort)) sort = 100;
+
+    if (row) { label = row.label; url = row.url; sort = row.sort_order; }
+    if (!label) { say('اكتب الاسم اللي يظهر في القائمة.', false); return; }
+    if (!url) { say('اكتب اللينك.', false); return; }
+
+    var active = (typeof activeOverride === 'boolean') ? activeOverride : (row ? !!row.is_active : true);
+    if (saveBtn) saveBtn.disabled = true;
+    var res = await supabaseClient.rpc('admin_nav_save', {
+      p_id: row ? row.id : (editing || null),
+      p_label: label,
+      p_url: url,
+      p_sort: sort,
+      p_active: active
+    });
+    if (saveBtn) saveBtn.disabled = false;
+
+    if (res.error) {
+      say('مش قادر أحفظ: ' + res.error.message + ' — شغّل ملف nav-links-sql في سوبابيز.', false);
+      return;
+    }
+    say(row ? 'اتحفظ ✓' : 'اتضاف ✓', true);
+    if (!row) resetForm();
+    load();
+  }
+
+  if (saveBtn) saveBtn.addEventListener('click', function () { save(null); });
+  if (cancelBtn) cancelBtn.addEventListener('click', function () { resetForm(); say(''); });
+
+  var tabBtn = document.querySelector('.adm-tab[data-panel="nav"]');
+  if (tabBtn) tabBtn.addEventListener('click', function () { setTimeout(load, 60); });
+
+  load();
+})();
+</script>
 
 </body>
 </html>

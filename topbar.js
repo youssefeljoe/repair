@@ -12,12 +12,14 @@
   var SITE = [
     { text: 'الرئيسية',    href: 'index.html',           keys: ['index.html', 'index.html#home', '#home'] },
     { text: 'خدماتنا',     href: 'index.html#services',   keys: ['index.html#services', '#services'] },
+    { text: 'شركاؤنا',     href: 'index.html#technicians', keys: ['index.html#technicians', '#technicians'] },
     { text: 'فنيين',       href: 'technicians.html',      keys: ['technicians.html'] },
     { text: 'من نحن',      href: 'index.html#about',      keys: ['index.html#about', '#about'] },
     { text: 'تواصل معنا',  href: 'index.html#contact',    keys: ['index.html#contact', '#contact'] }
   ];
 
   var menu = null;
+  var DYN = [];   // بنود القائمة اللي بتتضاف من لوحة الأدمن (جدول nav_links)
   var lastOrder = '';
   var toggle = null;
   var overlay = null;
@@ -36,12 +38,15 @@
     'الرئيسية': '<path d="M3 10.6 12 3l9 7.6"/><path d="M5.5 9.6V21h13V9.6"/>',
     'خدماتنا': '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
     'فنيين': '<path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4.6 16.4a1.5 1.5 0 0 0 0 2.1l.9.9a1.5 1.5 0 0 0 2.1 0l4.7-4.7a4 4 0 0 0 5.4-5.4l-2.4 2.4-1.9-1.9 2.4-2.4z"/>',
+    'شركاؤنا': '<circle cx="8.5" cy="9" r="3.2"/><circle cx="16.2" cy="10" r="2.6"/><path d="M2.6 19.4a6 6 0 0 1 11.8 0"/><path d="M15 19.4a5 5 0 0 1 6.4-3.1"/>',
     'من نحن': '<circle cx="12" cy="12" r="9"/><path d="M12 10.4V17"/><path d="M12 7.4v.2"/>',
     'تواصل معنا': '<path d="M21 15.5V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3h3.5a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L9.5 10.9a14 14 0 0 0 3.6 3.6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    'دعوة': '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8 15.7 6.3"/><path d="M8.3 13.2l7.4 4.5"/>',
     'ملفي': '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
     'الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     'تسجيل خروج': '<path d="M9.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4.5"/><path d="M16 16.5l4.5-4.5L16 7.5"/><path d="M20.5 12H9"/>',
     'فعّل الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    '__link': '<path d="M10 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.3 6.5"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
     'طلباتي كعميل': '<path d="M8 6h11"/><path d="M8 12h11"/><path d="M8 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>'
   };
 
@@ -51,8 +56,75 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
   }
 
+  // بند من لوحة الأدمن: نفس شكل بنود القائمة بالظبط، وأيقونة لينك لو مالوش أيقونة خاصة
+  function dynAnchor(it) {
+    var a = document.createElement('a');
+    a.className = 'tb-dyn';
+    a.setAttribute('data-navlink', '1');
+
+    var label = String(it.label || '').trim();
+    var url = String(it.url || '').trim();
+    var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    var onIndex = (here === '' || here === 'index.html');
+
+    var href = url;
+    if (url.charAt(0) === '#') {
+      href = onIndex ? url : ('index.html' + url);
+    } else if (url.indexOf('index.html#') === 0) {
+      var h = url.split('#')[1];
+      href = (onIndex && h) ? ('#' + h) : url;
+    }
+    a.setAttribute('href', href);
+    if (/^https?:\/\//i.test(url)) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener');
+    }
+
+    var ic = document.createElement('span');
+    ic.className = 'tb-ic';
+    ic.innerHTML = svgFor(ICONS[label] ? label : '__link');
+    a.appendChild(ic);
+    a.appendChild(document.createTextNode(label));
+    return a;
+  }
+
+  // بنجيب البنود مرة واحدة. لو الجدول مش موجود أو فاضي أو الطلب فشل، القائمة بتفضل زي ما هي.
+  function loadNavLinks() {
+    var c = null;
+    try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient; } catch (e) {}
+    if (!c || !c.from) return;
+    try {
+      c.from('nav_links')
+        .select('label,url,sort_order,is_active')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true })
+        .then(function (res) {
+          if (!res || res.error || !res.data || !res.data.length) return;
+          DYN = res.data.filter(function (r) { return r && r.label && r.url; });
+          if (DYN.length && menu) normalize();
+        }, function () {});
+    } catch (e) {}
+  }
+
+  // أي بند بيوصّل لقسم جوه الرئيسية (شركاؤنا): من الرئيسية قفزة داخل الصفحة،
+  // ومن أي صفحة تانية على index.html#...
+  function fixHashHrefs() {
+    if (!menu) return;
+    var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    var onIndex = (here === '' || here === 'index.html');
+    Array.prototype.slice.call(menu.querySelectorAll('a')).forEach(function (a) {
+      var t = String(a.textContent || '').trim();
+      var hit = null;
+      SITE.forEach(function (it) { if (it.text === t && it.href.indexOf('#') !== -1) hit = it; });
+      if (!hit) return;
+      var hash = hit.href.split('#')[1];
+      a.setAttribute('href', onIndex ? ('#' + hash) : hit.href);
+    });
+  }
+
   function decorate() {
     if (!menu) return;
+    fixHashHrefs();
     var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
     Array.prototype.slice.call(menu.querySelectorAll('a')).forEach(function (a) {
       // اللوجو وصف الحساب مش بنود في القائمة: مينفعش ياخدوا خلفية «الصفحة الحالية»
@@ -76,6 +148,8 @@
         isHere = false;
       } else if (href.charAt(0) === '#') {
         isHere = (target === hash) || (!hash && target === '#home');
+        // البنود اللي بتشاور على أقسام جوه الرئيسية متتعلّمش غير لما نكون واقفين عليها
+        if (target === '#technicians' || target === '#referral') isHere = (hash === target);
       } else {
         isHere = (f === here) && (!target || target === hash);
       }
@@ -384,6 +458,10 @@
     ordered.forEach(function (a) { menu.appendChild(a); });
     rest.forEach(function (a) { menu.appendChild(a); });
 
+    // بنود لوحة الأدمن بعد بنود الموقع الأساسية
+    var dyn = DYN.map(dynAnchor);
+    dyn.forEach(function (a) { menu.appendChild(a); });
+
     if (pushGranted()) {
       // الإشعارات مفعّلة: مفيش داعي لأي بند في القائمة
       if (push && push.parentNode) push.parentNode.removeChild(push);
@@ -399,7 +477,7 @@
     }
 
     // مفيش أي لينك مكرر: أي <a> جوه القائمة مش من الروابط المعتمدة بيتشال
-    var keep = ordered.concat(rest);
+    var keep = ordered.concat(rest).concat(dyn || []);
     var special = [];
     if (push) special.push(push);
     if (logout) special.push(logout);
@@ -544,6 +622,7 @@
     setTimeout(function () { if (menu) normalize(); }, 700);
     setTimeout(function () { if (menu) normalize(); }, 1900);
     window.addEventListener('load', function () { if (menu) normalize(); });
+    loadNavLinks();
 
     return true;
   }

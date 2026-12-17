@@ -38,10 +38,31 @@
     node.style.color = ok ? '#15803d' : '#b91c1c';
   }
 
+  // رسائل مفهومة بدل نص سوبابيز الخام
   function errText(e) {
     if (!e) return 'حصل خطأ';
-    if (typeof e === 'string') return e;
-    return e.message || 'حصل خطأ';
+    var m = (typeof e === 'string') ? e : (e.message || '');
+    var code = (typeof e === 'object') ? String(e.code || e.statusCode || e.error || '') : '';
+    var low = String(m).toLowerCase();
+
+    // صلاحيات (RLS) — أشهر حالة: أول مرة اللوجو بيتحفظ كصف جديد في site_content
+    if (code === '42501' || low.indexOf('row-level security') !== -1 ||
+        low.indexOf('permission denied') !== -1 || low.indexOf('violates row-level') !== -1) {
+      return 'مش مسموح — شغّل ملف الصلاحيات branding-sql في سوبابيز → SQL Editor، وبعدها جرّب تاني.';
+    }
+    // مشاكل التخزين (الباكِت أو صلاحياته)
+    if (low.indexOf('bucket') !== -1 || low.indexOf('mime') !== -1 ||
+        low.indexOf('payload too large') !== -1 || low.indexOf('object not found') !== -1 ||
+        low.indexOf('storage') !== -1) {
+      return 'الرفع على التخزين اترفض — شغّل ملف الصلاحيات branding-sql في سوبابيز، وجرّب تاني.';
+    }
+    if (code === '23505' || low.indexOf('duplicate key') !== -1) {
+      return 'الإعداد موجود بالفعل — دوس حفظ تاني.';
+    }
+    if (low.indexOf('jwt') !== -1 || low.indexOf('not authenticated') !== -1 || low.indexOf('session') !== -1) {
+      return 'الجلسة خلصت — اعمل خروج ودخول تاني وارجع للتاب.';
+    }
+    return m || 'حصل خطأ';
   }
 
   /* ---------- الصورة ---------- */
@@ -100,7 +121,11 @@
       contentType: type || 'image/png',
       cacheControl: '300'
     });
-    if (res.error) throw new Error(res.error.message);
+    if (res.error) {
+      var er = new Error(res.error.message || 'الرفع فشل');
+      er.code = res.error.statusCode || res.error.error || '';
+      throw er;
+    }
     return STORAGE + path;
   }
 
@@ -194,7 +219,7 @@
           { key: 'logo_ver', value: ver }
         ], { onConflict: 'key' });
 
-        if (up.error) throw new Error(up.error.message);
+        if (up.error) throw up.error;
 
         msg(saveMsg, 'تم ✓ اللوجو والأيقونات اتغيروا على الموقع كله.', true);
         await load();

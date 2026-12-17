@@ -518,7 +518,6 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   } catch (e) {}
 
   if (hasSession && chosenRole === 'customer') {
-    try { await supabaseClient.rpc('claim_my_guest_orders'); } catch (e) {}
   }
 
   // مفيش دخول أوتوماتيك: الحساب بيقف لحد موافقة الإدارة

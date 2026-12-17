@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
+(function(){try{
+ var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
+ var w=c.r?('calc(1.12em * '+c.r+')'):'auto';
+ var s=document.createElement('style');s.id='brandCache';
+ s.textContent='html.brand-cached .logo{display:inline-block;height:1.12em;max-height:46px;width:'+w+';background:url("'+String(c.u).replace(/"/g,'%22')+'") center/contain no-repeat;color:transparent!important;text-shadow:none}'+
+ 'html.brand-cached .logo span{color:transparent!important}'+
+ 'html.brand-cached .logo[data-brand="1"]{background:none!important;width:auto;color:inherit!important}';
+ (document.head||document.documentElement).appendChild(s);
+ document.documentElement.className+=' brand-cached';
+ if(c.i){var l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=c.i;}
+}catch(e){}})();</script>
+
 <script>(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
 <style id="tb-boot">
   /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
@@ -275,7 +288,7 @@ function render() {
     var nm = document.createElement('div');
     nm.className = 'tm-name';
     nm.textContent = t.full_name || 'فني';
-    if (window.vrfInto) vrfInto(nm, t.__v);
+    if (window.vrfInto) vrfInto(nm, t.__v, false, t.center_id ? 'center_tech' : 'tech');
     body.appendChild(nm);
 
     var parts = [];
@@ -314,7 +327,7 @@ async function load() {
 
   var res = await supabaseClient
     .from('technicians')
-    .select('id, user_id, full_name, specialty, photo_url, is_active, address, governorate, city, created_at')
+    .select('id, user_id, full_name, specialty, photo_url, is_active, address, governorate, city, center_id, created_at')
     .eq('is_active', true);
 
   var techs = res.data;
@@ -323,7 +336,7 @@ async function load() {
     // لو أعمدة governorate/city لسه مش موجودة
     var retry = await supabaseClient
       .from('technicians')
-      .select('id, user_id, full_name, specialty, photo_url, is_active, address, created_at')
+      .select('id, user_id, full_name, specialty, photo_url, is_active, address, center_id, created_at')
       .eq('is_active', true);
     techs = retry.data;
     if (retry.error) {

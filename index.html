@@ -17,6 +17,18 @@
     <meta name="description" content="REPAIR - اطلب فحص وصيانة أجهزتك المنزلية: ثلاجات، غسالات، شاشات، تكييفات. فنيين متاحين وتقييمات من العملاء.">
     <link rel="stylesheet" href="style.css">
 
+<script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
+(function(){try{
+ var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
+ var w=c.r?('calc(1.12em * '+c.r+')'):'auto';
+ var s=document.createElement('style');s.id='brandCache';
+ s.textContent='html.brand-cached .logo{display:inline-block;height:1.12em;max-height:46px;width:'+w+';background:url("'+String(c.u).replace(/"/g,'%22')+'") center/contain no-repeat;color:transparent!important;text-shadow:none}'+
+ 'html.brand-cached .logo span{color:transparent!important}'+
+ 'html.brand-cached .logo[data-brand="1"]{background:none!important;width:auto;color:inherit!important}';
+ (document.head||document.documentElement).appendChild(s);
+ document.documentElement.className+=' brand-cached';
+ if(c.i){var l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=c.i;}
+}catch(e){}})();</script>
     <style>
         /* ==== إضافات الصفحة الرئيسية ==== */
 
@@ -1408,8 +1420,8 @@
         </section>
 
         <section id="technicians" style="padding:60px 8%;background:#F7F3FF;">
-            <h2 style="text-align:center;color:#3B1578;margin-bottom:8px;">فنيينا</h2>
-            <p style="text-align:center;color:#6B6480;margin-bottom:30px;">ناس شغالة معانا، وتقييمهم من العملاء</p>
+            <h2 style="text-align:center;color:#3B1578;margin-bottom:8px;">شركائنا</h2>
+            <p style="text-align:center;color:#6B6480;margin-bottom:30px;">شركاء صيانة شغالين معانا</p>
             <div id="techniciansList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;max-width:1100px;margin:0 auto;"></div>
         </section>
 
@@ -1438,13 +1450,14 @@
         </section>
 
 
+
     </main>
 
     <footer>
         <div class="footer-links">
             <a href="#home">الرئيسية</a>
             <a href="#services">خدماتنا</a>
-            <a href="#technicians">فنيينا</a>
+            <a href="#technicians">شركائنا</a>
             <a href="#about">من نحن</a>
             <a href="#contact">اطلب صيانة</a>
             <a href="rate.html">قيّم طلبك</a>
@@ -1625,9 +1638,14 @@
         var code = getCode();
         var link = isLocal ? '' : (base + '?ref=' + code);
 
+        // لو مفيش لينك إحالة (فتح محلي أو أي حالة نادرة)، بنستخدم لينك الموقع نفسه
+        // عشان زرار النسخ والشير دايمًا عندهم حاجة حقيقية
+        var SITE_LINK = 'https://youssefeljoe.github.io/repair/';
+        var shareLink = link || SITE_LINK;
+
         var input = document.getElementById('refLink');
         if (input) {
-            input.value = isLocal ? ('كودك: ' + code + ' — اللينك هيظهر بعد رفع الموقع') : link;
+            input.value = shareLink;
         }
 
         var wa = document.getElementById('refWa');
@@ -1638,7 +1656,7 @@
         }
 
         function copyLink(done) {
-            var value = link || code;
+            var value = shareLink;
             function ok() { if (done) done(); }
             function fallback() {
                 if (input) {
@@ -1678,16 +1696,9 @@
         var shareBtn = document.getElementById('refShare');
         if (shareBtn) {
             shareBtn.addEventListener('click', function () {
-                if (!link) {
-                    copyLink(function () {
-                        shareBtn.textContent = 'اتنسخ الكود ✓';
-                        setTimeout(function () { shareBtn.textContent = 'شير اللينك'; }, 1800);
-                    });
-                    return;
-                }
-                var msg = 'لو محتاج صيانة لأي حاجة في البيت أو العربية، جرب REPAIR من اللينك ده: ' + link;
+                var msg = 'لو محتاج صيانة لأي حاجة في البيت أو العربية، جرب REPAIR من اللينك ده: ' + shareLink;
                 if (navigator.share) {
-                    navigator.share({ title: 'REPAIR', text: msg, url: link }).catch(function () {});
+                    navigator.share({ title: 'REPAIR', text: msg, url: shareLink }).catch(function () {});
                 } else {
                     copyLink(function () {
                         shareBtn.textContent = 'اتنسخ ✓';

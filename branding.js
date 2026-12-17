@@ -8,8 +8,24 @@
   var STORAGE = 'https://oytkpvhpodgqpkcnddab.supabase.co/storage/v1/object/public/branding/';
   var LOGO_KEY = 'logo_url';
   var VER_KEY = 'logo_ver';
+  var CACHE_KEY = 'repairLogo';   // نفس المفتاح اللي السكربت الصغير في <head> بيقراه
 
   var state = { url: '', ver: '' };
+
+  // الكاش: لينك اللوجو + النسخة + نسبة العرض للطول.
+  // النسبة بتخلّي السكربت اللي في <head> يرسم اللوجو بمقاسه الصح قبل أي تحميل.
+  function readCache() {
+    try {
+      var r = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      return (r && r.u) ? r : null;
+    } catch (e) { return null; }
+  }
+
+  function writeCache(url, ver, ratio, icon) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ u: url, v: ver || '', r: ratio || 0, i: icon || '' }));
+    } catch (e) { /* التخزين مقفول (وضع خاص) — بنكمل عادي من غير كاش */ }
+  }
 
   function injectCss() {
     if (document.getElementById('brandCss')) return;
@@ -42,6 +58,27 @@
     return img;
   }
 
+  // بنحط الصورة مكان النص بعد ما تكون جاهزة، عشان مفيش لحظة فاضية
+  function swapInto(box, cls) {
+    var img = makeImg(cls || '');
+    var done = function () {
+      box.setAttribute('data-brand', '1');
+      if (img.naturalWidth && img.naturalHeight) {
+        writeCache(state.url, state.ver, +(img.naturalWidth / img.naturalHeight).toFixed(3), iconUrl());
+      }
+    };
+    img.addEventListener('load', done);
+    img.addEventListener('error', done);
+    box.textContent = '';
+    box.appendChild(img);
+    if (img.complete && img.naturalWidth) done();
+  }
+
+  function iconUrl() {
+    var v = state.ver ? ('?v=' + encodeURIComponent(state.ver)) : '';
+    return STORAGE + 'icons/icon-192.png' + v;
+  }
+
   // بيستبدل اللوجو النصي في الهيدر (وفي عناوين الدخول) بصورة
   function apply() {
     if (!state.url) return;
@@ -51,9 +88,7 @@
     for (var i = 0; i < logos.length; i++) {
       var box = logos[i];
       if (box.getAttribute('data-brand') === '1') continue;
-      box.textContent = '';
-      box.appendChild(makeImg(''));
-      box.setAttribute('data-brand', '1');
+      swapInto(box, '');
     }
 
     var heads = document.querySelectorAll('h1');
@@ -62,9 +97,7 @@
       if (h.getAttribute('data-brand') === '1') continue;
       var txt = (h.textContent || '').replace(/\s+/g, ' ').trim();
       if (txt !== 'REPAIR' && txt !== 'REPAIR.') continue;
-      h.textContent = '';
-      h.appendChild(makeImg(''));
-      h.setAttribute('data-brand', '1');
+      swapInto(h, '');
     }
 
     var v = state.ver ? ('?v=' + encodeURIComponent(state.ver)) : '';
@@ -90,6 +123,11 @@
         // لو اللينك من غير نسخة، نضيف النسخة عشان المتصفح ما يعلقش على صورة قديمة
         if (state.ver && state.url.indexOf('?') === -1) {
           state.url = state.url + '?v=' + encodeURIComponent(state.ver);
+        }
+        // لو نفس اللوجو اللي في الكاش، بنحفظ نسخته الجديدة ونكمل — الصورة معروضة بالفعل
+        var c = readCache();
+        if (!c || c.u !== state.url) {
+          writeCache(state.url, state.ver, 0, iconUrl());
         }
         apply();
       }

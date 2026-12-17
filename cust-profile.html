@@ -166,14 +166,17 @@ function fillCities(gov, keep) {
 
 function fillForm() {
   const m = meta();
-  $('pName').value = m.full_name || '';
-  $('pPhone').value = m.phone || '';
-  $('pAddress').value = m.address || '';
-  fillPhoto(m.avatar_url || '');
+  const row = (ME && ME.__cust) || {};
 
-  // المحافظة/المدينة: من بيانات الحساب، ولو مش موجودة من آخر طلب على الجهاز
-  let gov = m.governorate || '';
-  let city = m.city || '';
+  // الأولوية لصف customers، وبعده بيانات الحساب
+  $('pName').value = row.full_name || m.full_name || '';
+  $('pPhone').value = row.phone || m.phone || '';
+  $('pAddress').value = row.address || m.address || '';
+  fillPhoto(row.avatar_url || m.avatar_url || '');
+
+  // المحافظة/المدينة: من صف العميل، وبعده بيانات الحساب، وبعده آخر طلب على الجهاز
+  let gov = row.governorate || m.governorate || '';
+  let city = row.city || m.city || '';
   if (!gov) {
     try {
       const saved = JSON.parse(localStorage.getItem('repair_customer_v1') || 'null');
@@ -196,11 +199,30 @@ function fillForm() {
   }
 }
 
+// بيانات العميل بتتقرا بحساب الدخول بس.
+// مفيش ربط أوتوماتيك بالإيميل أو بالموبايل: الاتنين المستخدم بيكتبهم بنفسه،
+// ومفيش تحقق منهم، فمينفعش يبقوا دليل ملكية.
+async function findCustomer() {
+  try {
+    const byUser = await supabaseClient
+      .from('customers')
+      .select('*')
+      .eq('user_id', ME.id)
+      .maybeSingle();
+    if (!byUser.error && byUser.data) return { row: byUser.data, via: 'user' };
+  } catch (e) {}
+  return { row: null, via: 'none' };
+}
+
 async function boot() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { window.location.replace('login.html'); return; }
   ME = session.user;
   $('pEmail').value = ME.email || '';
+
+  const found = await findCustomer();
+  ME.__cust = found.row || null;
+  ME.__custVia = found.via;
   fillForm();
 }
 
