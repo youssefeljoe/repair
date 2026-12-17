@@ -276,7 +276,7 @@
   }
 
   var PROFILE_RE = /(^|\/)(cust-profile|profile|tech-profile)\.html/i;
-  var profileHref = 'cust-profile.html';
+  var profileHref = (window.REPAIR_PROFILE_HREF || 'cust-profile.html');
 
   function isProfile(a) {
     try { return PROFILE_RE.test(String(a.getAttribute('href') || '')); } catch (e) { return false; }
@@ -290,7 +290,8 @@
   }
 
   function findProfileHref() {
-    // لو الصفحة فيها لينك ملف شخصي في الهيدر (زي صفحة الفني) نستخدمه
+    // الصفحة بتقول ملفها بنفسها (الفني profile.html، العميل cust-profile.html)
+    if (window.REPAIR_PROFILE_HREF) return window.REPAIR_PROFILE_HREF;
     var a = document.querySelector('header .hdr-avatar, header a[href*="profile.html"]');
     if (a) {
       var h = a.getAttribute('href') || '';
@@ -381,11 +382,14 @@
           if (String(m.role || '').toLowerCase() === 'technician' && /cust-profile\.html/i.test(String(row.getAttribute('href') || ''))) {
             row.setAttribute('href', 'profile.html');
           }
+          // الاسم اللي اتسجل جوّه النظام (صف العميل/الفني/الحساب) هو الأول،
+          // وبعده بيانات الحساب، وبعدها الإيميل — من غير أي اسم مُختلق
           var nm = m.full_name || m.name || m.display_name || '';
-          if (String(nm).trim()) { paint(String(nm).trim(), m.avatar_url || ''); return; }
-          paint(fromUser(u), m.avatar_url || '');
+          paint(String(nm).trim() || fromUser(u), m.avatar_url || '');
           lookupRow(u).then(function (row) {
-            if (row && row.name) paint(row.name, row.photo || m.avatar_url || '');
+            if (row && (row.name || row.photo)) {
+              paint(row.name || String(nm).trim() || fromUser(u), row.photo || m.avatar_url || '');
+            }
           });
         }).catch(function () {});
       }
@@ -598,9 +602,36 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') close();
     });
-    Array.prototype.forEach.call(menu.querySelectorAll('a'), function (a) {
-      a.addEventListener('click', function () { setTimeout(close, 80); });
-    });
+    // أي بند في الدرج بيقفله — حتى البنود اللي بتتضاف بعد كده من لوحة الأدمن.
+    // لو البند قفزة جوه نفس الصفحة (#قسم): نقفل الدرج ونفك قفل التمرير الأول،
+    // وبعدها ننزل للقسم — ضغطة واحدة من غير ما يقفله بنفسه.
+    menu.addEventListener('click', function (e) {
+      var a = (e.target && e.target.closest) ? e.target.closest('a') : null;
+      if (!a || !menu.contains(a)) return;
+
+      var href = String(a.getAttribute('href') || '');
+      var isSamePageHash = (href.charAt(0) === '#') ||
+        (function () {
+          if (href.indexOf('#') === -1) return false;
+          var file = href.split('#')[0].split('/').pop().toLowerCase();
+          var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+          return !file || file === here;
+        })();
+
+      if (!isSamePageHash) { setTimeout(close, 80); return; }
+
+      var id = href.split('#')[1] || '';
+      close();
+      if (!id) return;
+      var target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      setTimeout(function () {
+        try { history.replaceState(null, '', '#' + id); } catch (err) {}
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.dispatchEvent(new Event('hashchange'));
+      }, 30);
+    }, true);
 
     anchorBell();
     watchBell();

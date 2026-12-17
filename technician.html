@@ -651,15 +651,10 @@
     <h3>لوحة الفني</h3>
     <nav id="siteMenu">
       <a href="index.html">العودة للموقع</a>
-      <a href="profile.html">ملفي</a>
       <div class="tb-sep"></div>
       <a href="#" id="techLogout" class="tb-logout">تسجيل خروج</a>
     </nav>
     <div class="header-actions">
-    <a href="profile.html" class="hdr-avatar" id="hdrAvatar" title="ملفي" aria-label="ملفي">
-      <span id="hdrAvTxt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
-      <img id="hdrAvImg" alt="" style="display:none">
-    </a>
     <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -738,47 +733,6 @@
 
   <script src="live.js"></script>
 
-<script>
-/* أفاتار الهيدر: صورة المستخدم أو أول حرف من اسمه */
-(function () {
-  var box = document.getElementById('hdrAvatar');
-  if (!box) return;
-  var txt = document.getElementById('hdrAvTxt');
-  var img = document.getElementById('hdrAvImg');
-  var hasPhoto = false;
-  function setLetter(name) {
-    var s = String(name || '').replace(/\s+/g, ' ').trim();
-    if (!s || !txt) return;
-    var ch = s.charAt(0);
-    if (!/[A-Za-z\u0600-\u06FF]/.test(ch)) return;   // مش حرف: سيب أيقونة الشخص
-    txt.textContent = ch;
-    if (!hasPhoto) txt.style.display = '';             // متغطيش صورة ظاهرة
-  }
-  function setPhoto(url) {
-    if (!url || !img) return;
-    img.onload = function () { hasPhoto = true; img.style.display = 'block'; if (txt) txt.style.display = 'none'; };
-    img.onerror = function () { hasPhoto = false; img.style.display = 'none'; if (txt) txt.style.display = ''; };
-    img.src = String(url).trim();
-  }
-  var c = null;
-  try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) || window.supabaseClient || null; }
-  catch (e) { c = window.supabaseClient || null; }
-  if (!c || !c.auth) return;
-  c.auth.getSession().then(function (r) {
-    var u = r && r.data && r.data.session && r.data.session.user;
-    if (!u) return;
-    var m = u.user_metadata || {};
-    setLetter(m.full_name || m.name || u.email);
-    if (m.avatar_url) setPhoto(m.avatar_url);
-      return c.from('technicians').select('full_name, photo_url').eq('user_id', u.id).maybeSingle().then(function (t) {
-        var d = t && t.data;
-        if (!d) return;
-        if (d.full_name) setLetter(d.full_name);   // لو فاضي: الاسم اللي من الحساب/الإيميل بيفضل زي ما هو
-        if (d.photo_url) setPhoto(d.photo_url);
-      });
-  }).catch(function () {});
-})();
-</script>
 <script>
 /* قائمة الطلبات المضغوطة + مودال التفاصيل
    الكارت الأصلي بيتنقل زي ما هو جوه المودال، فكل الأزرار والوظائف القديمة بتفضل شغالة. */
@@ -944,6 +898,7 @@
 })();
 </script>
 <script src="pwa.js" defer></script><script src="push.js" defer></script>
+<script>window.REPAIR_PROFILE_HREF = "profile.html";</script>
 <script src="topbar.js" defer></script>
 
 <script>
