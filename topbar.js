@@ -20,6 +20,7 @@
 
   var menu = null;
   var DYN = [];   // بنود القائمة اللي بتتضاف من لوحة الأدمن (جدول nav_links)
+  var NAV = null;  // كل بنود القائمة من الجدول (أساسي + مضاف). null = استخدم القائمة الثابتة
   var lastOrder = '';
   var toggle = null;
   var overlay = null;
@@ -95,13 +96,15 @@
     if (!c || !c.from) return;
     try {
       c.from('nav_links')
-        .select('label,url,sort_order,is_active')
+        .select('label,url,sort_order,is_active,builtin_key')
         .eq('is_active', true)
         .order('sort_order', { ascending: true })
         .then(function (res) {
-          if (!res || res.error || !res.data || !res.data.length) return;
-          DYN = res.data.filter(function (r) { return r && r.label && r.url; });
-          if (DYN.length && menu) normalize();
+          // لو الجدول مش موجود أو الطلب فشل: بنسيب القائمة الثابتة زي ما هي.
+          // لو الجدول موجود ورجّع صفر بنود ظاهرة، يبقى هو عايز كده: مفيش بنود خالص.
+          if (!res || res.error || !Array.isArray(res.data)) return;
+          NAV = res.data.filter(function (r) { return r && r.label && r.url; });
+          if (menu) normalize();
         }, function () {});
     } catch (e) {}
   }
@@ -300,6 +303,21 @@
     return profileHref || 'cust-profile.html';
   }
 
+  // الجلسة المحفوظة في المتصفح — بنقراها على طول من غير أي طلب شبكة،
+  // عشان صف الحساب ما يفضلش «حسابي» لو getSession اتأخر أو فشل.
+  function cachedUser() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k.indexOf('-auth-token') === -1) continue;
+        var v = JSON.parse(localStorage.getItem(k) || 'null');
+        var u = (v && v.user) || (v && v.currentSession && v.currentSession.user) || null;
+        if (u && u.id) return u;
+      }
+    } catch (e) {}
+    return null;
+  }
+
   function buildAccount() {
     if (!menu) return;
     var row = menu.querySelector('.tb-acc');
@@ -316,11 +334,21 @@
     }
     row.setAttribute('href', findProfileHref());
 
-    function paint(name, photo) {
+    var lastPaint = { name: '', photo: '', role: '' };
+    var STAFF = '';   // 'admin' لو الحساب مالك أو مشرف (الاتنين ليهم نفس العلامة)
+
+    function paint(name, photo, role) {
       var av = row.querySelector('.tb-acc-av');
       var b = row.querySelector('.tb-acc-tx b');
       var label = String(name || '').trim() || 'حسابي';
+      lastPaint = { name: name, photo: photo, role: role || '' };
       if (b) b.textContent = label;
+      // علامة التوثيق جنب الاسم (نفس خريطة verify-badge.js، مقاس صغير).
+      // الدرج خلفيته غامقة، فالعلامة بتاخد قرص فاتح وراها عشان تبان.
+      if (b && window.vrfPaint) {
+        var r = STAFF || role || '';
+        window.vrfPaint(b, r, 'sm', true);
+      }
       if (!av) return;
       var ini = initials(label);
       if (!ini) {
@@ -349,9 +377,20 @@
       return 'حسابي';
     }
 
+    // بندوّر على صف الشخص بالترتيب الصح لصفحته:
+    // صفحة الفني → technicians الأول، صفحة العميل → customers الأول.
+    // (نفس الشخص ممكن يكون عنده صفين، فمينفعش صورة الفني تظهر في حساب العميل.)
+    // مصدر الصورة: الفني = technicians.photo_url، العميل = user_metadata.avatar_url
+    // (جدول customers مفيهوش عمود صورة خالص).
     function lookupRow(u) {
       var sb = window.supabaseClient;
       if (!sb) return Promise.resolve(null);
+
+      var here = String((window.location && window.location.pathname) || '').toLowerCase();
+      var hint = String(window.REPAIR_PROFILE_HREF || profileHref || '').toLowerCase();
+      var isCustomerPage = /cust-profile|customer\.html/.test(here) || (!/technician\.html|profile\.html|tech-profile/.test(here) && /cust-profile/.test(hint));
+      var order = isCustomerPage ? ['customers', 'technicians', 'accounts'] : ['technicians', 'customers', 'accounts'];
+
       function one(table, col, val) {
         try {
           return sb.from(table).select('*').eq(col, val).limit(1).then(function (r) {
@@ -359,24 +398,64 @@
           }).catch(function () { return null; });
         } catch (e) { return Promise.resolve(null); }
       }
-      return one('customers', 'user_id', u.id).then(function (c) {
-        if (c && c.full_name) return { name: c.full_name, photo: c.photo_url || '' };
-        return one('technicians', 'user_id', u.id).then(function (t) {
-          if (t && t.full_name) return { name: t.full_name, photo: t.photo_url || '' };
-          return one('accounts', 'id', u.id).then(function (a) {
-            if (a && a.full_name) return { name: a.full_name, photo: '' };
-            return null;
-          });
+
+      function step(i) {
+        if (i >= order.length) return Promise.resolve(null);
+        var t = order[i];
+        var key = (t === 'accounts') ? 'id' : 'user_id';
+        return one(t, key, u.id).then(function (row) {
+          if (row && (row.full_name || (t === 'technicians' && row.photo_url))) {
+            return {
+              name: row.full_name || '',
+              photo: (t === 'technicians') ? (row.photo_url || '') : '',
+              table: t,
+              // الدور بيتحدد من الصف نفسه: فني تابع لمركز لو عنده center_id
+              role: (t === 'technicians') ? (row.center_id ? 'center_tech' : 'tech')
+                    : (t === 'customers' ? 'customer' : ''),
+              verified: row.verified === true
+            };
+          }
+          return step(i + 1);
         });
-      }).catch(function () { return null; });
+      }
+
+      return step(0).catch(function () { return null; });
     }
 
-    paint('', '');
+    // هل الحساب ده إدارة؟ بنسأل admin_roles: المالك والمشرف ليهم نفس العلامة الذهبية
+    function checkStaff() {
+      var sb = window.supabaseClient;
+      if (!sb || !sb.rpc) return;
+      try {
+        sb.rpc('admin_roles_me').then(function (r) {
+          var role = (r && !r.error && typeof r.data === 'string') ? r.data : '';
+          if ((role === 'owner' || role === 'moderator') && STAFF !== 'admin') {
+            STAFF = 'admin';
+            paint(lastPaint.name, lastPaint.photo, lastPaint.role);
+          }
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    // بنرسم من الجلسة المحفوظة فورًا، وبعدها نأكد من السيرفر
+    var early = cachedUser();
+    if (early) {
+      var em0 = early.user_metadata || {};
+      paint(String(em0.full_name || em0.name || em0.display_name || '').trim() || fromUser(early), em0.avatar_url || '');
+      lookupRow(early).then(function (row) {
+        if (row && (row.name || row.photo)) {
+          paint(row.name || String((early.user_metadata || {}).full_name || '').trim() || fromUser(early), row.photo || (early.user_metadata || {}).avatar_url || '', row.verified ? row.role : '');
+        }
+      });
+    } else {
+      paint('', '');
+    }
+    checkStaff();
     try {
       if (window.supabaseClient && window.supabaseClient.auth && window.supabaseClient.auth.getSession) {
         window.supabaseClient.auth.getSession().then(function (r) {
           var u = r && r.data && r.data.session ? r.data.session.user : null;
-          if (!u) { paint('', ''); return; }
+          if (!u) { if (!early) paint('', ''); return; }
           var m = u.user_metadata || {};
           // الفني: «حسابي» لازم تفتح ملفه هو (profile.html) مش ملف العميل
           if (String(m.role || '').toLowerCase() === 'technician' && /cust-profile\.html/i.test(String(row.getAttribute('href') || ''))) {
@@ -388,7 +467,7 @@
           paint(String(nm).trim() || fromUser(u), m.avatar_url || '');
           lookupRow(u).then(function (row) {
             if (row && (row.name || row.photo)) {
-              paint(row.name || String(nm).trim() || fromUser(u), row.photo || m.avatar_url || '');
+              paint(row.name || String(nm).trim() || fromUser(u), row.photo || m.avatar_url || '', row.verified ? row.role : '');
             }
           });
         }).catch(function () {});
@@ -428,6 +507,20 @@
     });
 
     var ordered = [];
+    if (NAV) {
+      // كل القائمة من الجدول: الأساسي والمضاف، بترتيب sort_order، والمخفي مش موجود أصلاً
+      NAV.forEach(function (r) {
+        var label = String(r.label || '').trim();
+        var href = String(r.url || '').trim();
+        if (!label || !href) return;
+        var a = document.createElement('a');
+        a.href = href;
+        a.textContent = label;
+        if (/^https?:/i.test(href)) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
+        ordered.push(a);
+      });
+      byKey = {};   // مفيش بنود قديمة من الكود تفضل في القائمة
+    } else {
     SITE.forEach(function (it) {
       var found = null;
       it.keys.forEach(function (k) { if (!found && byKey[k]) found = byKey[k]; });
@@ -452,6 +545,8 @@
       }
     });
 
+    }
+
     var rest = Object.keys(byKey).map(function (k) { return byKey[k]; })
       .filter(function (a) { return a && a.parentNode; });
 
@@ -463,7 +558,7 @@
     rest.forEach(function (a) { menu.appendChild(a); });
 
     // بنود لوحة الأدمن بعد بنود الموقع الأساسية
-    var dyn = DYN.map(dynAnchor);
+    var dyn = NAV ? [] : DYN.map(dynAnchor);
     dyn.forEach(function (a) { menu.appendChild(a); });
 
     if (pushGranted()) {
@@ -644,6 +739,13 @@
       });
     };
     if (window.requestAnimationFrame) requestAnimationFrame(settle); else setTimeout(settle, 32);
+
+    // إعادة محاولة رسم صف الحساب بعد ما الجلسة تتأكد (الشبكة بتتأخر على الموبايل)
+    setTimeout(buildAccount, 1200);
+    setTimeout(buildAccount, 2600);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) buildAccount();
+    });
 
     // لو صفحة ضافت لينك بعد التحميل (زي «ملفي») تعيد ترتيب القائمة
     window.__tbNormalize = function () { if (menu) normalize(); };

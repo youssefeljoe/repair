@@ -267,6 +267,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+<script src="verify-badge.js"></script>
 <script>
 const LABEL = {
   new: 'مستني فني',
@@ -436,9 +437,13 @@ async function boot() {
 
   const techIds = rows.map(function (r) { return r.technician_id; }).filter(Boolean);
   const names = {};
+  const roles = {};   // دور كل فني عشان علامة التوثيق في الشات
   if (techIds.length) {
-    const t = await supabaseClient.from('technicians').select('user_id, full_name').in('user_id', techIds);
-    if (!t.error && t.data) t.data.forEach(function (x) { names[x.user_id] = x.full_name; });
+    const t = await supabaseClient.from('technicians').select('user_id, full_name, verified, center_id').in('user_id', techIds);
+    if (!t.error && t.data) t.data.forEach(function (x) {
+      names[x.user_id] = x.full_name;
+      if (x.verified === true) roles[x.user_id] = x.center_id ? 'center_tech' : 'tech';
+    });
   }
 
   // التقييمات (نفس جدول technician_ratings — مفيش SQL جديد)
@@ -510,8 +515,9 @@ async function boot() {
       cbtn.dataset.chatReq = String(r.id);
       cbtn.dataset.chatName = names[r.technician_id] || 'الفني';
       cbtn.dataset.chatSub = r.device_type || '';
+      cbtn.dataset.chatRole = roles[r.technician_id] || '';
       cbtn.addEventListener('click', function () {
-        openChat(String(r.id), cbtn.dataset.chatName, cbtn.dataset.chatSub);
+        openChat(String(r.id), cbtn.dataset.chatName, cbtn.dataset.chatSub, cbtn.dataset.chatRole);
       });
       const dot = document.createElement('span');
       dot.className = 'chat-dot';
@@ -626,10 +632,12 @@ async function loadChat() {
   refreshBell();
 }
 
-function openChat(reqId, name, sub) {
+function openChat(reqId, name, sub, role) {
   chatReqId = reqId;
   const ov = buildChatShell();
-  document.getElementById('chatTitle').firstChild.nodeValue = name || 'الفني';
+  const titleEl = document.getElementById('chatTitle');
+  titleEl.firstChild.nodeValue = name || 'الفني';
+  if (window.vrfPaint) window.vrfPaint(titleEl, role || '', 'sm', true);   // هيدر الشات غامق
   document.getElementById('chatSub').textContent = sub || '';
   ov.classList.add('on');
   loadChat();

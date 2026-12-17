@@ -71,7 +71,7 @@ authForm.addEventListener('submit', async function (e) {
   var isAdm = ADMIN_EMAILS.indexOf(email) !== -1;
   if (!isAdm) {
     try {
-      var admRes = await supabaseClient.rpc('is_admin');
+      var admRes = await supabaseClient.rpc('is_staff');
       if (admRes && !admRes.error && admRes.data === true) isAdm = true;
     } catch (err) {}
   }

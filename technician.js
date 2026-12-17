@@ -463,6 +463,12 @@ async function loadRequests(userId) {
           (mySpec ? ' — تخصصك: ' + mySpec : '') +
           '. الطلبات اللي من تخصصك بتيجي الأول.';
       }
+    } else if (!t.error) {
+      // الحساب داخل تمام بس مفيش له صف فني — بنقولها صريحة بدل صفحة فاضية
+      const hello = document.getElementById('techHello');
+      if (hello) {
+        hello.textContent = 'الحساب اللي داخل بيه مش مسجل كفني، فمفيش طلبات تخصه. لو انت فني، سجّل من صفحة «سجّل كفني».';
+      }
     }
   } catch (e) {}
 
@@ -566,8 +572,26 @@ async function loadChat() {
 function openChat(req, uid) {
   chatReq = req;
   const ov = buildChatShell();
-  document.getElementById('chatTitle').firstChild.nodeValue = (req.customer_name || 'العميل');
+  const chatTitleEl = document.getElementById('chatTitle');
+  chatTitleEl.firstChild.nodeValue = (req.customer_name || 'العميل');
   document.getElementById('chatSub').textContent = (req.device_type || '') + ' — ' + (req.customer_phone || '');
+  // علامة التوثيق للعميل: بنقرا verified من جدول customers برقم تليفونه
+  if (window.vrfPaint) {
+    window.vrfPaint(chatTitleEl, '', 'sm', true);   // هيدر الشات غامق
+    (async function () {
+      try {
+        const digits = String(req.customer_phone || '').replace(/\D/g, '');
+        const last10 = digits.slice(-10);
+        const variants = [String(req.customer_phone || ''), last10, '0' + last10, '20' + last10, '+20' + last10]
+          .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+        if (!variants.length) return;
+        const r = await supabaseClient.from('customers').select('verified').in('phone', variants).limit(1);
+        if (r && !r.error && r.data && r.data[0] && r.data[0].verified === true) {
+          window.vrfPaint(chatTitleEl, 'customer', 'sm', true);
+        }
+      } catch (e) {}
+    })();
+  }
   ov.classList.add('on');
   loadChat();
   if (chatTimer) clearInterval(chatTimer);

@@ -121,6 +121,11 @@
     var centerName = {};
     (centers || []).forEach(function (c) { if (c && c.id) centerName[String(c.id)] = txt(c.name); });
 
+    // خريطة الفنيين بالحساب: لو صف العميل فاضي، بنكمّل الاسم والموبايل من صف الفني
+    // (الفني بيكتب بياناته في profile.html وبتتحفظ على technicians)
+    var techByUser = {};
+    (technicians || []).forEach(function (t) { if (t && t.user_id) techByUser[String(t.user_id)] = t; });
+
     var accById = {};
     (accounts || []).forEach(function (a) { if (a && a.id) accById[String(a.id)] = a; });
 
@@ -136,14 +141,15 @@
         accId: a.id || null,
         custId: c.id || null,
         id: key,
-        full_name: txt(c.full_name) || txt(a.full_name),
-        phone: txt(c.phone) || txt(a.phone),
-        address: txt(c.address),
-        governorate: txt(a.governorate),
-        city: txt(a.city),
+        full_name: txt(c.full_name) || txt(a.full_name) || txt((techByUser[key] || {}).full_name),
+        phone: txt(c.phone) || txt(a.phone) || txt((techByUser[key] || {}).phone),
+        address: txt(c.address) || txt((techByUser[key] || {}).address),
+        governorate: txt(a.governorate) || txt((techByUser[key] || {}).governorate),
+        city: txt(a.city) || txt((techByUser[key] || {}).city),
         email: txt(c.email) || txt(a.email),
         created_at: c.created_at || a.created_at || '',
-        verified: !!a.verified,
+        // بنقرا من عمود الصف نفسه — ده اللي بيتكتب فيه فعلاً
+        verified: (typeof c.verified === 'boolean' ? c.verified : !!a.verified),
         ownerless: !c.user_id
       });
     });
@@ -564,59 +570,80 @@
     }
   }
 
+  // التوثيق بيتحفظ بدالة في الداتابيز (admin_set_verified) — لأن أي UPDATE مباشر
+  // على الجدول من المتصفح بيتمنع بـ RLS وبيرجع «نجح» وهو ماغيّرش ولا صف.
+  // وبعد الحفظ بنقرا القيمة تاني من الجدول، فاللي بيظهر هو اللي متخزّن فعلاً.
+  var VERIFY_TABLE = { customer: 'customers', tech: 'technicians', center: 'centers' };
+
+  async function readBack(table, id) {
+    try {
+      var r = await supabaseClient.from(table).select('verified').eq('id', id).maybeSingle();
+      if (r && !r.error && r.data) return { ok: true, value: r.data.verified === true };
+      return { ok: false, value: false };
+    } catch (e) { return { ok: false, value: false }; }
+  }
+
+  function rpcError(out) {
+    return ({
+      not_admin: 'مش مسموح — الحساب اللي داخل بيه مش أدمن (is_admin رجّعت false).',
+      no_row: 'مفيش صف بالمعرّف ده في الجدول، فمفيش حاجة اتغيرت.',
+      bad_kind: 'نوع الصف مش معروف للدالة.',
+      bad_id: 'معرّف الصف مش صح.',
+      no_function: 'الدالة admin_set_verified مش موجودة — شغّل ملف verify-fix-sql في سوبابيز → SQL Editor.'
+    })[out] || ('الحفظ ما تمش: ' + out);
+  }
+
   async function toggle(item, btn) {
     var v = !item.verified;
     var label = v ? 'توثيق' : 'إلغاء التوثيق';
     btn.disabled = true;
     btn.textContent = '...';
 
-    var done = false;
-    var msg = '';
+    var kind = (item.kind === 'center_tech') ? 'tech' : item.kind;
+    var table = VERIFY_TABLE[kind];
+    var rowId = (kind === 'customer') ? item.custId : (kind === 'tech' ? item.techId : item.id);
 
-    if (item.kind === 'center') {
-      var cRes = await supabaseClient.from('centers').update({ verified: v }).eq('id', item.id);
-      if (cRes && cRes.error) msg = friendly(cRes.error);
-      else done = true;
-    } else {
-      // ١) الحساب في accounts: هو المكان الأساسي للحفظ
-      if (item.accId) {
-        var aRes = await supabaseClient.from('accounts').update({
-          verified: v,
-          verified_at: v ? new Date().toISOString() : null
-        }).eq('id', item.accId);
-        if (aRes && aRes.error) msg = friendly(aRes.error);
-        else done = true;
-      }
-      // ٢) عميل مش متسجل في accounts: بنحفظ على صف customers نفسه
-      if (!done && item.kind === 'customer' && item.custId) {
-        var cuRes = await supabaseClient.from('customers').update({ verified: v }).eq('id', item.custId);
-        if (cuRes && cuRes.error) msg = friendly(cuRes.error);
-        else done = true;
-      }
-      // ٣) فني: الشارة بتقرا من technicians، فبنكتب عليه كمان
-      if (done && (item.kind === 'tech' || item.kind === 'center_tech')) {
-        try {
-          if (item.techId) await supabaseClient.from('technicians').update({ verified: v }).eq('id', item.techId);
-          else await supabaseClient.from('technicians').update({ verified: v }).eq('user_id', item.id);
-        } catch (e) {}
-      }
-      if (!done && !msg) {
-        msg = 'الحساب ده مش متسجل في accounts ولا customers، فمفيش مكان للحفظ — شغّل verify-sql وخلّيه يعمل حساب تاني.';
-      }
-    }
-
-    if (!done) {
+    function fail(text) {
       btn.disabled = false;
       btn.textContent = label;
-      rowNote(item, msg || 'مش قادر أحفظ', true);
+      rowNote(item, text, true);
+    }
+
+    if (!table || !rowId) {
+      fail('الصف ده مش متسجل في ' + (kind === 'customer' ? 'customers' : 'technicians') +
+        ' — مفيش صف أعدّل عليه. اربطه من تاب «بدون حساب» الأول.');
       return;
     }
 
-    item.verified = v;
+    var res = null;
+    try {
+      res = await supabaseClient.rpc('admin_set_verified', { p_kind: kind, p_id: rowId, p_value: v });
+    } catch (e) {
+      fail('الحفظ ما تمش: ' + (e && e.message ? e.message : e));
+      return;
+    }
+
+    if (res && res.error) { fail(friendly(res.error)); return; }
+    var out = res && res.data;
+    if (out && typeof out === 'object' && out.ok !== true) { fail(rpcError(out.error)); return; }
+
+    // بنقرا من الجدول: القيمة اللي بتظهر هي اللي متخزّنة
+    var back = await readBack(table, rowId);
+    if (!back.ok) {
+      fail('اتحفظ بس مش قادر أقرا الصف تاني — اعمل ريفريش وشوف.');
+      return;
+    }
+    if (back.value !== v) {
+      fail('الداتابيز رفضت التغيير (لسه ' + (back.value ? 'موثّق' : 'مش موثّق') +
+        '). يعني الحفظ اتمنع — شغّل verify-fix-sql وجرّب تاني.');
+      return;
+    }
+
+    item.verified = back.value;
     renderTabs();
     renderList();
     var again = document.querySelector('.vrf-row');
-    if (again) rowNote(item, v ? 'تم التوثيق ✓' : 'اتشال التوثيق', false);
+    if (again) rowNote(item, v ? 'تم التوثيق ✓ (اتحفظ)' : 'اتشال التوثيق ✓ (اتحفظ)', false);
   }
 
   function friendly(e) {

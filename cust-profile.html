@@ -266,13 +266,29 @@ $('saveBtn').addEventListener('click', async function () {
     localStorage.setItem('repair_customer_v1', JSON.stringify(saved));
   } catch (e) {}
 
-  // مزامنة مع جدول customers لو الأعمدة موجودة (بتتجاهل بهدوء لو مش موجودة)
+  // مزامنة مع جدول customers: الاسم والموبايل والعنوان بيتحفظوا في الصف نفسه كمان،
+  // مش في بيانات الحساب بس — عشان لوحة الأدمن وصفحة التوثيق بيقروا من الصف.
+  // (المحافظة والمدينة مش أعمدة في الجدول، فمكانها بيانات الحساب بس)
   try {
-    const up = await supabaseClient.from('customers')
-      .update({ governorate: governorate, city: city })
-      .eq('user_id', ME.id);
-    if (up && up.error && up.error.code !== '42703' && up.error.code !== '42501' && up.error.code !== 'PGRST204') {
-      console.warn('customers sync:', up.error.message);
+    let savedRow = false;
+    // الدالة دي بتتأكد إن التعديل على صف صاحب الحساب نفسه — أضمن من UPDATE مباشر
+    if (supabaseClient.rpc) {
+      const rpc = await supabaseClient.rpc('save_customer_profile', {
+        p_name: name, p_phone: phone, p_address: address || null
+      });
+      if (rpc && !rpc.error) savedRow = true;
+    }
+    // لو الدالة مش متشغّلة بعد، بنجرّب التحديث المباشر
+    if (!savedRow) {
+      const up = await supabaseClient.from('customers')
+        .update({ full_name: name, phone: phone, address: address || null })
+        .eq('user_id', ME.id);
+      if (up && !up.error) savedRow = true;
+      else if (up && up.error) console.warn('customers sync:', up.error.message);
+    }
+    if (!savedRow) {
+      say(msg, 'اتحفظ في حسابك، بس صف العميل ما اتحدّثش — شغّل ملف customers-save-sql في سوبابيز مرة واحدة.', '#b45309');
+      return;
     }
   } catch (e) {}
 

@@ -2163,8 +2163,15 @@
                 showAdmin();
                 return;
             }
-            showLoggedIn(true, session.user.id);
-            if (meta.role === 'technician') addTechLink();
+            // مشرف؟ بنسأل السيرفر (الدور في جدول admin_roles) — مش بنخمّن من الميتاداتا
+            supabaseClient.rpc('is_staff').then(function (r) {
+                if (r && !r.error && r.data === true) { showAdmin(); return; }
+                showLoggedIn(true, session.user.id);
+                if (meta.role === 'technician') addTechLink();
+            }).catch(function () {
+                showLoggedIn(true, session.user.id);
+                if (meta.role === 'technician') addTechLink();
+            });
         }
 
         try {
@@ -2520,7 +2527,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
   var techs = [];
   try {
-    supabaseClient.from('technicians').select('id, full_name, specialty').eq('is_active', true).then(function (r) {
+    supabaseClient.from('technicians').select('id, full_name, specialty, verified, center_id').eq('is_active', true).then(function (r) {
       techs = (r && r.data) || [];
     });
   } catch (e) {}
@@ -2550,7 +2557,15 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
     techs.forEach(function (t) {
       var hay = ((t.full_name || '') + ' ' + (t.specialty || '')).toLowerCase();
-      if (hay.indexOf(q) !== -1) found.push({ kind: 'tech', label: t.full_name || 'فني', sub: t.specialty || '' });
+      if (hay.indexOf(q) !== -1) {
+        found.push({
+          kind: 'tech',
+          label: t.full_name || 'فني',
+          sub: t.specialty || '',
+          // علامة التوثيق جنب الاسم — نفس خريطة verify-badge.js
+          role: (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : ''
+        });
+      }
     });
 
     found = found.slice(0, 8);
@@ -2569,6 +2584,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
       var left = document.createElement('span');
       left.textContent = f.label;
+      if (f.role && window.vrfPaint) window.vrfPaint(left, f.role, 'sm');
 
       var right = document.createElement('small');
       if (f.kind === 'service') {

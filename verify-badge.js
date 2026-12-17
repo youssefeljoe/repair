@@ -1,18 +1,23 @@
 /* ===== علامة التوثيق =====
-   زي علامة التوثيق في فيسبوك/إنستجرام/تيك توك: ختم دائري مسنن بلون الموقع البنفسجي،
-   وجواه علامة صح بيضا. SVG جوه الصفحة — مش صورة ولا إيموجي، فبتكبر وتصغر من غير ما تتكسر.
-   الاستخدام: vrfInto(element, isVerified) — أو vrfHtml() لو بتبني HTML بنفسك.
-   المتغير: window.vrfStyle = 'seal' | 'circle' | 'ring'  (الافتراضي seal) */
+   ختم/درع/كبسولة بلون الموقع، وجواه علامة صح بيضا. SVG جوه الصفحة — مش صورة
+   ولا إيموجي، فبتكبر وتصغر من غير ما تتكسر.
+
+   الشكل واللون بقوا إعداد بيتقرا من جدول verify_style (ملف verify-style-sql)،
+   ولو الجدول مش موجود أو فاضي بترجع الأشكال الافتراضية اللي جوه الملف ده.
+   يعني تغيير شكل «فني حر» مرة واحدة بيغيّرها لكل الفنيين في كل الصفحات.
+
+   الاستخدام: vrfInto(element, isVerified, withWord, role) — أو vrfHtml(withWord, role) */
 (function () {
-  var PURPLE = '#5B21B6';   // بنفسجي الموقع
-  var PURPLE_LIGHT = '#A78BFA'; // درجة تانية لعلامة الفني التابع لمركز
-  // مفتاح واحد: اقفله بـ false فترجع علامة الفني التابع لمركز زي أي فني
-  window.VRF_CENTER_SEAL = (typeof window.VRF_CENTER_SEAL === 'boolean') ? window.VRF_CENTER_SEAL : true;
-  var CSS = '.vrf{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:5px;line-height:0}' +
+  var PURPLE = '#5B21B6';        // بنفسجي الموقع
+  var PURPLE_LIGHT = '#A78BFA';
+  var GOLD = '#B45309';          // علامة الإدارة (مالك + مشرفين)
+
+  var CSS = '.vrf{display:inline-flex !important;align-items:center;vertical-align:middle;margin-inline-start:5px;line-height:0;opacity:1 !important}' +
     '.vrf svg{width:17px;height:17px;display:block}' +
-    '.vrf.with-word{display:inline-flex;align-items:center;gap:4px;line-height:1;margin-inline-start:6px;' +
-    'font-size:11.5px;font-weight:700;color:' + PURPLE + '}' +
-    '.vrf.with-word svg{width:15px;height:15px}';
+    '.vrf.with-word{display:inline-flex;align-items:center;gap:4px;line-height:1;margin-inline-start:6px;font-size:11.5px;font-weight:700;color:' + PURPLE + '}' +
+    '.vrf.with-word svg{width:15px;height:15px}' +
+    '.vrf.sm svg{width:13px;height:13px}' +
+    '.vrf.sm{margin-inline-start:4px}';
 
   if (!document.getElementById('vrfCss')) {
     var st = document.createElement('style');
@@ -21,102 +26,242 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  // ختم مسنن: ١٢ كورة صغيرة حوالين دايرة كبيرة — بيدوبوا في شكل واحد لما يبقوا نفس اللون
-  function scallop() {
+  /* ===== الأشكال ===== */
+  function scallop(teeth, color, r) {
+    teeth = teeth || 12; r = r || 9;
     var s = '';
-    for (var i = 0; i < 12; i++) {
-      var a = (i * 30) * Math.PI / 180;
-      s += '<circle cx="' + (12 + 9 * Math.cos(a)).toFixed(2) + '" cy="' + (12 + 9 * Math.sin(a)).toFixed(2) + '" r="2.45"/>';
+    for (var i = 0; i < teeth; i++) {
+      var a = (i * (360 / teeth)) * Math.PI / 180;
+      s += '<circle cx="' + (12 + r * Math.cos(a)).toFixed(2) + '" cy="' + (12 + r * Math.sin(a)).toFixed(2) + '" r="' + (teeth > 12 ? 2.15 : 2.45) + '"/>';
     }
-    return s + '<circle cx="12" cy="12" r="8.7"/>';
+    return '<g fill="' + color + '">' + s + '</g>';
+  }
+  var CHECK = 'M7.5 12.3l3 3 6-6.6';
+  function check(color) {
+    return '<path d="' + CHECK + '" fill="none" stroke="' + (color || '#fff') + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  function shieldPath() {
+    return 'M12 2.4l7.4 3v6.1c0 4.4-3 7.7-7.4 9.6-4.4-1.9-7.4-5.2-7.4-9.6V5.4z';
   }
 
-  // ===== أشكال الختم =====
-  function sealCore(mode, color) {
-    color = color || PURPLE;
-    if (mode === 'hollow') {
-      return '<g fill="' + color + '">' + scallop() + '</g>' +
-        '<circle cx="12" cy="12" r="6.9" fill="#fff"/>';
-    }
-    if (mode === 'ring') {
-      return '<g fill="' + color + '">' + scallop() + '</g>' +
-        '<circle cx="12" cy="12" r="7.3" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="2"/>';
-    }
-    if (mode === 'duo') {
-      return '<g fill="' + PURPLE_LIGHT + '">' + scallop() + '</g>' +
-        '<circle cx="12" cy="12" r="8.2" fill="' + color + '"/>';
-    }
-    if (mode === 'circle') return '<circle cx="12" cy="12" r="10.4" fill="' + color + '"/>';
-    return '<g fill="' + color + '">' + scallop() + '</g>';
+  /* على الخلفية الغامقة (الدرج وهيدر الشات): العلامة بتبقى كريمي والصح بلون الشريط.
+     الذهبي (الإدارة) بيبقى ذهبي فاتح عشان يفضل مميّز عن باقي الأدوار. */
+  var BAR_PURPLE = '#4C1D95';
+  var CREAM = '#FDF7EC';
+  var GOLD_LIGHT = '#F5B54A';
+  function darkPair(color) {
+    var gold = String(color || '').toUpperCase() === GOLD;
+    return gold ? { color: GOLD_LIGHT, check: BAR_PURPLE } : { color: CREAM, check: BAR_PURPLE };
   }
 
-  function checkPath(color) {
-    return '<path d="M7.5 12.3l3 3 6-6.6" fill="none" stroke="' + (color || '#fff') + '" stroke-width="2.2" ' +
-      'stroke-linecap="round" stroke-linejoin="round"/>';
+  /* بيرسم الشكل. filled=false يعني مفرّغ (خط بلون العلامة والجوه شفاف) */
+  function shapeSvg(shape, color, filled, teeth, onDark) {
+    var checkColor = '#fff';
+    if (onDark) {
+      var dp = darkPair(color);
+      color = dp.color;
+      checkColor = dp.check;
+      if (!filled) checkColor = color;
+    }
+    var fill = filled ? color : 'none';
+    var stroke = filled ? '' : ' stroke="' + color + '" stroke-width="2.1" stroke-linejoin="round"';
+    if (!onDark) checkColor = filled ? '#fff' : color;
+
+    if (shape === 'circle') {
+      return '<circle cx="12" cy="12" r="10.3" fill="' + fill + '"' + (filled ? '' : ' stroke="' + color + '" stroke-width="2.1"') + '/>' + check(checkColor);
+    }
+    if (shape === 'shield') {
+      return '<path d="' + shieldPath() + '" fill="' + fill + '"' + stroke + '/>' + check(checkColor);
+    }
+    if (shape === 'pill') {
+      return '<rect x="2.6" y="6.4" width="18.8" height="11.2" rx="5.6" fill="' + fill + '"' + (filled ? '' : ' stroke="' + color + '" stroke-width="2"') + '/>' + check(checkColor);
+    }
+    if (shape === 'hex') {
+      var pts = [];
+      for (var i = 0; i < 6; i++) {
+        var a = (Math.PI / 180) * (60 * i - 90);
+        pts.push((12 + 10.2 * Math.cos(a)).toFixed(2) + ',' + (12 + 10.2 * Math.sin(a)).toFixed(2));
+      }
+      return '<polygon points="' + pts.join(' ') + '" fill="' + fill + '"' + stroke + '/>' + check(checkColor);
+    }
+    var ringStroke = onDark ? checkColor : '#fff';
+    if (shape === 'ring') {
+      // الختم + حلقة جواه (شكل المركز)
+      return scallop(teeth || 12, color, 9) + '<circle cx="12" cy="12" r="8.7" fill="' + color + '"/>' +
+        '<circle cx="12" cy="12" r="6.4" fill="none" stroke="' + ringStroke + '" stroke-opacity=".95" stroke-width="1.5"/>' + check(checkColor);
+    }
+    // الافتراضي: ختم مسنن
+    return scallop(teeth || 12, color, 9) + '<circle cx="12" cy="12" r="8.7" fill="' + color + '"/>' + check(checkColor);
   }
 
-  /* ===== خريطة الدور → الختم =====
-     دور جديد (تاجر قطع غيار مثلاً) = سطر واحد هنا، مفيش رسم جديد.
-     أي دور مش موجود في الخريطة بياخد الختم المسنن. */
+  /* ===== الافتراضي (مجموعة A) — بيستخدم لو الجدول مش موجود ===== */
+  var DEFAULT_STYLE = {
+    admin:      { shape: 'scallop', color: GOLD,   filled: true, teeth: 16 },
+    owner:      { shape: 'scallop', color: GOLD,   filled: true, teeth: 16 },
+    moderator:  { shape: 'scallop', color: GOLD,   filled: true, teeth: 16 },
+    center:     { shape: 'ring',    color: PURPLE, filled: true },
+    center_tech:{ shape: 'ring',    color: PURPLE, filled: true },
+    parts:      { shape: 'ring',    color: PURPLE, filled: true },
+    tech:       { shape: 'scallop', color: PURPLE, filled: true },
+    customer:   { shape: 'circle',  color: PURPLE, filled: true }
+  };
+
   window.VRF_ROLE_NAMES = {
+    admin: 'إدارة',
+    owner: 'مالك الموقع / إدارة',
+    moderator: 'مشرف / إدارة',
     customer: 'عميل',
     tech: 'فني حر',
     center_tech: 'فني تابع لمركز',
     center: 'مركز',
     parts: 'تاجر قطع غيار'
   };
-  window.VRF_ROLES = {
-    customer:    { mode: 'circle' },  // دايرة مليانة
-    tech:        { mode: 'fill' },    // ختم مسنن (الافتراضي)
-    center:      { mode: 'ring' },    // ختم + حلقة جواه
-    parts:       { mode: 'ring' },    // التجار زي المركز
-    center_tech: { mode: 'ring' }     // تابع لمركز = نفس عيلة المركز
-  };
-  var ROLE_DEFAULT = { mode: 'fill' };
 
-  window.vrfRoleSvg = function (role, withWord) {
-    var spec = (window.VRF_ROLES && window.VRF_ROLES[role]) || ROLE_DEFAULT;
-    var roleName = window.VRF_ROLE_NAMES[role] || '';
-    var color = spec.color || PURPLE;
-    var checkColor = (spec.mode === 'hollow') ? color : '#fff';
+  // أسماء الشكل والألوان المسموحة — نفس القوايم اللي في لوحة الأدمن
+  window.VRF_SHAPES = ['scallop', 'ring', 'circle', 'shield', 'pill', 'hex'];
+  window.VRF_COLORS = [
+    { hex: '#5B21B6', name: 'بنفسجي' },
+    { hex: '#A78BFA', name: 'بنفسجي فاتح' },
+    { hex: '#B45309', name: 'ذهبي' },
+    { hex: '#0F766E', name: 'أخضر' },
+    { hex: '#1E3A8A', name: 'كحلي' },
+    { hex: '#111827', name: 'أسود' }
+  ];
+
+  var STYLE = null;   // { role: {shape,color,filled} } من الجدول
+
+  window.vrfSpec = function (role) {
+    var r = String(role || '');
+    if (STYLE && STYLE[r]) return STYLE[r];
+    if (DEFAULT_STYLE[r]) return DEFAULT_STYLE[r];
+    // دور جديد مش معروف: ختم بنفسجي (زي الفني الحر)
+    return DEFAULT_STYLE.tech;
+  };
+
+  function svgFor(role, onDark) {
+    var spec = window.vrfSpec(role);
+    var name = window.VRF_ROLE_NAMES[role] || '';
     return '<svg class="vrf-svg" viewBox="0 0 24 24" role="img" aria-label="موثّق" focusable="false">' +
-      '<title>' + ('موثّق' + (roleName ? ' · ' + roleName : '')) + '</title>' +
-      sealCore(spec.mode, color) + checkPath(checkColor) + '</svg>' +
+      '<title>' + ('موثّق' + (name ? ' · ' + name : '')) + '</title>' +
+      shapeSvg(spec.shape, spec.color, spec.filled !== false, spec.teeth, onDark) + '</svg>';
+  }
+
+  window.vrfRoleSvg = function (role, withWord, onDark) {
+    var spec = window.vrfSpec(role);
+    var name = window.VRF_ROLE_NAMES[role] || '';
+    return '<svg class="vrf-svg" viewBox="0 0 24 24" role="img" aria-label="موثّق" focusable="false">' +
+      '<title>' + ('موثّق' + (name ? ' · ' + name : '')) + '</title>' +
+      shapeSvg(spec.shape, spec.color, spec.filled !== false, spec.teeth, onDark) + '</svg>' +
       (withWord ? '<span class="vrf-word">موثّق</span>' : '');
+  };
+
+  // معاينة للوحة الأدمن: الشكل بلون معيّن قبل الحفظ
+  window.vrfPreview = function (shape, color, filled, onDark) {
+    return '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block">' +
+      shapeSvg(shape, color, filled !== false, null, onDark) + '</svg>';
   };
 
   // توافق قديم: vrfSvg(style, withWord, isCenter)
   window.vrfSvg = function (style, withWord, isCenter) {
-    if (isCenter && window.VRF_CENTER_SEAL !== false) return window.vrfRoleSvg('center_tech', withWord);
-    style = style || window.vrfStyle || 'seal';
-    var mode = (style === 'center') ? 'duo' : style;
-    var checkColor = (mode === 'hollow') ? PURPLE : '#fff';
-    return '<svg class="vrf-svg" viewBox="0 0 24 24" role="img" aria-label="موثّق" focusable="false">' +
-      '<title>موثّق</title>' + sealCore(mode, PURPLE) + checkPath(checkColor) + '</svg>' +
-      (withWord ? '<span class="vrf-word">موثّق</span>' : '');
+    if (isCenter) return window.vrfRoleSvg('center_tech', withWord);
+    return window.vrfRoleSvg(style === 'circle' ? 'customer' : 'tech', withWord);
   };
 
-  window.vrfHtml = function (withWord, role) {
-    return '<span class="vrf' + (withWord ? ' with-word' : '') + '">' +
-      (typeof role === 'string' ? window.vrfRoleSvg(role, withWord) : window.vrfSvg(null, withWord, !!role)) + '</span>';
+  window.vrfHtml = function (withWord, role, size, onDark) {
+    return '<span class="vrf' + (withWord ? ' with-word' : '') + (size === 'sm' ? ' sm' : '') + (onDark ? ' on-dark' : '') + '">' +
+      (typeof role === 'string' ? window.vrfRoleSvg(role, withWord, onDark) : svgFor('tech', onDark)) + '</span>';
   };
 
-  window.vrfChip = function (withWord, role) {
+  window.vrfChip = function (withWord, role, size, onDark) {
     var s = document.createElement('span');
-    s.className = 'vrf' + (withWord ? ' with-word' : '');
-    s.innerHTML = (typeof role === 'string' ? window.vrfRoleSvg(role, withWord) : window.vrfSvg(null, withWord, !!role));
+    s.className = 'vrf' + (withWord ? ' with-word' : '') + (size === 'sm' ? ' sm' : '') + (onDark ? ' on-dark' : '');
+    s.innerHTML = (typeof role === 'string' ? window.vrfRoleSvg(role, withWord, onDark) : svgFor('tech', onDark));
+    if (onDark) s.setAttribute('data-vrf-dark', '1');
     return s;
   };
 
-  window.vrfInto = function (node, isVerified, withWord, role) {
+  window.vrfInto = function (node, isVerified, withWord, role, size, onDark) {
     if (!node || !isVerified) return;
     if (node.querySelector && node.querySelector('.vrf')) return;
-    node.appendChild(window.vrfChip(withWord, role));
+    node.appendChild(window.vrfChip(withWord, role, size, onDark));
   };
 
-  /* ===== اختصار اسم المركز (أدمن) =====
-     بيتولد أوتوماتيك من اسم المركز — مفيش كتابة بالإيد.
-     «مركز النور للصيانة» → «النور» ، «ورشة الأمانة» → «الأمانة» */
+  /* vrfPaint(node, role, size, onDark) — بيحط العلامة أو بيشيلها لو الدور فاضي */
+  window.vrfPaint = function (node, role, size, onDark) {
+    if (!node) return;
+    var old = node.querySelector ? node.querySelector('.vrf') : null;
+    if (!role) { if (old) old.remove(); return; }
+    if (old) old.remove();
+    var chip = window.vrfChip(false, role, size || 'sm', onDark);
+    // لو جوه العنصر سطر تاني (زي #chatSub) بنحط العلامة جنب الاسم مش تحته
+    var sub = node.querySelector ? node.querySelector('#chatSub') : null;
+    if (sub && sub.parentNode === node) node.insertBefore(chip, sub);
+    else node.appendChild(chip);
+  };
+
+  /* ===== قراءة الإعداد من الداتابيز =====
+     بيتقرا مرة، بيتخزن في المتصفح ١٠ دقايق، ولو أي حاجة فشلت بنكمل بالافتراضي.
+     التغيير من لوحة الأدمن بيوصل لكل الناس في خلال المدة دي بدون ريفريش للكود. */
+  var KEY = 'repair_vrf_style_v1';
+  var TTL = 10 * 60 * 1000;
+
+  function fromCache() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.at || (Date.now() - o.at) > TTL) return null;
+      return o.rows || null;
+    } catch (e) { return null; }
+  }
+  function toCache(rows) {
+    try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), rows: rows })); } catch (e) {}
+  }
+  window.vrfClearCache = function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    STYLE = null;
+  };
+
+  function applyRows(rows) {
+    if (!rows || !rows.length) return;
+    var m = {};
+    rows.forEach(function (r) {
+      if (!r || !r.role) return;
+      m[String(r.role)] = {
+        shape: String(r.shape || 'scallop'),
+        color: String(r.color || PURPLE),
+        filled: r.filled !== false
+      };
+    });
+    // الإدارة: المالك والمشرف ليهم نفس العلامة
+    if (m.admin) { m.owner = m.admin; m.moderator = m.admin; }
+    STYLE = m;
+  }
+  window.vrfApplyStyle = applyRows;
+
+  (function loadStyle() {
+    var cached = fromCache();
+    if (cached) { applyRows(cached); return; }
+    try {
+      var c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient;
+      if (!c || !c.from) return;
+      c.from('verify_style').select('role,shape,color,filled').then(function (r) {
+        if (!r || r.error || !r.data || !r.data.length) return;
+        applyRows(r.data);
+        toCache(r.data);
+        // نعيد رسم العلامات اللي اتكتبت قبل ما نوصل للجدول
+        try {
+          Array.prototype.forEach.call(document.querySelectorAll('.vrf'), function (n) {
+            var role = n.getAttribute('data-vrf-role');
+            if (!role) return;
+            n.innerHTML = window.vrfRoleSvg(role, false, n.getAttribute('data-vrf-dark') === '1');
+          });
+        } catch (e) {}
+      }, function () {});
+    } catch (e) {}
+  })();
+
+  /* ===== اختصار اسم المركز (أدمن) ===== */
   var CENTER_WORDS = ['مركز', 'شركة', 'مؤسسة', 'ورشة', 'مصنع', 'محل', 'مجموعة', 'مراكز', 'لـ', 'لل'];
   window.vrfCenterCode = function (name) {
     var parts = String(name == null ? '' : name).trim().split(/\s+/).filter(Boolean);
