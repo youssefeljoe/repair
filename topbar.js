@@ -339,6 +339,34 @@
     return null;
   }
 
+  /* «طلباتي» في الشريط الجانبي — للفني بس (الفني بيقدر يطلب زي العميل)، والعميل عنده الزرار فوق */
+  function ensureMyOrders() {
+    if (!menu) return;
+    var role = (lastPaint && lastPaint.role) || '';
+    var isTech = (role === 'tech' || role === 'center_tech');
+    var ex = menu.querySelector('a[data-tb-myorders]');
+    if (!isTech) {
+      if (ex && ex.parentNode) ex.parentNode.removeChild(ex);
+      return;
+    }
+    if (ex) return;
+    var a = document.createElement('a');
+    a.setAttribute('data-tb-myorders', '1');
+    a.setAttribute('href', 'customer.html');
+    var ic = document.createElement('span');
+    ic.className = 'tb-ic';
+    ic.innerHTML = svgFor('طلباتي كعميل');
+    a.appendChild(ic);
+    a.appendChild(document.createTextNode('طلباتي'));
+    var home = null;
+    Array.prototype.slice.call(menu.querySelectorAll('a')).some(function (x) {
+      if (String(x.textContent || '').trim().indexOf('الرئيسية') === 0) { home = x; return true; }
+      return false;
+    });
+    if (home && home.parentNode) menu.insertBefore(a, home.nextSibling);
+    else menu.appendChild(a);
+  }
+
   function buildAccount() {
     if (!menu) return;
     // الكارت بيظهر في كل الصفحات — وفي اللوحة وصفحة المركز بيودّي على نفس اللوحة
@@ -404,6 +432,7 @@
       row.style.display = '';
       row.style.visibility = '';
       row.removeAttribute('aria-busy');
+      ensureMyOrders();
     }
 
     var lastPaint = { name: '', photo: '', role: '' };
@@ -1099,6 +1128,7 @@
     Array.prototype.slice.call(menu.querySelectorAll('a')).forEach(function (a) {
       if (String(a.className || '').indexOf('tb-brand') !== -1) return;
       if (String(a.className || '').indexOf('tb-acc') !== -1) return;
+      if (a.hasAttribute('data-tb-myorders')) return;
       if (special.indexOf(a) !== -1) return;
       var h = normKey(a.getAttribute('href'));
       if (keep.indexOf(a) === -1 || seenHref[h]) {
@@ -1110,6 +1140,7 @@
 
     buildAccount();
     ensureLogout();
+    ensureMyOrders();
 
     decorate();
     lastOrder = orderKey();
