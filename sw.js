@@ -8,7 +8,7 @@
    ينزّل نسخة جديدة بدل القديمة.
    ============================================================ */
 
-const VERSION = 'repair-2026-12-18-2';   /* خلي الاسم بيبدأ بـ repair- */
+const VERSION = 'repair-2026-12-18-3';   /* خلي الاسم بيبدأ بـ repair- */
 const CACHE_NAME = VERSION;
 
 /* مفتاح البوش العام (نفس اللي في push.js) — بيتحط بعد ما تعمل المفاتيح */
@@ -99,7 +99,8 @@ function isStaticImage(url) {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const fresh = await fetch(request);
+    /* cache:'no-store' — عشان تعديل الملفات يبان على طول مش بعد ١٠ دقايق كاش المتصفح */
+    const fresh = await fetch(new Request(request, { cache: 'no-store' }));
     if (fresh && fresh.status === 200 && fresh.type === 'basic') {
       cache.put(request, fresh.clone());
     }
