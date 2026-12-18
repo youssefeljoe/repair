@@ -3,6 +3,8 @@
   var firstSig = null;
   var lastTyped = 0;
   var checking = false;
+  var LOADED_AT = Date.now();
+  var lastReload = 0;
 
   document.addEventListener('input', function () { lastTyped = Date.now(); }, true);
   document.addEventListener('keydown', function () { lastTyped = Date.now(); }, true);
@@ -60,10 +62,16 @@
     if (firstSig === null) { firstSig = s; return; }
     if (s === firstSig) return;
 
+    // أول ١٢ ثانية بعد فتح الصفحة مفيش ريفريش: الصفحة لسه بترسم،
+    // والريفريش في اللحظة دي هو اللي بيعمل الرفة.
+    if (Date.now() - LOADED_AT < 12000) { firstSig = s; return; }
+    if (Date.now() - lastReload < 30000) { firstSig = s; return; }
+
     // فيه جديد: نستنى لو بيكتب أو فاتح شات
     if (chatOpen()) return;
     if (Date.now() - lastTyped < 15000) return;
 
+    lastReload = Date.now();
     location.reload();
   }
 

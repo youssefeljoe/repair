@@ -418,6 +418,7 @@ async function loadRequests(userId) {
     .limit(300);   // مش بنحمّل كل الطلبات اللي في النظام كل مرة
 
   if (error) {
+    try { document.body.classList.remove('tech-boot'); } catch (e) {}
     [generalList, offeredList, nearbyList].forEach(function (el) {
       if (el) el.textContent = 'حصل خطأ في تحميل الطلبات.';
     });
@@ -460,6 +461,8 @@ async function loadRequests(userId) {
   OFFERED_REQS = offered;
   markNewMessages(mine);
   refreshBell();
+  // أول تحميل: بنكشف القوايم بعد ما اتملت (مفيش وميض «جاري التحميل»)
+  try { document.body.classList.remove('tech-boot'); } catch (e) {}
 }
 
 // قفل صورة التكبير

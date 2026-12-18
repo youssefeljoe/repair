@@ -28,6 +28,7 @@
  if(c.i){var l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=c.i;}
 }catch(e){}})();</script>
 <style>
+  body.cust-boot .cust-wrap { visibility:hidden; }
   .cust-wrap { max-width: 900px; margin: 0 auto; padding: 28px 16px 60px; }
   .cust-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
   .cust-top h1 { color: #3B1578; font-size: 24px; margin: 0; }
@@ -215,7 +216,7 @@
 }
 </style>
 </head>
-<body>
+<body class="cust-boot">
 
 <header>
   <div class="logo">REPAIR<span>.</span></div>
@@ -389,6 +390,7 @@ function line(k, v) {
 function guestGate() {
   var wrap = document.querySelector('.cust-wrap');
   if (!wrap) return;
+  document.body.classList.remove('cust-boot');
   var ord = '';
   try { ord = new URLSearchParams(window.location.search).get('order') || ''; } catch (e) {}
   ord = String(ord).replace(/[^0-9A-Za-z\-]/g, '');
@@ -428,6 +430,9 @@ async function boot() {
       setTimeout(function () { fin(null); }, 4000);
     });
   }
+
+  // شبكة أمان: لو أي حاجة اتأخرت أو حصل خطأ، الصفحة تبان بعد ٨ ثواني على الأقصى
+  setTimeout(function () { try { document.body.classList.remove('cust-boot'); } catch (e) {} }, 8000);
 
   const session = await readySession();
   if (!session) { guestGate(); return; }
@@ -483,13 +488,19 @@ async function boot() {
   }).length;
 
 
+  // بنجهز الكروت في fragment ونحطها مرة واحدة — بدل ما الصفحة تترسم كارت كارت
+  const frag = document.createDocumentFragment();
+  const listBox = list;
+
   if (!rows.length) {
     const e = el('div', 'empty');
     e.appendChild(el('p', null, 'لسه مبعتتش أي طلب.'));
     const a = el('a', null, 'اطلب صيانة دلوقتي');
     a.href = 'index.html#contact';
     e.appendChild(a);
-    list.appendChild(e);
+    frag.appendChild(e);
+    list.appendChild(frag);
+    document.body.classList.remove('cust-boot');
     return;
   }
 
@@ -564,8 +575,12 @@ async function boot() {
       card.appendChild(xbtn);
     }
 
-    list.appendChild(card);
+    frag.appendChild(card);
   });
+
+  // مرة واحدة: الكروت كلها بتنزل مع بعض، وبعدها بنكشف الصفحة
+  list.appendChild(frag);
+  document.body.classList.remove('cust-boot');
 
   CUST_ROWS = rows;
   markNewMessages(rows);

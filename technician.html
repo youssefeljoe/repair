@@ -6,6 +6,7 @@
   /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
      لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
   html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+  body.tech-boot #listGeneral, body.tech-boot #listOffered, body.tech-boot #listNearby, body.tech-boot #mineList { visibility:hidden; }
 </style>
 <script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
 
@@ -644,7 +645,7 @@
 }
 </style>
 </head>
-<body>
+<body class="tech-boot">
 
   <header>
     <div class="logo">REPAIR<span>.</span></div>

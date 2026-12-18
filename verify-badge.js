@@ -192,6 +192,10 @@
   // نطاق اختياري: لو الصفحة حددت window.VRF_SCOPE، مفيش علامة تترسم برّه العنصر ده.
   // لوحة الأدمن بتستخدمه عشان العلامة تظهر في تاب «التوثيق» بس.
   function inScope(node) {
+    // الدرج/الهيدر بتاع الموقع مش جوه اللوحة — العلامة فيهم بتظهر في كل الصفحات
+    try {
+      if (node && node.closest && node.closest('.tb-acc, .tb-drawer, header')) return true;
+    } catch (e) {}
     var sel = window.VRF_SCOPE;
     if (!sel) return true;
     try {
@@ -387,4 +391,11 @@
       return Promise.resolve({});
     }
   };
+
+  /* أي حاجة رسمت علامة قبل ما الملف ده يوصل (زي الدرج) بتعيد الرسم هنا */
+  try {
+    setTimeout(function () {
+      try { window.dispatchEvent(new Event('repair:badge-ready')); } catch (e) {}
+    }, 0);
+  } catch (e) {}
 })();

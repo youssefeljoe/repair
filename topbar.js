@@ -436,6 +436,13 @@
       } catch (e) {}
     }
 
+    // لو verify-badge.js وصل بعد ما الدرج اترسم، بنعيد رسم العلامة
+    try {
+      window.addEventListener('repair:badge-ready', function () {
+        if (lastPaint && lastPaint.name) paint(lastPaint.name, lastPaint.photo, lastPaint.role);
+      });
+    } catch (e) {}
+
     // أي توثيق/إلغاء توثيق من اللوحة بيحدّث العلامة هنا فورًا
     try {
       window.addEventListener('repair:verified', function () {

@@ -322,6 +322,15 @@
       <div id="vrfDiag"></div>
       <div class="bar"><span class="count" id="vrfCount"></span></div>
       <div id="vrfList"></div>
+        <div class="cn-box" id="vrfStyleBox" data-owner="1" style="margin-top:18px">
+      <h3>شكل العلامة</h3>
+      <p class="cn-sub" style="font-size:12.5px;color:#697589;line-height:1.9;margin-bottom:10px">
+        الشكل واللون بيظهر لكل الناس على الموقع. غيّر اللي يعجبك واضغط «حفظ» — التغيير بيوصل للجميع في خلال دقايق.
+      </p>
+      <div id="vrfStyleRows"></div>
+      <button type="button" class="cn-mini" id="vrfStyleReset" style="margin-top:10px">رجّع الافتراضي للكل</button>
+      <div class="msg" id="vrfStyleMsg"></div>
+    </div>
     </section>
 
     <!-- ================= المراكز ================= -->
@@ -506,16 +515,6 @@
 
     <!-- ================= حسابي ================= -->
     <!-- ================= المشرفين (مالك بس) ================= -->
-    <div class="cn-box" id="vrfStyleBox" data-owner="1" style="margin-top:18px">
-      <h3>شكل العلامة</h3>
-      <p class="cn-sub" style="font-size:12.5px;color:#697589;line-height:1.9;margin-bottom:10px">
-        الشكل واللون بيظهر لكل الناس على الموقع. غيّر اللي يعجبك واضغط «حفظ» — التغيير بيوصل للجميع في خلال دقايق.
-      </p>
-      <div id="vrfStyleRows"></div>
-      <button type="button" class="cn-mini" id="vrfStyleReset" style="margin-top:10px">رجّع الافتراضي للكل</button>
-      <div class="msg" id="vrfStyleMsg"></div>
-    </div>
-
     <section class="adm-panel" id="panel-roles">
       <h2 class="adm-h">المشرفين</h2>
       <p class="adm-sub">المشرف بيفتح اللوحة ويشتغل على الطلبات والحسابات والتوثيق والمراكز والفنيين والعملاء. الهوية والقائمة والصفحة الرئيسية والمشرفين للمالك بس — والسيرفر بيرفض المشرف لو حاول يعملها من بره الصفحة.</p>
@@ -929,7 +928,18 @@
       return;
     }
 
-    all = res.data || [];
+    // اللي عنده صف فني بيظهر في تاب الفنيين بس — مش في العملاء كمان.
+    var techUids = {};
+    try {
+      var tRes = await supabaseClient.from('technicians').select('user_id').limit(1000);
+      if (tRes && !tRes.error && tRes.data) {
+        tRes.data.forEach(function (t) { if (t.user_id) techUids[String(t.user_id)] = true; });
+      }
+    } catch (e) {}
+
+    all = (res.data || []).filter(function (c) {
+      return !(c.user_id && techUids[String(c.user_id)]);
+    });
     render();
   }
 
