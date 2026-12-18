@@ -1761,6 +1761,54 @@
             return c;
         }
 
+        // بيبني جرس الإشعارات مرة واحدة (زرار + بانل + خلفية) ويرجّع true لو جاهز
+        function ensureBell() {
+            if (document.getElementById('notifBell')) return true;
+            var holder = document.querySelector('.header-actions');
+            if (!holder) return false;
+            var bell = document.createElement('button');
+            bell.type = 'button';
+            bell.id = 'notifBell';
+            bell.className = 'notif-bell';
+            bell.title = 'الإشعارات';
+            bell.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span class="nc"></span>';
+            bell.style.display = 'flex';
+            var tg = document.getElementById('navToggle');
+            if (tg) holder.insertBefore(bell, tg);
+            else holder.appendChild(bell);
+
+            var panel = document.createElement('div');
+            panel.id = 'notifPanel';
+            panel.className = 'bell-panel';
+            panel.innerHTML = '<div class="bell-head"><b>الإشعارات</b><div class="bell-acts">' +
+                '<button type="button" class="bell-readall" id="bellReadAll">تمييز الكل كمقروء</button>' +
+                '<button type="button" class="bell-x" id="bellClose" aria-label="إغلاق">&times;</button>' +
+                '</div></div><div class="bell-list" id="npList"></div>';
+            document.body.appendChild(panel);
+
+            var bov = document.createElement('div');
+            bov.className = 'bell-ov';
+            bov.id = 'bellOv';
+            document.body.appendChild(bov);
+
+            bell.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                if (panel.classList.contains('on')) { closeNotif(); return; }
+                openNotif();
+            });
+
+            document.addEventListener('click', function (ev) {
+                if (!ev.target || !ev.target.closest) return;
+                if (ev.target.closest('#bellReadAll')) { bellMarkAllRead(); return; }
+                if (ev.target.closest('#bellClose')) { closeNotif(); return; }
+                if (ev.target.id === 'bellOv') { closeNotif(); return; }
+                if (ev.target.closest('#notifBell') || ev.target.closest('#notifPanel')) return;
+                closeNotif();
+            });
+
+            return true;
+        }
+
         function showLoggedIn(isCustomer, uid) {
             if (done) return;
             done = true;
@@ -1796,52 +1844,7 @@
             }
 
             // جرس الإشعارات في الهيدر (منفصل عن «طلباتي»)
-            if (isCustomer && !document.getElementById('notifBell')) {
-                var holder = document.querySelector('.header-actions');
-                if (holder) {
-                    var bell = document.createElement('button');
-                    bell.type = 'button';
-                    bell.id = 'notifBell';
-                    bell.className = 'notif-bell';
-                    bell.title = 'الإشعارات';
-                    bell.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span class="nc"></span>';
-                    bell.style.display = 'flex';
-                    var tg = document.getElementById('navToggle');
-                    if (tg) holder.insertBefore(bell, tg);
-                    else holder.appendChild(bell);
-
-                    var panel = document.createElement('div');
-                    panel.id = 'notifPanel';
-                    panel.className = 'bell-panel';
-                    panel.innerHTML = '<div class="bell-head"><b>الإشعارات</b><div class="bell-acts">' +
-                        '<button type="button" class="bell-readall" id="bellReadAll">تمييز الكل كمقروء</button>' +
-                        '<button type="button" class="bell-x" id="bellClose" aria-label="إغلاق">&times;</button>' +
-                        '</div></div><div class="bell-list" id="npList"></div>';
-                    document.body.appendChild(panel);
-
-                    var bov = document.createElement('div');
-                    bov.className = 'bell-ov';
-                    bov.id = 'bellOv';
-                    document.body.appendChild(bov);
-
-                    bell.addEventListener('click', function (ev) {
-                        ev.preventDefault();
-                        if (panel.classList.contains('on')) { closeNotif(); return; }
-                        openNotif();
-                    });
-
-                    document.addEventListener('click', function (ev) {
-                        if (!ev.target || !ev.target.closest) return;
-                        if (ev.target.closest('#bellReadAll')) { bellMarkAllRead(); return; }
-                        if (ev.target.closest('#bellClose')) { closeNotif(); return; }
-                        if (ev.target.id === 'bellOv') { closeNotif(); return; }
-                        if (ev.target.closest('#notifBell') || ev.target.closest('#notifPanel')) return;
-                        closeNotif();
-                    });
-
-                    startBell(uid);
-                }
-            }
+            if (isCustomer && ensureBell()) startBell(uid);
 
             // تسجيل خروج جوه قائمة التلات شرطات
             if (isCustomer) navLogout();
@@ -1966,6 +1969,9 @@
         function bellMarkAllRead() {
             bellMark(BELL_KEYS);
             renderBell(BELL_LAST);
+            var b = document.getElementById('notifBell');
+            var c = b ? b.querySelector('.nc') : null;
+            if (c) c.style.display = 'none';
         }
 
         function cntClear() {
@@ -1975,12 +1981,10 @@
         }
 
         function startBell(uid) {
-            var el = document.getElementById('notifBell');
-            var cnt = el ? el.querySelector('.nc') : null;
-            var list = document.getElementById('npList');
-            if (!el || !cnt || !list) return;
-
             async function refreshBell() {
+                var el = document.getElementById('notifBell');
+                var cnt = el ? el.querySelector('.nc') : null;
+                var list = document.getElementById('npList');
                 try {
                     var phone = (ME_USER && ME_USER.user_metadata && ME_USER.user_metadata.phone)
                         ? String(ME_USER.user_metadata.phone).replace(/\D/g, '') : '';
@@ -2030,8 +2034,67 @@
                         } catch (e) {}
                     }
 
+                    // ===== تعليقات: جديد على صفحتي، وردود على تعليقاتي =====
+                    // (آخر ٥٠ بالكتير، ومش بنسأل لو مفيش مستخدم داخل)
+                    try {
+                        var cPage = await supabaseClient.from('tech_comments')
+                            .select('id, tech_user_id, author_id, author_name, body, parent_id, created_at')
+                            .eq('tech_user_id', uid)
+                            .eq('hidden', false)
+                            .order('created_at', { ascending: false })
+                            .limit(50);
+                        var cRows = (cPage && !cPage.error && cPage.data ? cPage.data : []);
+                        cRows.forEach(function (c) {
+                            if (String(c.author_id) === String(uid)) return;  // تعليقي أنا
+                            if (c.parent_id) return;                          // الردود ليها مصدر تاني تحت
+                            items.push({
+                                key: 'c:' + c.id,
+                                kind: 'chat',
+                                title: (c.author_name || 'حد') + ' علّق على صفحتك',
+                                sub: String(c.body || '').slice(0, 60),
+                                meta: (c.created_at ? new Date(c.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''),
+                                onClick: function () {
+                                    window.location.href = 'tech-profile.html?id=' + encodeURIComponent(String(c.tech_user_id || ''));
+                                }
+                            });
+                        });
+
+                        // تعليقاتي أنا → أي رد عليها مش منّي
+                        var cMine = await supabaseClient.from('tech_comments')
+                            .select('id')
+                            .eq('author_id', uid)
+                            .order('created_at', { ascending: false })
+                            .limit(50);
+                        var myIds = (cMine && !cMine.error && cMine.data ? cMine.data : []).map(function (x) { return x.id; });
+                        if (myIds.length) {
+                            var cRep = await supabaseClient.from('tech_comments')
+                                .select('id, tech_user_id, author_id, author_name, body, parent_id, created_at')
+                                .in('parent_id', myIds)
+                                .eq('hidden', false)
+                                .order('created_at', { ascending: false })
+                                .limit(50);
+                            var rRows = (cRep && !cRep.error && cRep.data ? cRep.data : []);
+                            var doneRep = {};
+                            rRows.forEach(function (c) {
+                                if (String(c.author_id) === String(uid)) return;
+                                if (doneRep[c.id]) return;
+                                doneRep[c.id] = true;
+                                items.push({
+                                    key: 'c:' + c.id,
+                                    kind: 'chat',
+                                    title: (c.author_name || 'حد') + ' رد على تعليقك',
+                                    sub: String(c.body || '').slice(0, 60),
+                                    meta: (c.created_at ? new Date(c.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''),
+                                    onClick: function () {
+                                        window.location.href = 'tech-profile.html?id=' + encodeURIComponent(String(c.tech_user_id || ''));
+                                    }
+                                });
+                            });
+                        }
+                    } catch (e) {}
+
                     if (!ids.length && !items.length) {
-                        cnt.style.display = 'none';
+                        if (cnt) cnt.style.display = 'none';
                         renderBell([]);
                         return;
                     }
@@ -2094,10 +2157,20 @@
 
                     var read = bellRead();
                     var unseen = items.filter(function (o) { return !read[o.key]; }).length;
-                    if (unseen) {
+
+                    // حساب الإدارة مبقى ليه جرس ثابت — بنعمله بس لما يبقى فيه إشعار
+                    if (!document.getElementById('notifBell')) {
+                        if (!unseen) return;
+                        if (!ensureBell()) return;
+                        el = document.getElementById('notifBell');
+                        cnt = el ? el.querySelector('.nc') : null;
+                        list = document.getElementById('npList');
+                    }
+
+                    if (unseen && cnt) {
                         cnt.textContent = unseen > 9 ? '9+' : String(unseen);
                         cnt.style.display = 'flex';
-                    } else {
+                    } else if (cnt) {
                         cnt.style.display = 'none';
                     }
 
@@ -2122,7 +2195,7 @@
         }
 
         // الأدمن: «لوحة التحكم» في أي صفحة، ومفيش «طلباتي» ولا جرس
-        function showAdmin() {
+        function showAdmin(uid) {
             if (done) return;
             done = true;
 
@@ -2137,6 +2210,9 @@
 
             // تسجيل الخروج مكانه في قائمة التلات شرط بس
             navLogout();
+
+            // جرس الإشعارات لحساب الإدارة كمان (إشعارات التعليقات على صفحته)
+            try { if (uid) startBell(uid); } catch (e) {}
         }
 
         // الفني مسموح له يستخدم الصفحة الرئيسية عادي زي العميل،
@@ -2169,12 +2245,12 @@
             ME_USER = session.user;
             var meta = session.user.user_metadata || {};
             if (isAdmin(session.user)) {
-                showAdmin();
+                showAdmin(session.user.id);
                 return;
             }
             // مشرف؟ بنسأل السيرفر (الدور في جدول admin_roles) — مش بنخمّن من الميتاداتا
             supabaseClient.rpc('is_staff').then(function (r) {
-                if (r && !r.error && r.data === true) { showAdmin(); return; }
+                if (r && !r.error && r.data === true) { showAdmin(session.user.id); return; }
                 showLoggedIn(true, session.user.id);
                 if (meta.role === 'technician') addTechLink();
             }).catch(function () {
