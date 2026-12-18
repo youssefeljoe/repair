@@ -898,7 +898,7 @@
         var row = res.row;
         var kind = res.kind === 'tech' && row.center_id ? 'center_tech' : res.kind;
         // العنوان بيتبع الصف الحقيقي (فني/عميل/مركز) مش الدور اللي اترسم بيه
-        if (titleEl && !/^(admin|owner|moderator)$/.test(t.role || '')) {
+        if (titleEl && box.getAttribute('data-vrf-admin') !== '1' && !/^(admin|owner|moderator)$/.test(t.role || '')) {
           titleEl.textContent = ROLE_TITLE[kind] || titleEl.textContent;
         }
         var centerId = (res.kind === 'center') ? row.id : row.center_id;
@@ -946,11 +946,29 @@
       title.textContent = ROLE_TITLE[t.role] || 'حساب موثق';
       title.style.cssText = 'font-weight:800;font-size:13.5px;color:#4C1D95;margin-bottom:4px';
       box.appendChild(title);
-      box.appendChild(line('العلامة دي معناها إن الإدارة راجعت بيانات الحساب وأكدتها.'));
+      var note = line('العلامة دي معناها إن الإدارة راجعت بيانات الحساب وأكدتها.');
+      box.appendChild(note);
 
       document.body.appendChild(box);
       place(box, chip);
       details(box, t, title);
+      adminFix(box, t, title, note);
+    }
+
+    // حساب من الإدارة (admin_roles): العنوان والشرح يبقوا «إدارة» مهما كان الدور اللي اترسمت بيه العلامة
+    function adminFix(box, t, title, note) {
+      if (!t || !t.uid || !window.vrfStaffFetch || !window.vrfRoleFor) return;
+      var p;
+      try { p = window.vrfStaffFetch([t.uid]); } catch (e) { return; }
+      Promise.resolve(p).then(function () {
+        try {
+          if (!document.getElementById(POP_ID)) return;
+          if (window.vrfRoleFor(t.uid, '') !== 'admin') return;
+          box.setAttribute('data-vrf-admin', '1');
+          title.textContent = 'إدارة';
+          note.textContent = 'حساب إدارة — بياناته كاملة، مش بيتحسب في «الأقرب»، ومش بيوصله طلبات.';
+        } catch (e) {}
+      }, function () {});
     }
 
     document.addEventListener('click', function (e) {

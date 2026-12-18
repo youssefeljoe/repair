@@ -296,12 +296,13 @@ function render() {
     body.appendChild(nm);
 
     var parts = [];
-    if (sort === 'near' && nearScore(t) > 0) {
+    if (!t.__admin && sort === 'near' && nearScore(t) > 0) {
       parts.push((myCity && t.city === myCity) ? 'في منطقتك' : 'في محافظتك');
     }
     var firstSpec = String(t.specialty || '').split(/[،,]/)[0].trim();
     if (firstSpec) parts.push(firstSpec);
-    var areaText = t.city || String(t.address || '').split(/[-،,]/)[0].trim() || t.governorate || '';
+    // حساب الإدارة: بنكتب «كل المحافظات» بدل محافظة/مدينة/عنوان
+    var areaText = t.__admin ? 'كل المحافظات' : (t.city || String(t.address || '').split(/[-،,]/)[0].trim() || t.governorate || '');
     if (areaText) parts.push(areaText);
 
     var sp = document.createElement('div');
@@ -367,10 +368,21 @@ async function load() {
     return t;
   });
 
-  // فلتر المحافظات ثابت وبياخد نفس لستة الـ 27 محافظة اللي في فورم الطلب (GOVS)
-  // الصفحة بتفتح على «كل المحافظات» — من غير ما نختار محافظة المستخدم لوحده
-  var govSel = document.getElementById('gov');
-  if (govSel) govSel.value = '';
+  // الإدارة (admin_roles) بتظهر عادي في القايمة، بس من غير مكان ومن غير طلب:
+  // نفس مصدر العلامة الذهبية (staff_ids_for).
+  try {
+    var ids = ALL.map(function (t) { return t.user_id; }).filter(Boolean);
+    if (ids.length && supabaseClient.rpc) {
+      var sRes = await supabaseClient.rpc('staff_ids_for', { p_ids: ids });
+      if (!sRes.error && sRes.data && sRes.data.length) {
+        var staff = {};
+        sRes.data.forEach(function (id) { staff[String(id)] = true; });
+        ALL.forEach(function (t) { t.__admin = !!staff[String(t.user_id || '')]; });
+      }
+    }
+  } catch (e) { /* لو الدالة مش موجودة، القايمة تفضل زي ما هي */ }
+
+  // فلتر المحافظات بيبدأ على «كل المحافظات» — مش على محافظة المستخدم
 
   render();
 }

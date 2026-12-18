@@ -82,6 +82,36 @@
   .state a { color:#4C1D95; font-weight:700; }
 </style>
 <style>
+/* ===== تعليقات واقتراحات ===== */
+  .cmt-card { margin-top:18px; }
+  .cmt-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  .cmt-head h2 { font-size:17px; color:#3B1578; }
+  .cmt-count { background:#F5F1FF; color:#4C1D95; border:1px solid #E4DBF7; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; }
+  .cmt-empty { color:#8A83A3; font-size:13.5px; line-height:1.9; padding:6px 0 2px; }
+  .cmt-item { border-top:1px solid #F1ECFA; padding:14px 0 4px; }
+  .cmt-item:first-of-type { border-top:none; }
+  .cmt-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .cmt-who { font-weight:800; color:#3B1578; font-size:13.5px; }
+  .cmt-role { background:#FFF4E5; color:#B45309; border:1px solid #F8D8A8; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:800; }
+  .cmt-when { color:#94a3b8; font-size:11.5px; margin-inline-start:auto; }
+  .cmt-body { color:#334155; font-size:13.5px; line-height:2; white-space:pre-line; }
+  .cmt-reply { margin:10px 0 0 0; padding-inline-start:14px; border-inline-start:3px solid #E4DBF7; }
+  .cmt-reply .cmt-who { font-size:13px; }
+  .cmt-actions { margin-top:8px; display:flex; align-items:center; gap:16px; }
+  .cmt-mini { background:none; border:none; color:#6D28D9; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; padding:4px 0; }
+  .cmt-form { margin-top:16px; border-top:1px solid #F1ECFA; padding-top:14px; }
+  .cmt-form textarea { width:100%; min-height:90px; border:1.5px solid #E4DBF7; border-radius:12px; padding:12px; font-family:inherit; font-size:13.5px; line-height:1.9; resize:vertical; background:#FDFCFF; }
+  .cmt-form textarea:focus { outline:none; border-color:#C4B5FD; }
+  .cmt-row { display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .cmt-send { background:#4C1D95; color:#fff; border:none; border-radius:10px; padding:11px 18px; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; }
+  .cmt-send:disabled { opacity:.6; cursor:default; }
+  .cmt-msg { font-size:12.5px; font-weight:700; }
+  .cmt-login { background:#FBF9FF; border:1px dashed #D8CCF5; border-radius:12px; padding:14px; text-align:center; font-size:13.5px; color:#4C1D95; font-weight:700; }
+  .cmt-login a { color:#4C1D95; }
+  .cmt-replying { background:#F5F1FF; border:1px solid #E4DBF7; border-radius:10px; padding:7px 10px; font-size:12px; color:#4C1D95; font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .cmt-replying button { background:none; border:none; color:#6D28D9; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; margin-inline-start:auto; }
+</style>
+<style>
 /* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
 @media (max-width: 640px) {
   header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
@@ -176,9 +206,18 @@
       if (!d.error && d.data) done = d.data.length;
     } catch (e) {}
 
+    var isAdmin = false;
+    try {
+      if (t.user_id && supabaseClient.rpc) {
+        var st = await supabaseClient.rpc('staff_ids_for', { p_ids: [t.user_id] });
+        isAdmin = !!(st && !st.error && st.data && st.data.length);
+      }
+    } catch (e) {}
+
     var specs = String(t.specialty || '').split(/[،,\/|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
     var area = [t.governorate, t.city].filter(Boolean).join(' - ') ||
                (t.address ? String(t.address).split(' - ')[0] : '');
+    if (isAdmin) area = 'كل المحافظات';   // حساب الإدارة: بنكتب «كل المحافظات» بدل محافظة/مدينة
 
     var since = '';
     if (t.created_at) {
@@ -187,7 +226,7 @@
 
     // بنسأل عن دور صاحب الصفحة بس قبل الرسم
     try { if (window.vrfStaffFetch) { await window.vrfStaffFetch([t.user_id]); } } catch (e) {}
-
+    // صاحب الصفحة إداري؟ (مالك/مشرف) — بياناته تظهر، بس من غير مكان ومن غير طلب
     var html = '';
     html += '<div class="card">';
     html += '<div class="top">';
@@ -218,13 +257,28 @@
     html += '</div>';
 
     html += '<div class="acts">';
-    html += '<button type="button" class="btn main" id="askBtn">اطلب الفني ده</button>';
-    html += '<a class="btn line" href="technicians.html">فنيين تانيين</a>';
-    html += '</div>';
-    html += '<p class="note">لما تطلب، بنبعتلك أقرب فني متاح — والفني ده هيتحط في أول الاختيارات.</p>';
+    if (isAdmin) {
+      // حساب الإدارة: مفيش زرار طلب خالص
+      html += '<a class="btn line" href="technicians.html">فنيين تانيين</a>';
+      html += '</div>';
+      html += '<p class="note">الحساب ده تابع لإدارة الموقع.</p>';
+    } else {
+      html += '<button type="button" class="btn main" id="askBtn">اطلب الفني ده</button>';
+      html += '<a class="btn line" href="technicians.html">فنيين تانيين</a>';
+      html += '</div>';
+      html += '<p class="note">لما تطلب، بنبعتلك أقرب فني متاح — والفني ده هيتحط في أول الاختيارات.</p>';
+    }
     html += '</div>';
 
     view.innerHTML = html;
+    // العلامة في h1 لازم تعرف دورها ورقم صاحب الصفحة، عشان كارت العلامة يكتب «إدارة» صح
+    try {
+      var _ch = view.querySelector('.who h1 .vrf');
+      if (_ch) {
+        _ch.setAttribute('data-vrf-role', tRole || '');
+        _ch.setAttribute('data-vrf-uid', String(t.user_id || ''));
+      }
+    } catch (e) {}
     // نفس الحكاية: لو صورة الفني مش بتحمّل، بنعرض الحرف بدالها
     (function () {
       var im = view.querySelector('.avatar img');
@@ -234,6 +288,11 @@
         if (par) par.textContent = (t.full_name || '?').trim().charAt(0);
       });
     })();
+
+    // قسم التعليقات والاقتراحات — على صفحة حساب الإدارة بس، وغير كده مفيش أي حاجة ولا أي استعلام
+    if (isAdmin) {
+      try { await initComments(t, isAdmin); } catch (e) {}
+    }
 
     var ask = document.getElementById('askBtn');
     if (ask) {
@@ -245,6 +304,230 @@
         window.location.href = 'index.html#contact';
       });
     }
+  }
+
+
+  /* ================= تعليقات واقتراحات ================= */
+  function cmtUser() {
+    return supabaseClient.auth.getSession().then(function (r) {
+      return (r && r.data && r.data.session && r.data.session.user) || null;
+    }, function () { return null; });
+  }
+
+  function cmtDate(s) {
+    try {
+      var d = new Date(s);
+      return d.toLocaleDateString('ar-EG', { day: '2-digit', month: 'long', year: 'numeric' }) + ' — ' +
+             d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;   // كله textContent — مفيش HTML من المستخدم
+    return n;
+  }
+
+  function cmtRow(c, me, canReply, isStaff, onReply, onHide) {
+    var item = node('div', 'cmt-item');
+
+    var top = node('div', 'cmt-top');
+    top.appendChild(node('span', 'cmt-who', c.author_name || 'مستخدم'));
+    if (String(c.author_role || '') === 'admin') top.appendChild(node('span', 'cmt-role', 'إدارة'));
+    top.appendChild(node('span', 'cmt-when', cmtDate(c.created_at)));
+    item.appendChild(top);
+
+    item.appendChild(node('div', 'cmt-body', c.body || ''));
+
+    var acts = node('div', 'cmt-actions');
+    if (canReply) {
+      var rb = node('button', 'cmt-mini', 'رد');
+      rb.type = 'button';
+      rb.addEventListener('click', function () { onReply(c); });
+      acts.appendChild(rb);
+    }
+    if (isStaff) {
+      var hb = node('button', 'cmt-mini', 'إخفاء');
+      hb.type = 'button';
+      hb.style.color = '#b45309';
+      hb.addEventListener('click', function () { onHide(c); });
+      acts.appendChild(hb);
+    }
+    if (acts.childNodes.length) item.appendChild(acts);
+    return item;
+  }
+
+  async function initComments(t, techIsAdmin) {
+    var card = node('div', 'card cmt-card');
+    card.id = 'cmtCard';
+    view.appendChild(card);
+
+    var me = await cmtUser();
+    var meStaff = false;
+    if (me && supabaseClient.rpc) {
+      try {
+        var ms = await supabaseClient.rpc('staff_ids_for', { p_ids: [me.id] });
+        meStaff = !!(ms && !ms.error && ms.data && ms.data.length);
+      } catch (e) { meStaff = false; }
+    }
+    var isOwner = !!(me && t.user_id && String(me.id) === String(t.user_id));
+    var canReply = !!(me && (isOwner || meStaff || techIsAdmin));
+    var canHide = !!meStaff;
+
+    var head = node('div', 'cmt-head');
+    head.appendChild(node('h2', '', 'اكتب تعليق أو اقتراح'));
+    var countEl = node('span', 'cmt-count', '0');
+    head.appendChild(countEl);
+    card.appendChild(head);
+
+    var listBox = node('div', '');
+    card.appendChild(listBox);
+
+    var formBox = node('div', 'cmt-form');
+    card.appendChild(formBox);
+
+    var replyTo = null;
+
+    function loadList() {
+      return supabaseClient.from('tech_comments')
+        .select('*')
+        .eq('tech_user_id', t.user_id)
+        .eq('hidden', false)
+        .order('created_at', { ascending: true })
+        .then(function (r) {
+          if (r && r.error) {
+            listBox.innerHTML = '';
+            listBox.appendChild(node('div', 'cmt-empty',
+              'مش قادر أحمّل التعليقات دلوقتي — جرّب تحديث الصفحة.'));
+            return;
+          }
+          render(r.data || []);
+        }, function () {
+          listBox.innerHTML = '';
+          listBox.appendChild(node('div', 'cmt-empty', 'مش قادر أحمّل التعليقات دلوقتي.'));
+        });
+    }
+
+    function render(rows) {
+      listBox.innerHTML = '';
+      countEl.textContent = String(rows.length);
+
+      if (!rows.length) {
+        listBox.appendChild(node('div', 'cmt-empty', 'لسه مفيش تعليقات — كن أول واحد يكتب رأيه.'));
+        return;
+      }
+
+      var byParent = {};
+      var roots = [];
+      rows.forEach(function (c) {
+        if (c.parent_id) {
+          if (!byParent[c.parent_id]) byParent[c.parent_id] = [];
+          byParent[c.parent_id].push(c);
+        } else roots.push(c);
+      });
+
+      function hide(c) {
+        supabaseClient.from('tech_comments').update({ hidden: true }).eq('id', c.id).then(function (r) {
+          if (r && r.error) { alert('مش قادر أخفي التعليق: ' + (r.error.message || '')); return; }
+          loadList();
+        });
+      }
+
+      roots.forEach(function (c) {
+        listBox.appendChild(cmtRow(c, me, canReply, canHide, startReply, hide));
+        (byParent[c.id] || []).forEach(function (rep) {
+          var wrap = node('div', 'cmt-reply');
+          wrap.appendChild(cmtRow(rep, me, canReply, canHide, startReply, hide));
+          listBox.appendChild(wrap);
+        });
+      });
+    }
+
+    function startReply(c) {
+      replyTo = c.id;
+      renderForm();
+      var ta = formBox.querySelector('textarea');
+      if (ta) { ta.focus(); }
+    }
+
+    function renderForm() {
+      formBox.innerHTML = '';
+
+      if (!me) {
+        var box = node('div', 'cmt-login');
+        box.appendChild(node('span', '', 'سجل دخول عشان تعلّق. '));
+        var a = node('a', '', 'تسجيل الدخول');
+        a.href = 'login.html';
+        box.appendChild(a);
+        formBox.appendChild(box);
+        return;
+      }
+
+      if (replyTo) {
+        var chip = node('div', 'cmt-replying', 'بترد على تعليق');
+        var cancel = node('button', '', 'إلغاء');
+        cancel.type = 'button';
+        cancel.addEventListener('click', function () { replyTo = null; renderForm(); });
+        chip.appendChild(cancel);
+        formBox.appendChild(chip);
+      }
+
+      var ta = document.createElement('textarea');
+      ta.placeholder = 'اكتب تعليقك أو اقتراحك...';
+      ta.maxLength = 1000;
+      formBox.appendChild(ta);
+
+      var row = node('div', 'cmt-row');
+      var send = node('button', 'cmt-send', replyTo ? 'أضف الرد' : 'أضف تعليق');
+      send.type = 'button';
+      var msgEl = node('span', 'cmt-msg', '');
+      row.appendChild(send);
+      row.appendChild(msgEl);
+      formBox.appendChild(row);
+
+      send.addEventListener('click', function () {
+        var body = String(ta.value || '').trim();
+        if (body.length < 2) {
+          msgEl.style.color = '#b91c1c';
+          msgEl.textContent = 'اكتب حاجة الأول.';
+          return;
+        }
+        send.disabled = true;
+        msgEl.style.color = '#6B6480';
+        msgEl.textContent = 'جاري الإرسال...';
+
+        var payload = {
+          tech_user_id: t.user_id,
+          author_id: me.id,
+          author_name: String((me.user_metadata && me.user_metadata.full_name) || ''),
+          body: body,
+          parent_id: replyTo || null
+        };
+
+        supabaseClient.from('tech_comments').insert([payload]).then(function (r) {
+          send.disabled = false;
+          if (r && r.error) {
+            msgEl.style.color = '#b91c1c';
+            msgEl.textContent = 'مش اتبعت: ' + (r.error.message || '');
+            return;
+          }
+          ta.value = '';
+          replyTo = null;
+          renderForm();
+          var m = formBox.querySelector('.cmt-msg');
+          if (m) { m.style.color = '#15803d'; m.textContent = 'اتضاف ✓'; }
+          loadList();
+        }, function (e) {
+          send.disabled = false;
+          msgEl.style.color = '#b91c1c';
+          msgEl.textContent = 'مش اتبعت: ' + (e && e.message ? e.message : '');
+        });
+      });
+    }
+
+    renderForm();
+    loadList();
   }
 
   boot().catch(function () { state('حصل خطأ في التحميل. <a href="technicians.html">شوف كل الفنيين</a>'); });
