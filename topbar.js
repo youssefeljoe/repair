@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var CSS = "header{position:relative;}\n.nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:2px solid #E4DBF7;border-radius:10px;background:#fff;color:#4C1D95;cursor:pointer;padding:0;flex:0 0 auto;}\n.nav-toggle:hover{border-color:#4C1D95;background:#F7F3FF;}\n.tb-overlay{position:fixed;inset:0;background:rgba(20,10,40,.5);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;z-index:9400;}\n.tb-overlay.tb-on{opacity:1;visibility:visible;}\n.tb-drawer{position:fixed !important;top:0 !important;left:0 !important;right:auto !important;bottom:auto !important;width:min(340px,86vw) !important;height:100vh !important;height:100dvh !important;max-height:none !important;overflow-y:auto;overflow-x:hidden;display:flex !important;flex-direction:column !important;flex-wrap:nowrap !important;justify-content:flex-start !important;align-items:stretch !important;gap:3px;background:linear-gradient(170deg,#4C1D95 0%,#3B1578 55%,#2B0F5C 100%) !important;border:none !important;border-radius:0 !important;box-shadow:18px 0 44px rgba(20,10,40,.34);padding:14px 12px 22px !important;margin:0 !important;z-index:9500;transform:translateX(-100%);visibility:hidden;transition:transform .26s ease,visibility .26s ease;}\n.tb-drawer.tb-on{transform:translateX(0);visibility:visible;}\n.tb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px 14px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.16);flex:0 0 auto;}\n.tb-head .tb-brand{font-size:18px;font-weight:800;color:#fff;letter-spacing:.6px;direction:ltr;display:inline-block;text-decoration:none !important;cursor:pointer;}\n.tb-drawer a.tb-brand{display:inline-block !important;width:auto !important;min-height:0 !important;padding:0 !important;margin:0 !important;background:none !important;border:none !important;gap:0 !important;font-size:18px !important;font-weight:800 !important;letter-spacing:.6px !important;text-decoration:none !important;line-height:1.2;}\n.tb-drawer a.tb-brand:hover,.tb-drawer a.tb-brand:active{background:none !important;}\na.tb-logo-link{text-decoration:none !important;cursor:pointer;}\na.tb-logo-link:hover,a.tb-logo-link:active,a.tb-logo-link:focus{text-decoration:none !important;}\nhtml.tb-sticky header{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;width:100% !important;z-index:9200 !important;transform:translateY(0);transition:transform .2s ease,box-shadow .2s ease;will-change:transform;box-shadow:0 4px 16px rgba(20,10,40,.07);}\nhtml.tb-sticky.tb-hdr-hide header{transform:translateY(-102%) !important;box-shadow:none;}\nhtml.tb-sticky body.tb-lock header{transform:translateY(0) !important;}\n.tb-hdr-space{display:block;width:100%;height:0;margin:0;padding:0;border:0;}\nhtml:not(.tb-ready) #mainNav,html:not(.tb-ready) #siteMenu{visibility:hidden !important;}\nhtml.tb-noanim .tb-drawer,html.tb-noanim .tb-overlay,html.tb-noanim header{transition:none !important;}\n.tb-drawer a.tb-acc{display:flex !important;flex-direction:row !important;align-items:center !important;gap:11px !important;width:auto !important;min-height:0 !important;padding:10px 12px !important;margin:2px 2px 12px !important;border-radius:14px !important;background:rgba(255,255,255,.12) !important;border:1px solid rgba(255,255,255,.18) !important;text-decoration:none !important;flex:0 0 auto !important;}\n.tb-drawer a.tb-acc:hover,.tb-drawer a.tb-acc:active{background:rgba(255,255,255,.2) !important;}\n.tb-acc .tb-acc-av{width:40px;height:40px;border-radius:50%;background:#f49b36;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;line-height:1;overflow:hidden;flex:0 0 auto;}\n.tb-acc .tb-acc-av img{width:100%;height:100%;object-fit:cover;display:block;}\n.tb-acc .tb-acc-tx{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:right;}\n.tb-acc .tb-acc-tx b{font-size:14.5px;font-weight:800;color:#fff !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;display:inline-flex;align-items:center;gap:6px;min-width:0;}\n.tb-acc .tb-acc-tx small{font-size:11.5px;color:rgba(255,255,255,.78) !important;font-weight:600;}\n.tb-acc .tb-acc-ch{margin-inline-start:auto;width:18px;height:18px;color:rgba(255,255,255,.72);flex:0 0 auto;}\n.tb-acc .tb-acc-ch svg{width:18px;height:18px;display:block;}\n.tb-head span.tb-brand::after{content:'.';color:#f49b36;margin-left:1px;}\n.tb-close{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.15);color:#fff;font-size:20px;line-height:1;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;padding:0;transition:background .18s;}\n.tb-close:hover{background:rgba(255,255,255,.28);}\n.tb-drawer>a,.tb-drawer>div{flex:0 0 auto !important;width:100% !important;box-sizing:border-box;}\n.tb-drawer a{display:flex !important;flex-direction:row !important;direction:rtl !important;justify-content:flex-start !important;align-items:center;gap:11px;text-align:right !important;width:100% !important;box-sizing:border-box;min-height:50px;padding:0 14px !important;border-radius:12px !important;color:#fff !important;text-decoration:none !important;font-size:15px !important;font-weight:700 !important;background:none !important;border:none !important;white-space:normal !important;flex:0 0 auto;letter-spacing:.2px;transition:background .16s;}\n.tb-drawer a::before,.tb-drawer a::marker{display:none !important;content:none !important;}\n.tb-drawer a:hover,.tb-drawer a:active{background:rgba(255,255,255,.13) !important;}\n.tb-drawer a.tb-active{background:rgba(255,255,255,.19) !important;}\n.tb-drawer a.tb-active::after{content:'';width:3px;height:22px;border-radius:2px;background:#f49b36;margin-left:auto;flex:0 0 auto;}\n.tb-ic{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 auto;opacity:.95;}\n.tb-ic svg{width:19px;height:19px;display:block;}\n.tb-drawer a.tb-logout,.tb-drawer a.nav-logout{color:#FFC078 !important;background:rgba(244,155,54,.14) !important;border:1px solid rgba(244,155,54,.34) !important;margin-top:4px;font-weight:800 !important;}\n.tb-drawer a.tb-logout:hover,.tb-drawer a.nav-logout:hover{background:rgba(244,155,54,.24) !important;}\n.tb-drawer .nav-sep,.tb-drawer .tb-sep{height:1px;background:rgba(255,255,255,.14);margin:9px 8px;flex:0 0 auto;}\n.tb-js header .close-x,.tb-js header .nav-close,.tb-js header .menu-close{display:none !important;}\nbody.tb-lock{overflow:hidden;}\n.tb-js #mainNav:not([data-tb]),.tb-js #siteMenu:not([data-tb]){visibility:hidden !important;}";
+  var CSS = "header{position:relative;}\n.nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:2px solid #E4DBF7;border-radius:10px;background:#fff;color:#4C1D95;cursor:pointer;padding:0;flex:0 0 auto;}\n.nav-toggle:hover{border-color:#4C1D95;background:#F7F3FF;}\n.tb-overlay{position:fixed;inset:0;background:rgba(20,10,40,.5);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;z-index:9400;}\n.tb-overlay.tb-on{opacity:1;visibility:visible;}\n.tb-drawer{position:fixed !important;top:0 !important;left:0 !important;right:auto !important;bottom:auto !important;width:min(340px,86vw) !important;height:100vh !important;height:100dvh !important;max-height:none !important;overflow-y:auto;overflow-x:hidden;display:flex !important;flex-direction:column !important;flex-wrap:nowrap !important;justify-content:flex-start !important;align-items:stretch !important;gap:3px;background:linear-gradient(170deg,#4C1D95 0%,#3B1578 55%,#2B0F5C 100%) !important;border:none !important;border-radius:0 !important;box-shadow:18px 0 44px rgba(20,10,40,.34);padding:14px 12px 22px !important;margin:0 !important;z-index:9500;transform:translateX(-100%);visibility:hidden;transition:transform .26s ease,visibility .26s ease;}\n.tb-drawer.tb-on{transform:translateX(0);visibility:visible;}\n.tb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 6px 14px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.16);flex:0 0 auto;}\n.tb-head .tb-brand{font-size:18px;font-weight:800;color:#fff;letter-spacing:.6px;direction:ltr;display:inline-block;text-decoration:none !important;cursor:pointer;}\n.tb-drawer a.tb-brand{display:inline-block !important;width:auto !important;min-height:0 !important;padding:0 !important;margin:0 !important;background:none !important;border:none !important;gap:0 !important;font-size:18px !important;font-weight:800 !important;letter-spacing:.6px !important;text-decoration:none !important;line-height:1.2;}\n.tb-drawer a.tb-brand:hover,.tb-drawer a.tb-brand:active{background:none !important;}\na.tb-logo-link{text-decoration:none !important;cursor:pointer;}\na.tb-logo-link:hover,a.tb-logo-link:active,a.tb-logo-link:focus{text-decoration:none !important;}\nhtml.tb-sticky header{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;width:100% !important;z-index:9200 !important;transform:translateY(0);transition:transform .2s ease,box-shadow .2s ease;will-change:transform;box-shadow:0 4px 16px rgba(20,10,40,.07);}\nhtml.tb-sticky.tb-hdr-hide header{transform:translateY(-102%) !important;box-shadow:none;}\nhtml.tb-sticky body.tb-lock header{transform:translateY(0) !important;}\n.tb-hdr-space{display:block;width:100%;height:0;margin:0;padding:0;border:0;}\nhtml:not(.tb-ready) #mainNav,html:not(.tb-ready) #siteMenu{visibility:hidden !important;}\nhtml.tb-noanim .tb-drawer,html.tb-noanim .tb-overlay,html.tb-noanim header{transition:none !important;}\n.tb-drawer a.tb-acc{display:flex !important;flex-direction:row !important;align-items:center !important;gap:11px !important;width:auto !important;min-height:0 !important;padding:10px 12px !important;margin:2px 2px 12px !important;border-radius:14px !important;background:rgba(255,255,255,.12) !important;border:1px solid rgba(255,255,255,.18) !important;text-decoration:none !important;flex:0 0 auto !important;}\n.tb-drawer a.tb-acc:hover,.tb-drawer a.tb-acc:active{background:rgba(255,255,255,.2) !important;}\n.tb-acc .tb-acc-av{width:40px;height:40px;border-radius:50%;background:#f49b36;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;line-height:1;padding-bottom:2px;box-sizing:border-box;overflow:hidden;flex:0 0 auto;}\n.tb-acc .tb-acc-av img{width:100%;height:100%;object-fit:cover;display:block;}\n.tb-acc .tb-acc-tx{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:right;}\n.tb-acc .tb-acc-tx b{font-size:14.5px;font-weight:800;color:#fff !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;display:inline-flex;align-items:center;gap:6px;min-width:0;}\n.tb-acc .tb-acc-tx small{font-size:11.5px;color:rgba(255,255,255,.78) !important;font-weight:600;}\n.tb-acc .tb-acc-ch{margin-inline-start:auto;width:18px;height:18px;color:rgba(255,255,255,.72);flex:0 0 auto;}\n.tb-acc .tb-acc-ch svg{width:18px;height:18px;display:block;}\n.tb-head span.tb-brand::after{content:'.';color:#f49b36;margin-left:1px;}\n.tb-close{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.15);color:#fff;font-size:20px;line-height:1;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;padding:0;transition:background .18s;}\n.tb-close:hover{background:rgba(255,255,255,.28);}\n.tb-drawer>a,.tb-drawer>div{flex:0 0 auto !important;width:100% !important;box-sizing:border-box;}\n.tb-drawer a{display:flex !important;flex-direction:row !important;direction:rtl !important;justify-content:flex-start !important;align-items:center;gap:11px;text-align:right !important;width:100% !important;box-sizing:border-box;min-height:50px;padding:0 14px !important;border-radius:12px !important;color:#fff !important;text-decoration:none !important;font-size:15px !important;font-weight:700 !important;background:none !important;border:none !important;white-space:normal !important;flex:0 0 auto;letter-spacing:.2px;transition:background .16s;}\n.tb-drawer a::before,.tb-drawer a::marker{display:none !important;content:none !important;}\n.tb-drawer a:hover,.tb-drawer a:active{background:rgba(255,255,255,.13) !important;}\n.tb-drawer a.tb-active{background:rgba(255,255,255,.19) !important;}\n.tb-drawer a.tb-active::after{content:'';width:3px;height:22px;border-radius:2px;background:#f49b36;margin-left:auto;flex:0 0 auto;}\n.vrf{cursor:pointer;}\n.tb-ic{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 auto;opacity:.95;}\n.tb-ic svg{width:19px;height:19px;display:block;}\n.tb-drawer a.tb-logout,.tb-drawer a.nav-logout{color:#FFC078 !important;background:rgba(244,155,54,.14) !important;border:1px solid rgba(244,155,54,.34) !important;margin-top:4px;font-weight:800 !important;}\n.tb-drawer a.tb-logout:hover,.tb-drawer a.nav-logout:hover{background:rgba(244,155,54,.24) !important;}\n.tb-drawer .nav-sep,.tb-drawer .tb-sep{height:1px;background:rgba(255,255,255,.14);margin:9px 8px;flex:0 0 auto;}\n.tb-js header .close-x,.tb-js header .nav-close,.tb-js header .menu-close{display:none !important;}\nbody.tb-lock{overflow:hidden;}\n.tb-js #mainNav:not([data-tb]),.tb-js #siteMenu:not([data-tb]){visibility:hidden !important;}";
 
   var SITE = [
     { text: 'الرئيسية',    href: 'index.html',           keys: ['index.html', 'index.html#home', '#home'] },
@@ -51,8 +51,19 @@
     'طلباتي كعميل': '<path d="M8 6h11"/><path d="M8 12h11"/><path d="M8 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>'
   };
 
+  /* الإملاء بيتغير من صفحة لصفحة (شركاؤنا / شركائنا) — بنوحّد الحروف قبل ما ندور على الأيقونة */
+  function iconKey(txt) {
+    var t = String(txt || '').trim();
+    if (ICONS[t]) return t;
+    var a = t.replace(/ؤ/g, 'ئ').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+    if (ICONS[a]) return a;
+    var b = t.replace(/ئ/g, 'ؤ').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+    if (ICONS[b]) return b;
+    return '';
+  }
+
   function svgFor(txt) {
-    var d = ICONS[txt];
+    var d = ICONS[txt] || ICONS[iconKey(txt)];
     if (!d) return '';
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
   }
@@ -83,7 +94,7 @@
 
     var ic = document.createElement('span');
     ic.className = 'tb-ic';
-    ic.innerHTML = svgFor(ICONS[label] ? label : '__link');
+    ic.innerHTML = svgFor(iconKey(label) || '__link');
     a.appendChild(ic);
     a.appendChild(document.createTextNode(label));
     return a;
@@ -134,7 +145,7 @@
       if (String(a.className || '').indexOf('tb-brand') !== -1) { a.classList.remove('tb-active'); return; }
       if (String(a.className || '').indexOf('tb-acc') !== -1) { a.classList.remove('tb-active'); return; }
       var t = String(a.textContent || '').trim();
-      var d = ICONS[t] ? t : (isLogout(a) ? 'تسجيل خروج' : '');
+      var d = iconKey(t) || (isLogout(a) ? 'تسجيل خروج' : '');
       if (d && !a.querySelector('.tb-ic')) {
         var ic = document.createElement('span');
         ic.className = 'tb-ic';
@@ -330,39 +341,107 @@
 
   function buildAccount() {
     if (!menu) return;
-    // اللوحة وصفحة المركز: صف الحساب مش بيظهر (اللوحة نفسها هي حسابهم)
+    // الكارت بيظهر في كل الصفحات — وفي اللوحة وصفحة المركز بيودّي على نفس اللوحة
     var pth = String(location.pathname || '').toLowerCase();
-    if (pth.indexOf('admin') !== -1 || (pth.indexOf('center') !== -1 && pth.indexOf('center-') === -1)) {
-      var oldRow = menu.querySelector('.tb-acc');
-      if (oldRow && oldRow.parentNode) oldRow.parentNode.removeChild(oldRow);
-      return;
-    }
+    var isAdminPage = pth.indexOf('admin') !== -1;
+    var isCenterPage = (pth.indexOf('center') !== -1 && pth.indexOf('center-') === -1);
+    var accHref = isAdminPage ? 'admin.html' : (isCenterPage ? 'center.html' : findProfileHref());
+    var accLabel = isAdminPage ? 'لوحة الإدارة' : (isCenterPage ? 'لوحة المركز' : 'الملف الشخصي');
     var row = menu.querySelector('.tb-acc');
     // رسمة واحدة بس: أي نداء تاني (retry أو normalize) ما بيعيدش الرسم
     if (row && row.__tbPainted) {
-      row.setAttribute('href', findProfileHref());
+      row.setAttribute('href', accHref);
       return;
     }
     if (!row) {
       row = document.createElement('a');
       row.className = 'tb-acc';
       row.innerHTML = '<span class="tb-acc-av"></span>' +
-        '<span class="tb-acc-tx"><b></b><small>الملف الشخصي</small></span>' +
-        '<span class="tb-acc-ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></span>';
+        '<span class="tb-acc-tx"><b></b><small>' + accLabel + '</small></span>';
       var head = menu.querySelector('.tb-head');
       if (head && head.nextSibling) menu.insertBefore(row, head.nextSibling);
       else if (head) menu.appendChild(row);
       else menu.insertBefore(row, menu.firstChild);
     }
-    row.setAttribute('href', findProfileHref());
+    row.setAttribute('href', accHref);
+
+    /* ذاكرة قصيرة للصف: نفس الاسم والصورة والعلامة في كل صفحة،
+       ومن غير ما نستنى الشبكة كل مرة. مفتاحها الحساب نفسه. */
+    var ACC_KEY = 'repair:acc:v1';
+    function readCache(u) {
+      try {
+        var o = JSON.parse(localStorage.getItem(ACC_KEY) || 'null');
+        if (o && u && String(o.id) === String(u.id) && o.name) return o;
+      } catch (e) {}
+      return null;
+    }
+    function writeCache(rec) {
+      try { localStorage.setItem(ACC_KEY, JSON.stringify(rec)); } catch (e) {}
+    }
+    function hideRow() {
+      row.style.visibility = 'hidden';
+      row.style.display = 'none';
+      row.removeAttribute('aria-busy');
+    }
+    /* الاسم من بيانات الحساب المحفوظة — بس لو اسم حقيقي (مش رقم ولا إيميل) */
+    function metadataRecord(u) {
+      var m = (u && u.user_metadata) || {};
+      var n = String(m.full_name || m.name || m.display_name || '').trim();
+      if (!n) return null;
+      return { name: n, photo: m.avatar_url || '' };
+    }
+    /* رسمة واحدة للصف: نفس الداتا = مش بنعيد الرسم */
+    var accKey = '';
+    function applyRecord(u, rec, role) {
+      if (!rec || !String(rec.name || '').trim()) { hideRow(); return; }
+      var key = [rec.name, rec.photo || '', role || ''].join('|');
+      if (key === accKey) return;
+      accKey = key;
+      paint(rec.name, rec.photo, role);
+      setChipUid(row.querySelector('.tb-acc-tx b'), u && u.id);
+      writeCache({ id: u && u.id, name: rec.name, photo: rec.photo, role: role || '', verified: rec.verified === true });
+      row.__tbPainted = true;
+      row.style.display = '';
+      row.style.visibility = '';
+      row.removeAttribute('aria-busy');
+    }
 
     var lastPaint = { name: '', photo: '', role: '' };
     var STAFF = '';   // 'admin' لو الحساب مالك أو مشرف (الاتنين ليهم نفس العلامة)
 
+    function setChipUid(node, uid) {
+      if (!node || uid == null) return;
+      var ch = node.querySelector ? node.querySelector('.vrf') : null;
+      if (ch) ch.setAttribute('data-vrf-uid', String(uid));
+    }
+
+    /* حالة التوثيق من نفس مصدر قايمة الفنيين: عمود verified في صف الفني/العميل.
+       بتتنادى بعد الرسم، فلو الصف اتوثّق بعد آخر زيارة العلامة تظهر على طول. */
+    function ensureBadge(u) {
+      if (!u || !u.id || !window.vrfPaint) return;
+      var b = row.querySelector('.tb-acc-tx b');
+      if (!b) return;
+      if (STAFF) return;                       // علامة الإدارة الذهبية اترسمت خلاص
+      if (b.querySelector('.vrf')) { setChipUid(b, u.id); return; }
+      lookupRow(u).then(function (rec) {
+        var role = (rec && rec.verified === true) ? (rec.role || '') : '';
+        if (!role) return;
+        var bb = row.querySelector('.tb-acc-tx b');
+        if (!bb) return;
+        window.vrfPaint(bb, role, 'sm', true);
+        setChipUid(bb, u.id);
+        var cacheRec = readCache(u) || { id: u.id, name: String(bb.textContent || '').trim(), photo: '' };
+        cacheRec.role = role;
+        cacheRec.verified = true;
+        writeCache(cacheRec);
+      }).catch(function () {});
+    }
+
     function paint(name, photo, role) {
       var av = row.querySelector('.tb-acc-av');
       var b = row.querySelector('.tb-acc-tx b');
-      var label = String(name || '').trim() || 'حسابي';
+      var label = String(name || '').trim();
+      if (!label) { hideRow(); return; }
       lastPaint = { name: name, photo: photo, role: role || '' };
       if (b) b.textContent = label;
       // علامة التوثيق جنب الاسم (نفس خريطة verify-badge.js، مقاس صغير).
@@ -410,6 +489,18 @@
       return window.supabaseClient || null;
     }
 
+    /* أرقام محتملة لنفس الموبايل: 01xxxxxxxxx، ومن غير كود الدولة، وآخر 11 رقم */
+    function phoneVariants(u) {
+      var m = (u && u.user_metadata) || {};
+      var raw = String(m.phone || (u && u.phone) || '').replace(/\D/g, '');
+      var out = [];
+      function add(v) { if (/^01\d{9}$/.test(v) && out.indexOf(v) === -1) out.push(v); }
+      add(raw);
+      add(raw.slice(-11));
+      if (raw.length > 11) add('0' + raw.slice(-10));
+      return out;
+    }
+
     function lookupRow(u) {
       var sb = sbClient();
       if (!sb) return Promise.resolve(null);
@@ -422,11 +513,34 @@
         } catch (e) { return Promise.resolve(null); }
       }
 
+      // صفوف كتير قديمة user_id بتاعها فاضي، فالبحث بالحساب لوحده بيرجع «مفيش».
+      // بنكمّل بالرقم (نفس رقم التسجيل) على صفوف لسه مش مربوطة بحساب.
+      function byPhone(ph) {
+        if (!ph || !ph.length) return Promise.resolve([null, null]);
+        function q(table) {
+          try {
+            return sb.from(table).select('*').in('phone', ph).limit(1).then(function (r) {
+              var row = (r && !r.error && r.data && r.data[0]) ? r.data[0] : null;
+              return (row && !row.user_id) ? row : null;   // صف مربوط بحساب تاني مش بنلمسه
+            }, function () { return null; });
+          } catch (e) { return Promise.resolve(null); }
+        }
+        return Promise.all([q('technicians'), q('customers')]).then(function (r) {
+          return [r[0], r[1]];
+        }).catch(function () { return [null, null]; });
+      }
+
       return Promise.all([
         one('technicians', 'user_id', u.id),
         one('customers', 'user_id', u.id),
         one('accounts', 'id', u.id)
       ]).then(function (res) {
+        var t = res[0] || null, c = res[1] || null, a = res[2] || null;
+        if (t || c) return [t, c, a];
+        return byPhone(phoneVariants(u)).then(function (p) {
+          return [p[0], p[1], a];
+        });
+      }).then(function (res) {
         var t = res[0] || null, c = res[1] || null, a = res[2] || null;
 
         var techName = t ? String(t.full_name || '').trim() : '';
@@ -438,7 +552,7 @@
         var role = t ? (t.center_id ? 'center_tech' : 'tech') : (c ? 'customer' : '');
         var verified = !!((t && t.verified === true) || (c && c.verified === true) || (a && a.verified === true));
 
-        if (!name && !photo && !verified) return null;
+        if (!name && !photo && !verified) return { name: '', photo: '', role: role, verified: false, table: '' };
         return { name: name, photo: photo, role: role, verified: verified, table: t ? 'technicians' : (c ? 'customers' : 'accounts') };
       }).catch(function () { return null; });
     }
@@ -452,38 +566,58 @@
        الاستثناء الوحيد: لو القراءة فشلت أو خدت أكتر من ٢.٥ ثانية، بنرسم
        من بيانات الحساب المحفوظة مرة واحدة وبنقفل. */
     var painted = false;
-    row.style.visibility = 'hidden';
-    row.setAttribute('aria-busy', 'true');
+    // لو فيه نسخة محفوظة من نفس الحساب، الصف بيظهر بيها في نفس اللحظة (من غير أي انتظار)
+    var earlyRec = readCache(cachedUser());
+    if (earlyRec) { applyRecord(cachedUser(), earlyRec, earlyRec.role || ''); }
+    else { row.style.visibility = 'hidden'; row.setAttribute('aria-busy', 'true'); }
 
     function finish(u, resolved, pubRole) {
-      if (painted) return;
-      painted = true;
-      var m = (u && u.user_metadata) || {};
-      var cachedName = String(m.full_name || m.name || m.display_name || '').trim() || fromUser(u);
-      var cachedPhoto = m.avatar_url || '';
-      var name = (resolved && resolved.name) ? resolved.name : cachedName;
-      var photo = (resolved && resolved.photo) ? resolved.photo : cachedPhoto;
-      var role = STAFF
-        || ((resolved && resolved.verified === true) ? resolved.role : '')
-        || pubRole || '';
-      paint(name, photo, role);
-      row.__tbPainted = true;
-      row.style.visibility = '';
-      row.removeAttribute('aria-busy');
+      // الصف موجود بس من غير اسم؟ بناخد الاسم من بيانات الحساب — الكارت ما يختفيش
+      if (resolved && !String(resolved.name || '').trim()) {
+        var metaName = metadataRecord(u);
+        if (metaName) { resolved.name = metaName.name; resolved.photo = resolved.photo || metaName.photo; }
+      }
+      var rec = resolved || readCache(u);
+      var role = STAFF || (rec && rec.verified === true ? (rec.role || '') : '') || pubRole || '';
+      if (!rec) {
+        // مفيش قراءة ولا كاش: بنستخدم اسم الحساب المحفوظ، وبنحفظه عشان يثبت بعد كده
+        var meta = metadataRecord(u);
+        if (meta) { applyRecord(u, meta, role); return; }
+        if (!row.__tbPainted) hideRow();
+        return;
+      }
+      applyRecord(u, rec, role || (rec.role || ''));
     }
 
     // نفس المصدر اللي القوايم بتستخدمه (verify-badge: جدول الفنيين/العملاء + verified)
     function publicVerified(u) {
-      if (!window.vrfMap || !u) return Promise.resolve('');
+      if (!u) return Promise.resolve('');
       var id = String(u.id);
-      return Promise.all([
-        window.vrfMap('technicians', 'user_id'),
-        window.vrfMap('customers', 'user_id')
-      ]).then(function (m) {
+      var maps = (window.vrfMap)
+        ? Promise.all([window.vrfMap('technicians', 'user_id'), window.vrfMap('customers', 'user_id')])
+        : Promise.resolve([{}, {}]);
+      return maps.then(function (m) {
         var t = m[0] || {}, c = m[1] || {};
         if (t[id]) return 'tech';
         if (c[id]) return 'customer';
-        return '';
+        // الصفوف القديمة اللي user_id بتاعها فاضي: بنسأل بالرقم
+        var ph = phoneVariants(u);
+        var sb = sbClient();
+        if (!ph.length || !sb || !sb.from) return '';
+        function q(table) {
+          try {
+            return sb.from(table).select('user_id, verified, center_id, phone').in('phone', ph).limit(1)
+              .then(function (r) {
+                var row = (r && !r.error && r.data && r.data[0]) ? r.data[0] : null;
+                return (row && !row.user_id && row.verified === true) ? row : null;
+              }, function () { return null; });
+          } catch (e) { return Promise.resolve(null); }
+        }
+        return Promise.all([q('technicians'), q('customers')]).then(function (r) {
+          if (r[0]) return r[0].center_id ? 'center_tech' : 'tech';
+          if (r[1]) return 'customer';
+          return '';
+        });
       }).catch(function () { return ''; });
     }
 
@@ -495,6 +629,13 @@
         return (v === 'owner' || v === 'moderator') ? 'admin' : '';
       }).catch(function () { return ''; });
     }
+
+    // أول حاجة: لو فيه نسخة محفوظة من نفس الحساب، الصف يظهر بيها على طول
+    (function () {
+      var cu = cachedUser();
+      var cr = readCache(cu);
+      if (cr) applyRecord(cu, cr, cr.role || '');
+    })();
 
     function resolve() {
       var early = cachedUser();
@@ -520,13 +661,19 @@
     }
 
     var timedOut = false;
-    var guard = setTimeout(function () { timedOut = true; finish(cachedUser(), null); }, 2500);
+    var guard = setTimeout(function () {
+      timedOut = true;
+      if (row.__tbPainted) return;      // اترسم خلاص — مفيش داعي لأي رسم احتياطي
+      finish(cachedUser(), null);
+    }, 4000);
 
     resolve().then(function (res) {
       clearTimeout(guard);
       if (timedOut || painted) return;      // الرسم الاحتياطي سبق
       if (!res || !res.u) { finish(cachedUser(), null, ''); return; }
       finish(res.u, res.row, res.pub);
+      ensureBadge(res.u);
+      setTimeout(function () { ensureBadge(cachedUser() || res.u); }, 1600);
       ensureLogout(res.u);
     }).catch(function () { clearTimeout(guard); finish(cachedUser(), null); });
 
@@ -535,11 +682,11 @@
       window.addEventListener('repair:verified', function () {
         var u = cachedUser();
         if (!u) return;
-        lookupRow(u).then(function (row) {
-          if (!row) return;
-          painted = false;
-          row = row;
-          finish(u, row);
+        lookupRow(u).then(function (rec) {
+          if (!rec) return;
+          row.__tbPainted = false;
+          accKey = '';
+          finish(u, rec);
         });
       });
     } catch (e) {}
@@ -547,13 +694,248 @@
     // لو العلامة اترسمت قبل ما verify-badge.js يوصل، بنحطها مرة واحدة (مش بنعيد الرسم)
     try {
       window.addEventListener('repair:badge-ready', function () {
-        if (!lastPaint.role) return;
         var b = row.querySelector('.tb-acc-tx b');
-        if (b && !b.querySelector('.vrf') && window.vrfPaint) window.vrfPaint(b, lastPaint.role, 'sm', true);
+        if (!b || !window.vrfPaint) return;
+        var role = STAFF || lastPaint.role || '';
+        if (role) {
+          if (!b.querySelector('.vrf')) window.vrfPaint(b, role, 'sm', true);
+          return;
+        }
+        // الدور لسه ما وصلش: بنسأل خريطة العلامة نفسها (نفس مصدر القوايم)
+        publicVerified(cachedUser()).then(function (p) {
+          if (!p) return;
+          lastPaint.role = p;
+          var bb = row.querySelector('.tb-acc-tx b');
+          if (bb && !bb.querySelector('.vrf')) window.vrfPaint(bb, p, 'sm', true);
+        });
       });
     } catch (e) {}
   }
 
+
+
+  /* ===== كارت تعريفي عند دوس علامة التوثيق =====
+     العلامة نفسها بس هي اللي بتتضغط (مش الاسم ولا الصورة)، والكارت بيقول
+     نوع الحساب ومعنى العلامة، واسم المركز ولوجوه لو فني تابع لمركز،
+     ولو البيانات ناقصة بيقول ناقص إيه. بيتقفل بالدوس بره أو Esc. */
+  (function () {
+    var POP_ID = 'vrf-pop';
+    var ROLE_TITLE = {
+      customer: 'عميل موثق',
+      tech: 'فني حر',
+      center_tech: 'فني تابع لمركز',
+      center: 'مركز موثق',
+      admin: 'إدارة',
+      owner: 'إدارة',
+      moderator: 'إدارة'
+    };
+
+    function authUser() {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i) || '';
+          if (k.indexOf('-auth-token') === -1) continue;
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          var u = (v && v.user) || (v && v.currentSession && v.currentSession.user) || null;
+          if (u && u.id) return u;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function sbAny() {
+      try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+      return window.supabaseClient || null;
+    }
+
+    function popClose() {
+      var old = document.getElementById(POP_ID);
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+    }
+
+    function line(txt, kind) {
+      var d = document.createElement('div');
+      d.textContent = txt;
+      if (kind === 'muted') d.style.cssText = 'color:#6B6480;font-weight:600;margin-top:4px';
+      if (kind === 'warn') d.style.cssText = 'color:#b45309;font-weight:700;margin-top:6px';
+      return d;
+    }
+
+    function missingFor(kind, row) {
+      var miss = [];
+      var name = String(row.full_name || row.name || '').trim();
+      var phone = String(row.phone || '').replace(/\D/g, '');
+      if (!name) miss.push('الاسم');
+      if (phone.length !== 11) miss.push('الموبايل');
+      if (kind === 'customer' || kind === 'center') {
+        if (!String(row.address || '').trim()) miss.push('العنوان');
+      }
+      if (kind !== 'customer') {
+        if (!String(row.governorate || '').trim()) miss.push('المحافظة');
+        if (!String(row.city || '').trim()) miss.push('المدينة');
+      }
+      if (kind === 'tech' || kind === 'center_tech') {
+        if (!String(row.specialty || '').trim()) miss.push('التخصص');
+      }
+      return miss;
+    }
+
+    function one(table, col, val) {
+      var c = sbAny();
+      if (!c || !c.from || val == null || val === '') return Promise.resolve(null);
+      try {
+        return c.from(table).select('*').eq(col, val).limit(1).then(function (r) {
+          return (r && !r.error && r.data && r.data[0]) ? r.data[0] : null;
+        }, function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
+    }
+
+    function place(box, chip) {
+      var r = chip.getBoundingClientRect();
+      var w = box.offsetWidth, h = box.offsetHeight;
+      var vw = window.innerWidth, vh = window.innerHeight;
+      var minL = 8, maxR = vw - 8;
+      var host = null;
+      try { host = chip.closest('.tb-drawer') || chip.closest('.tb-acc'); } catch (e) {}
+      if (host && host !== chip) {
+        var hr = host.getBoundingClientRect();
+        if (hr.width > 100) { minL = Math.max(8, hr.left + 8); maxR = Math.min(vw - 8, hr.right - 8); }
+      }
+      var left = r.left + r.width / 2 - w / 2;
+      if (left < minL) left = minL;
+      if (left + w > maxR) left = maxR - w;
+      var top = r.bottom + 8;
+      if (top + h > vh - 8) top = Math.max(8, r.top - 8 - h);
+      box.style.left = left + 'px';
+      box.style.top = top + 'px';
+    }
+
+    function target(chip) {
+      var role = chip.getAttribute('data-vrf-role') || '';
+      var uid = chip.getAttribute('data-vrf-uid') || '';
+      var href = '';
+      try {
+        var a = chip.closest('a[href*="tech-profile"], a[href*="center-profile"]');
+        href = a ? a.getAttribute('href') : '';
+      } catch (e) {}
+      if (!href) href = String(location.pathname || '') + String(location.search || '');
+      var m = /(tech-profile|center-profile)\.html\?id=([^&#]+)/.exec(href);
+      return { role: role, uid: uid, kind: m ? m[1] : '', id: m ? decodeURIComponent(m[2]) : '' };
+    }
+
+    function details(box, t, titleEl) {
+      var p;
+      if (t.kind === 'center-profile' && t.id) p = one('centers', 'id', t.id).then(function (c) { return { kind: 'center', row: c }; });
+      else if (t.kind === 'tech-profile' && t.id) p = one('technicians', 'id', t.id).then(function (row) { return { kind: 'tech', row: row }; });
+      else if (t.uid) {
+        p = one('technicians', 'user_id', t.uid).then(function (row) {
+          if (row) return { kind: 'tech', row: row };
+          return one('customers', 'user_id', t.uid).then(function (c) { return { kind: 'customer', row: c }; });
+        }).then(function (res) {
+          if (res && res.row) return res;
+          // نفس الحالة القديمة: الصف مش مربوط بالحساب — بندوّر بالرقم
+          var u = authUser();
+          var m = (u && u.user_metadata) || {};
+          var raw = String(m.phone || (u && u.phone) || '').replace(/\D/g, '');
+          var ph = [];
+          [raw, raw.slice(-11), (raw.length > 11 ? '0' + raw.slice(-10) : '')].forEach(function (v) {
+            if (/^01\d{9}$/.test(v) && ph.indexOf(v) === -1) ph.push(v);
+          });
+          if (!ph.length) return res;
+          var c = sbAny();
+          if (!c || !c.from) return res;
+          function q(table) {
+            try {
+              return c.from(table).select('*').in('phone', ph).limit(1).then(function (r) {
+                return (r && !r.error && r.data && r.data[0]) ? r.data[0] : null;
+              }, function () { return null; });
+            } catch (e) { return Promise.resolve(null); }
+          }
+          return Promise.all([q('technicians'), q('customers')]).then(function (r) {
+            if (r[0]) return { kind: 'tech', row: r[0] };
+            if (r[1]) return { kind: 'customer', row: r[1] };
+            return res;
+          });
+        });
+      } else return Promise.resolve();
+
+      p.then(function (res) {
+        if (!res || !res.row || !document.getElementById(POP_ID)) return;
+        var row = res.row;
+        var kind = res.kind === 'tech' && row.center_id ? 'center_tech' : res.kind;
+        // العنوان بيتبع الصف الحقيقي (فني/عميل/مركز) مش الدور اللي اترسم بيه
+        if (titleEl && !/^(admin|owner|moderator)$/.test(t.role || '')) {
+          titleEl.textContent = ROLE_TITLE[kind] || titleEl.textContent;
+        }
+        var centerId = (res.kind === 'center') ? row.id : row.center_id;
+
+        function afterCenter(center) {
+          if (!document.getElementById(POP_ID)) return;
+          if (center && center.name) {
+            var head = document.createElement('div');
+            head.style.cssText = 'display:flex;align-items:center;gap:8px;margin:6px 0 4px';
+            if (center.logo_url) {
+              var im = document.createElement('img');
+              im.src = center.logo_url;
+              im.alt = '';
+              im.style.cssText = 'width:24px;height:24px;border-radius:6px;object-fit:cover;flex:0 0 auto';
+              head.appendChild(im);
+            }
+            var nm = document.createElement('span');
+            nm.textContent = center.name;
+            nm.style.cssText = 'font-weight:800;color:#4C1D95';
+            head.appendChild(nm);
+            box.appendChild(head);
+          }
+          var miss = missingFor(kind, row);
+          box.appendChild(miss.length
+            ? line('الملف مش مكتمل — ناقص: ' + miss.join('، '), 'warn')
+            : line('البيانات كاملة.', 'muted'));
+        }
+
+        if (centerId) one('centers', 'id', centerId).then(afterCenter, function () { afterCenter(null); });
+        else afterCenter(null);
+      }, function () {});
+    }
+
+    function open(chip) {
+      popClose();
+      var t = target(chip);
+      var box = document.createElement('div');
+      box.id = POP_ID;
+      box.style.cssText = 'position:fixed;z-index:99999;max-width:262px;background:#fff;color:#3B1578;' +
+        'border:1px solid #E4DBF7;border-radius:14px;box-shadow:0 14px 34px rgba(20,10,40,.2);' +
+        'padding:12px 14px;font-size:12.5px;line-height:1.75;direction:rtl;text-align:right;' +
+        'font-family:inherit;font-weight:600';
+
+      var title = document.createElement('div');
+      title.textContent = ROLE_TITLE[t.role] || 'حساب موثق';
+      title.style.cssText = 'font-weight:800;font-size:13.5px;color:#4C1D95;margin-bottom:4px';
+      box.appendChild(title);
+      box.appendChild(line('العلامة دي معناها إن الإدارة راجعت بيانات الحساب وأكدتها.'));
+
+      document.body.appendChild(box);
+      place(box, chip);
+      details(box, t, title);
+    }
+
+    document.addEventListener('click', function (e) {
+      var el = e.target;
+      var chip = (el && el.closest) ? el.closest('.vrf') : null;
+      if (chip) {
+        e.preventDefault();
+        e.stopPropagation();
+        open(chip);
+        return;
+      }
+      if (!(el && el.closest && el.closest('#' + POP_ID))) popClose();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' || e.keyCode === 27) popClose();
+    });
+    window.addEventListener('scroll', popClose, true);
+    window.addEventListener('resize', popClose);
+  })();
 
   // ===== «تسجيل خروج» لازم يكون موجود في الدرج في كل صفحة وانت داخل =====
   function doSignOut(e) {
@@ -870,6 +1252,12 @@
       });
     };
     if (window.requestAnimationFrame) requestAnimationFrame(settle); else setTimeout(settle, 32);
+
+    // الصف لازم يكون موجود أول ما الدرج يتفتح — حتى لو اتشال في أي إعادة ترتيب
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('.nav-toggle')) setTimeout(buildAccount, 30);
+    }, true);
 
     // إعادة محاولة رسم صف الحساب بعد ما الجلسة تتأكد (الشبكة بتتأخر على الموبايل)
     setTimeout(buildAccount, 1200);
