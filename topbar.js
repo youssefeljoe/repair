@@ -19,6 +19,7 @@
   ];
 
   var menu = null;
+  var LAST_ROLE = '';   // آخر دور معروف (tech / center_tech / customer / admin) — بيستخدمه بند «طلباتي»
   var DYN = [];   // بنود القائمة اللي بتتضاف من لوحة الأدمن (جدول nav_links)
   var NAV = null;  // كل بنود القائمة من الجدول (أساسي + مضاف). null = استخدم القائمة الثابتة
   var lastOrder = '';
@@ -342,7 +343,7 @@
   /* «طلباتي» في الشريط الجانبي — للفني بس (الفني بيقدر يطلب زي العميل)، والعميل عنده الزرار فوق */
   function ensureMyOrders() {
     if (!menu) return;
-    var role = (lastPaint && lastPaint.role) || '';
+    var role = LAST_ROLE || '';
     var isTech = (role === 'tech' || role === 'center_tech');
     var ex = menu.querySelector('a[data-tb-myorders]');
     if (!isTech) {
@@ -432,7 +433,7 @@
       row.style.display = '';
       row.style.visibility = '';
       row.removeAttribute('aria-busy');
-      ensureMyOrders();
+      try { ensureMyOrders(); } catch (e) {}
     }
 
     var lastPaint = { name: '', photo: '', role: '' };
@@ -473,6 +474,7 @@
       var label = String(name || '').trim();
       if (!label) { hideRow(); return; }
       lastPaint = { name: name, photo: photo, role: role || '' };
+      LAST_ROLE = role || '';
       // الاسم في span لوحده (هو اللي بيتقصّر بثلاث نقط) والعلامة جنبه في <b> عمرها ما تتقص
       if (nameEl) nameEl.textContent = label;
       else if (b) b.textContent = label;
@@ -1140,7 +1142,7 @@
 
     buildAccount();
     ensureLogout();
-    ensureMyOrders();
+    try { ensureMyOrders(); } catch (e) {}
 
     decorate();
     lastOrder = orderKey();
