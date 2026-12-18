@@ -122,7 +122,17 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+</script>
+<script>
+/* تفاصيل الخطأ التقنية للمطوّر بس — المستخدم بيشوف كلام عربي مفهوم */
+window.REPAIR_DEV = window.REPAIR_DEV || /[?&]dev=1/.test(location.search) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function devErr(e) {
+  if (!window.REPAIR_DEV) return '';
+  var m = (e && e.message) ? e.message : (e ? String(e) : '');
+  return m ? ' [' + m + ']' : '';
+}
+</script>
 <script src="supabase-config.js"></script>
 <script src="gov-picker.js"></script>
 <script>
@@ -247,7 +257,14 @@ async function boot() {
         supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
                                               function () { fin(null); });
       } catch (e) { fin(null); }
-      setTimeout(function () { fin(null); }, 4000);
+      setTimeout(function () {
+        // مهلة: بنحاول مرة كمان قبل ما نقرر إن مفيش جلسة (الشبكة بتتأخر على الموبايل)
+        try {
+          supabaseClient.auth.getSession().then(function (r2) {
+            fin(r2 && r2.data ? r2.data.session : null);
+          }, function () { fin(null); });
+        } catch (e2) { fin(null); }
+      }, 4000);
     });
   }
 
@@ -360,7 +377,7 @@ $('saveBtn').addEventListener('click', async function () {
 
   btn.disabled = false;
   if (error) {
-    say(msg, 'الصف اتحفظ، بس بيانات الحساب ما اتحدّثتش: ' + error.message, '#b45309');
+    say(msg, 'الصف اتحفظ، بس بيانات الحساب ما اتحدّثتش: ' + devErr(error), '#b45309');
     return;
   }
   say(msg, 'تم الحفظ.', '#15803d');
@@ -381,7 +398,7 @@ $('photoFile').addEventListener('change', async function () {
 
   const up = await supabaseClient.storage.from('request-images').upload(path, file, { upsert: true });
 
-  if (up.error) { say(msg, 'مش قادر أرفع الصورة: ' + up.error.message); return; }
+  if (up.error) { say(msg, 'مش قادر أرفع الصورة: ' + devErr(up.error)); return; }
 
   const pub = supabaseClient.storage.from('request-images').getPublicUrl(path);
   const url = pub.data ? pub.data.publicUrl : '';
@@ -389,7 +406,7 @@ $('photoFile').addEventListener('change', async function () {
 
   const { data, error } = await supabaseClient.auth.updateUser({ data: { avatar_url: url } });
 
-  if (error) { say(msg, 'الصورة اترفعت بس مش قادر أحفظها: ' + error.message); return; }
+  if (error) { say(msg, 'الصورة اترفعت بس مش قادر أحفظها: ' + devErr(error)); return; }
 
   if (data && data.user) ME = data.user;
   fillPhoto(url);
@@ -412,7 +429,7 @@ $('emailBtn').addEventListener('click', async function () {
 
   btn.disabled = false;
 
-  if (error) { say(msg, 'حصل خطأ: ' + error.message); return; }
+  if (error) { say(msg, 'حصل خطأ: ' + devErr(error)); return; }
 
   say(msg, 'تم. بعتنالك لينك تأكيد على ' + addr + ' — افتحه، وبعدها ادخل بالإيميل الجديد.', '#15803d');
 });
@@ -432,7 +449,7 @@ $('passBtn').addEventListener('click', async function () {
 
   btn.disabled = false;
 
-  if (error) { say(msg, 'حصل خطأ: ' + error.message); return; }
+  if (error) { say(msg, 'حصل خطأ: ' + devErr(error)); return; }
 
   $('pPass').value = '';
   say(msg, 'تم تغيير كلمة السر.', '#15803d');
@@ -442,9 +459,10 @@ $('pGov').addEventListener('change', function () {
   fillCities(this.value, '');
 });
 
-boot().catch(function (e) { say($('saveMsg'), 'حصل خطأ: ' + e.message); });
+boot().catch(function (e) { say($('saveMsg'), 'حصل خطأ: ' + devErr(e)); });
 </script>
 <script src="pwa.js" defer></script>
 <script src="verify-badge.js"></script>
+<script src="branding.js" defer></script>
 </body>
 </html>

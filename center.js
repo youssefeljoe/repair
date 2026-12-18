@@ -1,3 +1,11 @@
+/* تفاصيل الخطأ التقنية للمطوّر بس — المستخدم بيشوف كلام عربي مفهوم */
+window.REPAIR_DEV = window.REPAIR_DEV || /[?&]dev=1/.test(location.search) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function devErr(e) {
+  if (!window.REPAIR_DEV) return '';
+  var m = (e && e.message) ? e.message : (e ? String(e) : '');
+  return m ? ' [' + m + ']' : '';
+}
+
 /* =====================================================================
    REPAIR — لوحة المركز
    كل البيانات بتيجي من دوال السيرفر (SECURITY DEFINER): المركز بيشوف
@@ -47,12 +55,31 @@ function rpcError(err) {
   var m = (err && err.message) ? err.message : '';
   if (m.indexOf('Could not find') !== -1 || m.indexOf('does not exist') !== -1 ||
       m.indexOf('schema cache') !== -1) {
-    return 'الدوال مش موجودة في السيرفر — شغّل ملف centers-sql.txt في Supabase → SQL Editor.';
+    return 'خدمة المركز مش جاهزة دلوقتي — كلم الإدارة.' + (window.REPAIR_DEV ? ' [centers-sql.txt]' : '');
   }
   if (m.indexOf('permission') !== -1 || m.indexOf('denied') !== -1) {
     return 'مش مسموح — اتأكد إنك داخل بحساب المركز.';
   }
-  return m || 'حصل خطأ';
+  return 'حصل خطأ — جرّب تاني.' + devErr(err);
+}
+
+/* فنيين معتمدين بس: المعلّق واللي اترفض ما يتحسبوش ضمن فنيين المركز */
+function isRejectedTech(t) { return String(t.acc_status || '') === 'rejected'; }
+function approvedTechs() {
+  return TECHS.filter(function (t) { return !isPendingTech(t) && !isRejectedTech(t); });
+}
+function myTechIds() {
+  var m = {};
+  TECHS.forEach(function (t) { if (t && t.user_id != null) m[String(t.user_id)] = 1; });
+  return m;
+}
+/* الطلبات اللي بتخص المركز ده: الجديدة + اللي موجّهة لفني من فنيينه.
+   الطلب الموجّه لفني مركز تاني مش من شغله ومش بيتحسب عليه */
+function visibleNewReqs() {
+  var ids = myTechIds();
+  return NEWREQS.filter(function (r) {
+    return !r.offered_to || ids[String(r.offered_to)];
+  });
 }
 
 function baseUrl() {
@@ -144,8 +171,9 @@ if (newCodeBtn) {
 
 /* ---------------- نظرة عامة ---------------- */
 function renderOverview() {
+  var approved = approvedTechs();
   var active = 0, acc = 0, run = 0, done = 0, dec = 0;
-  TECHS.forEach(function (t) {
+  approved.forEach(function (t) {
     if (t.is_active !== false) active++;
     acc += Number(t.active_count || 0);
     done += Number(t.done_count || 0);
@@ -153,17 +181,18 @@ function renderOverview() {
   });
   ORDERS.forEach(function (o) { if (o.state === 'in_progress') run++; });
 
-  var directed = NEWREQS.filter(function (r) { return !!r.offered_to; }).length;
+  var mineReqs = visibleNewReqs();
+  var directed = mineReqs.filter(function (r) { return !!r.offered_to; }).length;
   var pend = TECHS.filter(isPendingTech).length;
 
-  if ($('stTechs')) $('stTechs').textContent = TECHS.length;
+  if ($('stTechs')) $('stTechs').textContent = approved.length;
   if ($('stPending')) $('stPending').textContent = pend;
   if ($('stActive')) $('stActive').textContent = active;
   if ($('stAccepted')) $('stAccepted').textContent = acc;
   if ($('stRunning')) $('stRunning').textContent = run;
   if ($('stDone')) $('stDone').textContent = done;
   if ($('stDeclined')) $('stDeclined').textContent = dec;
-  if ($('stNew')) $('stNew').textContent = NEWREQS.length;
+  if ($('stNew')) $('stNew').textContent = mineReqs.length;
   if ($('stDirected')) $('stDirected').textContent = directed;
 
   var box = $('ovRecent');
@@ -337,7 +366,7 @@ function fillFilter() {
   all.textContent = 'كل الفنيين';
   sel.appendChild(all);
 
-  TECHS.forEach(function (t) {
+  approvedTechs().forEach(function (t) {
     var o = document.createElement('option');
     o.value = String(t.user_id);
     o.textContent = t.full_name || 'فني';
@@ -421,13 +450,14 @@ function renderNewReqs() {
   if (!box) return;
   box.innerHTML = '';
 
-  if (!NEWREQS.length) {
+  var list = visibleNewReqs();
+  if (!list.length) {
     box.appendChild(el('div', 'empty', 'مفيش طلبات جديدة دلوقتي — كل الطلبات اتقبلت.'));
     return;
   }
 
   var wrap = el('div', 'grp');
-  NEWREQS.forEach(function (r) {
+  list.forEach(function (r) {
     var item = el('div', 'req');
 
     var head = el('div', 'head');
@@ -450,7 +480,8 @@ function renderNewReqs() {
     item.appendChild(el('div', 'meta', meta.join(' • ')));
 
     var act = el('div', 'act');
-    if (!TECHS.length) {
+    var assignable = approvedTechs();
+    if (!assignable.length) {
       act.appendChild(el('span', 'meta', 'ضيف فنيين الأول من خانة «الفنيين» عشان تقدر توجّه الطلبات.'));
     } else {
       var sel = document.createElement('select');
@@ -458,7 +489,7 @@ function renderNewReqs() {
       first.value = '';
       first.textContent = 'اختار فني...';
       sel.appendChild(first);
-      TECHS.forEach(function (t) {
+      assignable.forEach(function (t) {
         var o = document.createElement('option');
         o.value = String(t.user_id);
         o.textContent = t.full_name || 'فني';
@@ -637,7 +668,7 @@ function bellItem(o) {
 
 function renderBell() {
   var pend = TECHS.filter(isPendingTech).length;
-  var news = NEWREQS.length;
+  var news = visibleNewReqs().length;
   var total = pend + news;
 
   var countEl = $('bellCount');
@@ -785,7 +816,7 @@ if (pwSave) {
     var res = await supabaseClient.auth.updateUser({ password: a });
     pwSave.disabled = false;
 
-    if (res.error) { msg($('pwMsg'), res.error.message, false); return; }
+    if (res.error) { msg($('pwMsg'), 'مش قادر أغيّر الباسورد — جرّب تاني.' + devErr(res.error), false); return; }
     $('pwNew').value = '';
     $('pwNew2').value = '';
     msg($('pwMsg'), 'الباسورد اتغير ✓', true);
@@ -810,7 +841,14 @@ if (filterSel) filterSel.addEventListener('change', renderOrders);
         supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
                                               function () { fin(null); });
       } catch (e) { fin(null); }
-      setTimeout(function () { fin(null); }, 4000);
+      setTimeout(function () {
+        // مهلة: بنحاول مرة كمان قبل ما نقرر إن مفيش جلسة (الشبكة بتتأخر على الموبايل)
+        try {
+          supabaseClient.auth.getSession().then(function (r2) {
+            fin(r2 && r2.data ? r2.data.session : null);
+          }, function () { fin(null); });
+        } catch (e2) { fin(null); }
+      }, 4000);
     });
   })();
   if (!session) { window.location.replace('login.html'); return; }

@@ -184,7 +184,7 @@
     // فريق المركز: الشركاء الفنيين اللي متسجلين على نفس المركز
     var tRes = await supabaseClient
       .from('technicians')
-      .select('id, full_name, specialty, governorate, city, address, verified, is_active, center_id')
+      .select('id, user_id, full_name, specialty, governorate, city, address, verified, is_active, center_id')
       .eq('center_id', id);
 
     var team = (tRes && !tRes.error && tRes.data) ? tRes.data.filter(function (t) { return t.is_active !== false; }) : [];
@@ -236,5 +236,6 @@
 <script src="topbar.js" defer></script>
 <script src="pwa.js" defer></script>
 <script src="push.js" defer></script>
+<script src="branding.js" defer></script>
 </body>
 </html>

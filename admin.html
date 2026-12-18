@@ -124,6 +124,24 @@
     .header-actions { width:100%; justify-content:center; }
     .stats { grid-template-columns:1fr; }
   }
+
+  /* ☰ في نفس مكانه في كل الصفحات: أقصى شمال صف الأزرار، جنبه زرار الإشعارات */
+  header .header-actions { display:flex; align-items:center; gap:8px; }
+  header .header-actions #navToggle { order:99; }
+  header .header-actions #pushEnable, header .header-actions #pwaInstall { order:90; }
+
+  /* الموبايل: صف واحد زي صفحة العميل والفني — ☰ في أقصى الشمال ثابت */
+  @media (max-width: 640px) {
+    header { flex-wrap:nowrap !important; gap:8px !important; align-items:center !important; }
+    header > h3 { display:none !important; }
+    header > .logo { font-size:20px !important; letter-spacing:0 !important; flex:0 0 auto; }
+    header .header-actions { width:auto !important; margin-inline-start:auto !important; justify-content:flex-start !important; flex-wrap:nowrap !important; gap:6px !important; }
+    header .header-actions > * { flex:0 0 auto; }
+    /* على الموبايل: الجرس + ☰ بس زي صفحة العميل، والباقي موجود في الدرج */
+    header .top-btn { display:none !important; }
+    #pwaInstall { padding:0 !important; width:42px !important; justify-content:center !important; }
+    #pwaInstall span { display:none !important; }
+  }
 </style>
 <style>
   /* ===== قسم الصفحة الرئيسية ===== */
@@ -232,8 +250,6 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
     </button>
     <nav id="mainNav" style="display:none"></nav>
-    <a href="index.html" class="top-btn line">العودة للموقع</a>
-    <a href="#" id="adminLogout" class="top-btn quit">تسجيل خروج</a>
   </div>
 </header>
 
@@ -616,7 +632,14 @@
         supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
                                               function () { fin(null); });
       } catch (e) { fin(null); }
-      setTimeout(function () { fin(null); }, 4000);
+      setTimeout(function () {
+        // مهلة: بنحاول مرة كمان قبل ما نقرر إن مفيش جلسة (الشبكة بتتأخر على الموبايل)
+        try {
+          supabaseClient.auth.getSession().then(function (r2) {
+            fin(r2 && r2.data ? r2.data.session : null);
+          }, function () { fin(null); });
+        } catch (e2) { fin(null); }
+      }, 4000);
     });
   }
 
@@ -1341,7 +1364,14 @@
     if (allEl) {
       allEl.innerHTML = '';
       if (!all.length) allEl.appendChild(el('div', 'meta', 'لسه مفيش حسابات جديدة.'));
-      all.slice(0, 100).forEach(function (a) {
+      var CAP = 100;
+      var expanded = allEl.dataset.expanded === '1';
+      var shown = expanded ? all : all.slice(0, CAP);
+      if (all.length > CAP) {
+        allEl.appendChild(el('div', 'acc-all-head',
+          'كل الحسابات: ' + all.length + ' حساب — بتشوف ' + shown.length + ' دلوقتي'));
+      }
+      shown.forEach(function (a) {
         var r = el('div', 'acc-row', '');
         var who = el('span', 'who', a.full_name || a.email || '—');
         var tg2 = tagFor(a);
@@ -1353,6 +1383,16 @@
         r.appendChild(el('span', 'date', fmt(a.decided_at || a.created_at)));
         allEl.appendChild(r);
       });
+      if (all.length > CAP) {
+        var tog = el('button', 'cn-mini', expanded ? 'اعرض أقل' : 'شوف الكل (' + all.length + ')');
+        tog.type = 'button';
+        tog.style.margin = '10px 0 0';
+        tog.addEventListener('click', function () {
+          allEl.dataset.expanded = expanded ? '0' : '1';
+          render();
+        });
+        allEl.appendChild(tog);
+      }
     }
   }
 
@@ -1460,8 +1500,7 @@
 <script src="verify-badge.js"></script>
   <script src="verify-admin.js"></script>
   <script src="live.js"></script>
-  <script>window.REPAIR_NO_STICKY = true;</script>
-  <script src="branding.js" defer></script><script src="verify-badge.js"></script><script src="topbar.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+  <script src="branding.js" defer></script><script src="topbar.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
 
 
 <script>
@@ -1884,12 +1923,16 @@
   }
 
   // بنحمّل بس للمالك
+  var tries = 0;
   var t = setInterval(function () {
+    tries++;
     if (typeof window.ADM_ROLE !== 'undefined') {
       clearInterval(t);
       if (window.ADM_ROLE === 'owner') load();
       else { var b = document.getElementById('vrfStyleBox'); if (b && b.parentNode) b.parentNode.removeChild(b); }
+      return;
     }
+    if (tries > 40) clearInterval(t);   // حساب مرفوض: مفيش دور هييجي — بنوقف
   }, 150);
 })();
 </script>

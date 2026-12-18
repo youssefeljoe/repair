@@ -45,7 +45,7 @@
         // عشان الزائر ما يشوفش غير الاسم واللوجو والمنطقة وبس.
         var res = await supabaseClient
             .from('public_centers')
-            .select('id, name, governorate, city, logo_url, logo_ver, created_at')
+            .select('id, name, governorate, city, logo_url, logo_ver, status, created_at')
             .order('created_at', { ascending: true });
 
         if (res && res.error) {

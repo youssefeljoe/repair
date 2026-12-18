@@ -1,7 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script>(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
+<script>
+/* تفاصيل الخطأ التقنية للمطوّر بس — المستخدم بيشوف كلام عربي مفهوم */
+window.REPAIR_DEV = window.REPAIR_DEV || /[?&]dev=1/.test(location.search) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function devErr(e) {
+  if (!window.REPAIR_DEV) return '';
+  var m = (e && e.message) ? e.message : (e ? String(e) : '');
+  return m ? ' [' + m + ']' : '';
+}
+(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
 <style id="tb-boot">
   /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
      لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
@@ -358,7 +366,7 @@ function buildRateBox(r) {
       if (res.error) {
         send.disabled = false;
         msg.style.color = '#b91c1c';
-        msg.textContent = 'حصل خطأ: ' + res.error.message;
+        msg.textContent = 'حصل خطأ: ' + devErr(res.error);
         return;
       }
       if (res.data === 'ok') {
@@ -427,7 +435,14 @@ async function boot() {
         supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
                                               function () { fin(null); });
       } catch (e) { fin(null); }
-      setTimeout(function () { fin(null); }, 4000);
+      setTimeout(function () {
+        // مهلة: بنحاول مرة كمان قبل ما نقرر إن مفيش جلسة (الشبكة بتتأخر على الموبايل)
+        try {
+          supabaseClient.auth.getSession().then(function (r2) {
+            fin(r2 && r2.data ? r2.data.session : null);
+          }, function () { fin(null); });
+        } catch (e2) { fin(null); }
+      }, 4000);
     });
   }
 
@@ -631,7 +646,7 @@ async function loadChat() {
     .order('created_at', { ascending: true });
 
   if (error) {
-    body.innerHTML = '<div class="chat-empty">الشات لسه مش متظبط.<br>شغّل ملف chat-sql.txt في Supabase.</div>';
+    body.innerHTML = '<div class="chat-empty">الشات مش متاح دلوقتي.<br>كلم الإدارة' + (window.REPAIR_DEV ? ' (chat-sql.txt)' : '') + '.</div>';
     return;
   }
 
@@ -705,7 +720,7 @@ document.addEventListener('click', async function (e) {
   }]);
   btn.disabled = false;
 
-  if (error) { alert('الرسالة مبعتتش: ' + error.message); return; }
+  if (error) { alert('الرسالة مبعتتش: ' + devErr(error)); return; }
   if (window.repairPush) window.repairPush.notify(chatReqId, 'chat');
   ta.value = '';
   await loadChat();
@@ -946,7 +961,7 @@ document.getElementById('logoutBtn').addEventListener('click', function (e) {
 });
 
 boot().catch(function (e) {
-  list.textContent = 'حصل خطأ في التحميل: ' + e.message;
+  list.textContent = 'حصل خطأ في التحميل: ' + devErr(e);
 });
 </script>
   <script src="live.js"></script>
@@ -1160,5 +1175,6 @@ boot().catch(function (e) {
   else add();
 })();
 </script>
+<script src="branding.js" defer></script>
 </body>
 </html>

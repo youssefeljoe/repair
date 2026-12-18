@@ -602,3 +602,617 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
 <script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | إنشاء حساب جديد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; padding:36px 16px; }
+  .wrap { max-width:520px; margin:0 auto; }
+  h1 { color:#0d3276; font-size:24px; text-align:center; margin-bottom:6px; }
+  .sub { color:#697589; font-size:14px; text-align:center; margin-bottom:22px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px; box-shadow:0 2px 10px rgba(13,50,118,.05); }
+  label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
+  input { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  button.main { width:100%; padding:14px; border:none; border-radius:10px; background:#f49b36; color:#fff; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+  button.main:disabled { opacity:.6; cursor:default; }
+  .msg { margin-top:12px; font-size:14px; text-align:center; line-height:1.6; }
+  .hint { color:#94a3b8; font-size:12px; margin:-8px 0 14px; }
+  .foot { text-align:center; margin-top:16px; font-size:14px; color:#697589; }
+  .foot a { color:#0d3276; font-weight:700; text-decoration:none; }
+  .pass-wrap { position:relative; margin-bottom:14px; }
+  .pass-wrap input { margin-bottom:0; padding-left:46px; }
+  .eye-btn { position:absolute; left:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:#94a3b8; padding:6px; display:flex; align-items:center; }
+  .eye-btn:hover { color:#0d3276; }
+  .role-pick { display:flex; gap:10px; margin-bottom:8px; }
+  .role-btn { flex:1; display:flex; flex-direction:column; gap:2px; align-items:center; padding:14px 8px; border:2px solid #d8e0ee; border-radius:12px; background:#fff; cursor:pointer; font-family:inherit; transition:.15s; }
+  .role-btn strong { font-size:16px; color:#0d3276; font-weight:700; }
+  .role-btn span { font-size:12px; color:#94a3b8; }
+  .role-btn:hover { border-color:#a9bcdd; }
+  .role-btn.active { border-color:#0d3276; background:#eef2f9; }
+  .role-btn.active span { color:#4b5f7d; }
+  .role-hint { font-size:12px; color:#94a3b8; margin:0 0 16px; }
+  .role-hint.err { color:#b91c1c; font-weight:600; }
+  select { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
+  select:disabled { background:#f1f5f9; color:#94a3b8; }
+  .tag-box { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border:1px solid #d8e0ee; border-radius:10px; padding:10px; margin-bottom:14px; background:#fff; }
+  .tag-box input { flex:1 1 130px; border:none; outline:none; margin:0; padding:4px 2px; font-size:15px; background:transparent; min-width:110px; color:#17243b; }
+  .tag { display:inline-flex; align-items:center; gap:6px; background:#eef2f9; color:#0d3276; border:1px solid #c9d7ef; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
+  .tag button { border:none; background:transparent; color:#7b8aa3; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; min-width:28px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; }
+  .tag button:hover { color:#b91c1c; }
+  .center-banner { display:none; background:#eef2f9; border:1px solid #c9d7ef; color:#0d3276; border-radius:12px; padding:13px 16px; font-size:14px; font-weight:700; line-height:1.9; margin-bottom:16px; text-align:center; }
+  .center-banner.err { background:#fdeaea; border-color:#f3c2c2; color:#b91c1c; }
+
+/* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="pageTitle">إنشاء حساب جديد</h1>
+  <p class="sub" id="pageSub">اختار نوع الحساب الأول، وبعدين املا بياناتك</p>
+
+  <div class="center-banner" id="centerBanner"></div>
+
+  <div class="card">
+    <label>نوع الحساب</label>
+    <div class="role-pick" id="rolePick">
+      <button type="button" class="role-btn" data-role="customer">
+        <strong>عميل</strong>
+        <span>أطلب صيانة</span>
+      </button>
+      <button type="button" class="role-btn" data-role="technician">
+        <strong>فني</strong>
+        <span>أستقبل طلبات</span>
+      </button>
+    </div>
+    <p class="role-hint" id="roleHint">لازم تختار نوع الحساب الأول.</p>
+
+    <div id="formFields" style="display:none">
+
+    <label for="sName">الاسم</label>
+    <input type="text" id="sName" placeholder="محمد أحمد">
+
+    <label for="sEmail">الإيميل</label>
+    <input type="email" id="sEmail" placeholder="name@example.com">
+
+    <label for="sPass">الباسورد</label>
+    <div class="pass-wrap">
+      <input type="password" id="sPass" placeholder="6 حروف أو أرقام على الأقل">
+      <button type="button" class="eye-btn" id="sPassEye" aria-label="إظهار كلمة السر">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+      </button>
+    </div>
+
+    <label for="sPhone">رقم الموبايل</label>
+    <input type="tel" id="sPhone" placeholder="01xxxxxxxxx">
+
+    <label for="sGov">المحافظة</label>
+    <select id="sGov">
+      <option value="">اختار المحافظة</option>
+    </select>
+
+    <label for="sCity">المدينة / المركز</label>
+    <select id="sCity" disabled>
+      <option value="">اختار المحافظة الأول</option>
+    </select>
+
+    <label for="sAddress">العنوان بالتفصيل</label>
+    <input type="text" id="sAddress" placeholder="بنها، شارع الجيش">
+
+    <div id="specWrap" style="display:none">
+      <label for="sSpec">التخصصات</label>
+      <div class="tag-box" id="specBox">
+        <span id="specTags"></span>
+        <input type="text" id="sSpec" list="specList" placeholder="اكتب أو اختار تخصص" autocomplete="off">
+      </div>
+      <datalist id="specList">
+        <option value="غسالات"></option>
+        <option value="ثلاجات"></option>
+        <option value="تكييفات"></option>
+        <option value="شاشات"></option>
+        <option value="بوتاجازات"></option>
+        <option value="سخانات"></option>
+        <option value="ميكروويف"></option>
+        <option value="ديب فريزر"></option>
+        <option value="غسالات أطباق"></option>
+        <option value="أجهزة منزلية"></option>
+        <option value="كهرباء"></option>
+        <option value="تأسيس كهرباء"></option>
+        <option value="سباكة"></option>
+        <option value="تسليك مجاري"></option>
+        <option value="نجارة"></option>
+        <option value="حداد"></option>
+        <option value="لحام"></option>
+        <option value="ألمنيوم"></option>
+        <option value="دهانات"></option>
+        <option value="محارة"></option>
+        <option value="سيراميك وبلاط"></option>
+        <option value="رخام وجرانيت"></option>
+        <option value="مقاولات"></option>
+        <option value="ترميم"></option>
+        <option value="تركيب أثاث"></option>
+        <option value="نقل أثاث"></option>
+        <option value="أقفال"></option>
+        <option value="زجاج"></option>
+        <option value="فني شبكات"></option>
+        <option value="كاميرات مراقبة"></option>
+        <option value="ستلايت ودش"></option>
+        <option value="صيانة موبايل"></option>
+        <option value="صيانة كمبيوتر"></option>
+        <option value="صيانة مصاعد"></option>
+        <option value="ميكانيكي"></option>
+        <option value="كهربائي سيارات"></option>
+        <option value="سمكري سيارات"></option>
+        <option value="تنجيد سيارات"></option>
+        <option value="مكافحة حشرات"></option>
+        <option value="تنظيف"></option>
+        <option value="حرفة أخرى"></option>
+      </datalist>
+      <p class="hint">ضيف كل تخصص لوحده. تقدر تشيل أي واحد بالضغط على ×.</p>
+    </div>
+
+    <button class="main" id="signupBtn">إنشاء الحساب</button>
+    <div class="msg" id="signupMsg"></div>
+    </div>
+  </div>
+
+  <p class="foot">عندك حساب خلاص؟ <a href="login.html">ادخل من هنا</a></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+</script>
+<script>
+/* تفاصيل الخطأ التقنية للمطوّر بس — المستخدم بيشوف كلام عربي مفهوم */
+window.REPAIR_DEV = window.REPAIR_DEV || /[?&]dev=1/.test(location.search) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function devErr(e) {
+  if (!window.REPAIR_DEV) return '';
+  var m = (e && e.message) ? e.message : (e ? String(e) : '');
+  return m ? ' [' + m + ']' : '';
+}
+</script>
+<script src="supabase-config.js"></script>
+<script>
+var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","حلوان","وسط البلد","شبرا","الزيتون","عين شمس","المطرية","السيدة زينب","مصر القديمة","الخليفة","الدرب الأحمر","بولاق","الزاوية الحمراء","الشرابية","روض الفرج","منشية ناصر","التبين","طرة","النزهة","حدائق القبة","الوايلي","الأميرية","الساحل","العجوزة","الدقي","المهندسين","الأزبكية","عابدين","الجمالية","الموسكي","المقطم","التجمع الخامس","القاهرة الجديدة"],"الجيزة": ["الجيزة","الدقي","المهندسين","العجوزة","الهرم","فيصل","بولاق الدكرور","الحوامدية","البدرشين","الصف","أطفيح","العياط","الواحات البحرية","6 أكتوبر","الشيخ زايد","أبو النمرس","منشأة القناطر","أوسيم","كرداسة","ناهيا"],"القليوبية": ["بنها","الخانكة","كفر شكر","قليوب","القناطر الخيرية","شبين القناطر","طوخ","قها","العبور","الخصوص"],"الإسكندرية": ["الإسكندرية","المنتزه","شرق","وسط","غرب","العجمي","العامرية","برج العرب","الدخيلة","أبو قير","سيدي بشر","المندرة","العصافرة","كرموز","محرم بك","سموحة","سيدي جابر","العطارين","الجمرك","اللبان","المكس"],"الدقهلية": ["المنصورة","ميت غمر","طلخا","دكرنس","أجا","منية النصر","السنبلاوين","تمي الأمديد","الجمالية","شربين","بلقاس","المطرية","بني عبيد","الكردي","نبروه","جمصة"],"الشرقية": ["الزقازيق","بلبيس","منيا القمح","أبو حماد","ههيا","أبو كبير","فاقوس","كفر صقر","أولاد صقر","الحسينية","ديرب نجم","مشتول السوق","الإبراهيمية","القرين","صان الحجر","منشأة أبو عمر"],"البحيرة": ["دمنهور","كفر الدوار","رشيد","إدكو","أبو المطامير","أبو حمص","الدلنجات","المحمودية","الرحمانية","إيتاي البارود","حوش عيسى","شبراخيت","كوم حمادة","بدر","وادي النطرون","النوبارية"],"المنوفية": ["شبين الكوم","منوف","أشمون","الباجور","قويسنا","بركة السبع","تلا","الشهداء","السادات","سرس الليان"],"الغربية": ["طنطا","المحلة الكبرى","كفر الزيات","زفتى","السنطة","بسيون","سمنود","قطور"],"كفر الشيخ": ["كفر الشيخ","دسوق","فوه","مطوبس","سيدي سالم","قلين","بيلا","الرياض","الحامول","بلطيم"],"دمياط": ["دمياط","رأس البر","فارسكور","كفر سعد","الزرقا","السرو","كفر البطيخ","ميت أبو غالب"],"بورسعيد": ["بورسعيد","بورفؤاد","المناخ","الزهور","الشرق","الضواحي","الجنوب","العرب"],"الإسماعيلية": ["الإسماعيلية","فايد","القنطرة شرق","القنطرة غرب","التل الكبير","أبو صوير","القصاصين"],"السويس": ["السويس","الأربعين","عتاقة","فيصل","الجناين"],"شمال سيناء": ["العريش","بئر العبد","الشيخ زويد","رفح","الحسنة","نخل"],"جنوب سيناء": ["الطور","شرم الشيخ","دهب","نويبع","سانت كاترين","أبو رديس","أبو زنيمة","رأس سدر"],"بني سويف": ["بني سويف","الواسطى","ناصر","إهناسيا","ببا","الفشن","سمسطا"],"الفيوم": ["الفيوم","سنورس","إطسا","طامية","يوسف الصديق","أبشواي"],"المنيا": ["المنيا","ملوي","سمالوط","بني مزار","مطاي","أبوقرقاص","مغاغة","دير مواس","العدوة","المنيا الجديدة"],"أسيوط": ["أسيوط","ديروط","القوصية","منفلوط","أبنوب","أبو تيج","الغنايم","ساحل سليم","البداري","صدفا","أسيوط الجديدة"],"سوهاج": ["سوهاج","طهطا","جرجا","المراغة","المنشاة","البلينا","أخميم","ساقلته","دار السلام","جهينة","العسيرات","سوهاج الجديدة"],"قنا": ["قنا","نجع حمادي","قفط","دشنا","الوقف","فرشوط","أبو تشت","قنا الجديدة"],"الأقصر": ["الأقصر","إسنا","أرمنت","الطود","البياضية","القرنة","الزينية"],"أسوان": ["أسوان","كوم أمبو","دراو","إدفو","نصر النوبة","أسوان الجديدة","أبو سمبل"],"البحر الأحمر": ["الغردقة","سفاجا","القصير","مرسى علم","رأس غارب","حلايب","شلاتين"],"الوادي الجديد": ["الخارجة","الداخلة","الفرافرة","باريس","بلاط"],"مطروح": ["مرسى مطروح","الحمام","العلمين","الضبعة","سيدي براني","السلوم","النجيلة","سيوة"]};
+
+function digitsOnly(v) { return (v || '').replace(/\D/g, ''); }
+
+// بعد التسجيل نرجع لنفس الطلب اللي جاي منه — بس صفحات الموقع نفسها
+function nextUrl(def) {
+  try {
+    var n = new URLSearchParams(window.location.search).get('next');
+    if (!n) return def;
+    n = String(n).trim();
+    if (!/^[a-z0-9][a-z0-9\-]*\.html(\?[^#]*)?(#[A-Za-z0-9_\-]*)?$/i.test(n)) return def;
+    if (/^(login|signup|admin|reset)\.html/i.test(n)) return def;
+    return n;
+  } catch (e) { return def; }
+}
+
+function show(el, text, color) {
+  el.style.color = color || '#b91c1c';
+  el.textContent = text;
+}
+
+var chosenRole = '';
+
+var rolePick = document.getElementById('rolePick');
+var roleHint = document.getElementById('roleHint');
+var specWrap = document.getElementById('specWrap');
+var formFields = document.getElementById('formFields');
+var pageTitle = document.getElementById('pageTitle');
+var pageSub = document.getElementById('pageSub');
+var specTags = document.getElementById('specTags');
+var specInput = document.getElementById('sSpec');
+var specs = [];
+
+function renderSpecs() {
+  specTags.innerHTML = '';
+  specs.forEach(function (s, i) {
+    var chip = document.createElement('span');
+    chip.className = 'tag';
+
+    var txt = document.createElement('span');
+    txt.textContent = s;
+
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.innerHTML = '&times;';
+    x.addEventListener('click', function () {
+      specs.splice(i, 1);
+      renderSpecs();
+    });
+
+    chip.appendChild(txt);
+    chip.appendChild(x);
+    specTags.appendChild(chip);
+  });
+}
+
+function addSpec(v) {
+  v = (v || '').trim().replace(/[،,]+$/, '').trim();
+  if (!v) return;
+  if (specs.indexOf(v) === -1) {
+    specs.push(v);
+    renderSpecs();
+  }
+  specInput.value = '';
+}
+
+specInput.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === ',' || e.key === '،') {
+    e.preventDefault();
+    addSpec(specInput.value);
+  }
+  if (e.key === 'Backspace' && !specInput.value && specs.length) {
+    specs.pop();
+    renderSpecs();
+  }
+});
+
+specInput.addEventListener('change', function () {
+  if (specInput.value.trim()) addSpec(specInput.value);
+});
+
+var govSel = document.getElementById('sGov');
+var citySel = document.getElementById('sCity');
+
+// المحافظات
+(function () {
+  for (var name in GOVS) {
+    var o = document.createElement('option');
+    o.value = name;
+    o.textContent = name;
+    govSel.appendChild(o);
+  }
+})();
+
+function fillCities(gov) {
+  citySel.innerHTML = '';
+  var first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'اختار المدينة';
+  citySel.appendChild(first);
+
+  if (!gov || !GOVS[gov]) {
+    citySel.disabled = true;
+    first.textContent = 'اختار المحافظة الأول';
+    return;
+  }
+
+  citySel.disabled = false;
+  var cities = GOVS[gov];
+  for (var i = 0; i < cities.length; i++) {
+    var o = document.createElement('option');
+    o.value = cities[i];
+    o.textContent = cities[i];
+    citySel.appendChild(o);
+  }
+}
+
+govSel.addEventListener('change', function () { fillCities(govSel.value); });
+
+function pickRole(role) {
+  chosenRole = role;
+
+  var btns = rolePick.querySelectorAll('.role-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i].getAttribute('data-role') === role);
+  }
+
+  roleHint.classList.remove('err');
+  formFields.style.display = 'block';
+
+  if (role === 'technician') {
+    roleHint.textContent = 'حساب فني: هتستقبل طلبات الصيانة من العملاء.';
+    specWrap.style.display = 'block';
+    pageTitle.textContent = 'حساب فني جديد';
+    pageSub.textContent = 'املا بياناتك عشان العملاء يلاقوك';
+  } else {
+    roleHint.textContent = 'حساب عميل: هتطلب صيانة وتتابع طلباتك.';
+    specWrap.style.display = 'none';
+    pageTitle.textContent = 'حساب عميل جديد';
+    pageSub.textContent = 'املا بياناتك عشان طلباتك تبقى أسهل في المرة الجاية';
+  }
+}
+
+rolePick.addEventListener('click', function (e) {
+  var b = e.target;
+  while (b && b !== rolePick && !b.getAttribute('data-role')) { b = b.parentNode; }
+  if (b && b !== rolePick) pickRole(b.getAttribute('data-role'));
+});
+
+/* ===== تسجيل فني من لينك مركز ===== */
+var CENTER_CODE = '';
+var CENTER_ID = '';
+var CENTER_NAME = '';
+
+(function () {
+  var m = location.search.match(/[?&]center=([^&]+)/);
+  if (m) CENTER_CODE = decodeURIComponent(m[1]).replace(/\s+/g, '').toUpperCase();
+})();
+
+(async function centerMode() {
+  if (!CENTER_CODE) return;
+
+  var banner = document.getElementById('centerBanner');
+  if (banner) banner.style.display = 'block';
+
+  var res = null;
+  try { res = await supabaseClient.rpc('center_lookup', { p_code: CENTER_CODE }); } catch (e) {}
+
+  var errText = res && res.error ? String(res.error.message || '') : '';
+  var row = (res && !res.error && res.data && res.data[0]) || null;
+
+  if (!row) {
+    if (banner) {
+      banner.className = 'center-banner err';
+      banner.textContent = (errText.indexOf('Could not find') !== -1 || errText.indexOf('does not exist') !== -1)
+        ? ('خدمة المراكز مش جاهزة دلوقتي — كلم الإدارة.' + (window.REPAIR_DEV ? ' [centers-sql.txt]' : ''))
+        : 'لينك المركز ده مش صح أو اتغير. اطلب من المركز لينك جديد.';
+    }
+    return;
+  }
+
+  CENTER_ID = row.id;
+  CENTER_NAME = row.name;
+
+  // وضع المركز: مفيش اختيار نوع حساب، فني بس
+  if (rolePick) {
+    rolePick.style.display = 'none';
+    if (rolePick.previousElementSibling) rolePick.previousElementSibling.style.display = 'none';
+  }
+  pickRole('technician');
+  if (roleHint) roleHint.style.display = 'none';
+  if (pageSub) pageSub.textContent = 'المركز: ' + CENTER_NAME + ' — املا بياناتك وتخصصك';
+  if (banner) banner.textContent = 'بتسجل فني تحت مركز «' + CENTER_NAME + '». مفيش اختيار عميل هنا.';
+})();
+
+document.getElementById('signupBtn').addEventListener('click', async function () {
+  const btn = this;
+  const msg = document.getElementById('signupMsg');
+
+  if (!chosenRole) {
+    roleHint.textContent = 'اختار نوع الحساب الأول (عميل ولا فني).';
+    roleHint.classList.add('err');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  const name = document.getElementById('sName').value.trim();
+  const email = document.getElementById('sEmail').value.trim();
+  const pass = document.getElementById('sPass').value;
+  const phone = digitsOnly(document.getElementById('sPhone').value);
+  const gov = govSel.value;
+  const city = citySel.value;
+  const street = document.getElementById('sAddress').value.trim();
+  addSpec(specInput.value);
+  const spec = specs.join('، ');
+
+  if (!name) { show(msg, 'اكتب الاسم.'); return; }
+  if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { show(msg, 'اكتب إيميل صح.'); return; }
+  if (pass.length < 6) { show(msg, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
+  if (!/^01\d{9}$/.test(phone)) { show(msg, 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.'); return; }
+  if (!gov) { show(msg, 'اختار المحافظة.'); return; }
+  if (!city) { show(msg, 'اختار المدينة.'); return; }
+  if (!street) { show(msg, 'اكتب العنوان بالتفصيل.'); return; }
+  if (chosenRole === 'technician' && !specs.length) { show(msg, 'ضيف تخصص واحد على الأقل.'); return; }
+
+  const fullAddress = gov + ' - ' + city + ' - ' + street;
+
+  btn.disabled = true;
+  show(msg, 'بنتأكد من البيانات...', '#697589');
+
+  // مفيش رقم ولا إيميل يتكرر على حساب تاني — بنفحص قبل ما نعمل الحساب.
+  // نفس الرقم ممكن يكون متخزّن بصيغة مختلفة، فبندور بكل الصيغ المعقولة.
+  const phLast9 = phone.slice(-9);
+  const phVariants = [phone, '+20' + phLast9, '20' + phLast9, '0020' + phLast9]
+    .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  try {
+    const [byPhoneC, byPhoneT, byPhoneCe, byEmail] = await Promise.all([
+      supabaseClient.from('customers').select('id,phone').limit(200),
+      supabaseClient.from('technicians').select('id,phone').limit(200),
+      supabaseClient.from('centers').select('id,phone').limit(200),
+      supabaseClient.from('customers').select('id,email').eq('email', email).limit(1)
+    ]);
+
+    // لو أي قراءة فشلت، مش بنقول «الرقم حر» — بنقف وبنقول ما قدرناش نتأكد
+    const failed = [byPhoneC, byPhoneT, byPhoneCe, byEmail].some(function (r) { return !r || r.error; });
+    if (failed) {
+      btn.disabled = false;
+      show(msg, 'مش قادر أتأكد إن الرقم والإيميل مش مستخدمين — جرّب تاني بعد شوية.', '#b45309');
+      return;
+    }
+
+    const normPhone = function (v) { return String(v || '').replace(/\D/g, '').replace(/^(0020|20)/, '0').slice(-11); };
+    const mine = normPhone(phone);
+    const clash = [byPhoneC, byPhoneT, byPhoneCe].some(function (r) {
+      return (r.data || []).some(function (x) { return x && normPhone(x.phone) === mine; });
+    });
+    if (clash) { btn.disabled = false; show(msg, 'الرقم ده مستخدم بحساب تاني — جرّب رقم تاني أو سجّل دخول.'); return; }
+    if (byEmail.data && byEmail.data.length) {
+      btn.disabled = false; show(msg, 'الإيميل ده مستخدم بحساب تاني — سجّل دخول بدل ما تعمل حساب جديد.'); return;
+    }
+  } catch (e) {
+    btn.disabled = false;
+    show(msg, 'مش قادر أتأكد إن الرقم والإيميل مش مستخدمين — جرّب تاني بعد شوية.', '#b45309');
+    return;
+  }
+
+  show(msg, 'جاري إنشاء الحساب...', '#697589');
+
+  var afterSignup = nextUrl('index.html');
+
+  var backTo = '';
+  if (window.location.protocol !== 'file:') {
+    backTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + afterSignup;
+  }
+
+  var meta = {
+    role: chosenRole,
+    full_name: name,
+    phone: phone,
+    governorate: gov,
+    city: city,
+    address: fullAddress
+  };
+  if (chosenRole === 'technician') meta.specialty = spec;
+
+  var opts = { data: meta };
+  if (backTo) opts.emailRedirectTo = backTo;
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: pass,
+    options: opts
+  });
+
+  if (error) {
+    btn.disabled = false;
+    if (String(error.message).indexOf('already') !== -1 || String(error.message).indexOf('registered') !== -1) {
+      show(msg, 'الإيميل ده متسجل قبل كده. ادخل من صفحة الدخول.');
+    } else {
+      show(msg, 'حصل خطأ: ' + devErr(error));
+    }
+    return;
+  }
+
+  const uid = data.user ? data.user.id : null;
+
+  // بنسجّل الحساب في جدول accounts بحالة «مستني موافقة» — مش هيدخل غير لما الإدارة توافق
+  if (uid) {
+    try {
+      var accRes = await supabaseClient.from('accounts').insert([{
+        id: uid,
+        email: email,
+        full_name: name,
+        phone: phone,
+        role: chosenRole,
+        governorate: gov,
+        city: city,
+        specialty: (chosenRole === 'technician' ? spec : null),
+        // حساب العميل بيتفعّل على طول (يدخل ويرد من غير انتظار موافقة).
+        // الفني والمركز زي ما هما: موافقة الإدارة / موافقة المركز.
+        status: (chosenRole === 'customer'
+          ? 'approved'
+          : ((chosenRole === 'technician' && CENTER_ID) ? 'pending_center' : 'pending'))
+      }]);
+      if (accRes && accRes.error) {
+        // الحساب اتعمل، بس سطر الموافقة ما اتكتبش — لازم يبان مش يتبلع
+        show(msg, 'الحساب اتعمل، بس سطر الموافقة ما اتسجّلش: ' + devErr(accRes.error) + ' — كلّم الإدارة.', '#b45309');
+      }
+    } catch (accErr) {
+      show(msg, 'الحساب اتعمل، بس حصل خطأ في تسجيل الموافقة: ' + (accErr && accErr.message ? accErr.message : accErr), '#b45309');
+    }
+  }
+
+  // الفني: نسجله في جدول الفنيين
+  if (chosenRole === 'technician' && uid) {
+    const { data: existing } = await supabaseClient
+      .from('technicians')
+      .select('id')
+      .eq('user_id', uid)
+      .maybeSingle();
+
+    let saveError = null;
+
+    async function saveTech(obj) {
+      if (existing) {
+        return (await supabaseClient.from('technicians').update(obj).eq('id', existing.id)).error;
+      }
+      return (await supabaseClient.from('technicians').insert([Object.assign({ user_id: uid, is_active: true }, obj)])).error;
+    }
+
+    const techPayload = { full_name: name, phone: phone, governorate: gov, city: city, address: street, specialty: spec };
+    if (CENTER_ID) {
+      techPayload.center_id = CENTER_ID;
+      // الفني مش بيظهر للعملاء غير لما المركز يوافق عليه
+      techPayload.is_active = false;
+    }
+
+    saveError = await saveTech(techPayload);
+
+    // لو أعمدة governorate/city لسه مش موجودة في الجدول
+    if (saveError && String(saveError.message || '').toLowerCase().indexOf('column') !== -1) {
+      delete techPayload.governorate;
+      delete techPayload.city;
+      techPayload.address = fullAddress;
+      saveError = await saveTech(techPayload);
+    }
+
+    // لو عمود center_id لسه مش موجود (ملف المراكز ما اشتغلش)
+    if (saveError && String(saveError.message || '').toLowerCase().indexOf('center_id') !== -1) {
+      delete techPayload.center_id;
+      saveError = await saveTech(techPayload);
+      if (!saveError) show(msg, 'تم إنشاء حسابك ✓ بس لسه مش مربوط بالمركز — كلم الإدارة.', '#b45309');
+    }
+
+    if (saveError) {
+      btn.disabled = false;
+      show(msg, 'الحساب اتعمل، بس حصل خطأ في حفظ البيانات: ' + devErr(saveError));
+      return;
+    }
+  }
+
+  // العميل: نحفظ بياناته محليًا عشان الفورم يملاها لوحده
+  if (chosenRole === 'customer') {
+    try {
+      localStorage.setItem('repair_customer_v1', JSON.stringify({
+        name: name, phone: phone, governorate: gov, city: city, address: fullAddress
+      }));
+    } catch (e) {}
+  }
+
+  btn.disabled = false;
+
+  // لو التسجيل دخل العميل على طول (الإيميل متأكد والإدارة بتوافق تلقائي)،
+  // بنربط طلباته القديمة بحسابه قبل ما نوديه على طول على طلبه.
+  var hasSession = false;
+  try {
+    var ss = await supabaseClient.auth.getSession();
+    hasSession = !!(ss && ss.data && ss.data.session);
+  } catch (e) {}
+
+  // مفيش دخول أوتوماتيك: الحساب بيقف لحد موافقة الإدارة
+  show(msg, CENTER_ID
+    ? ('تم إنشاء حسابك ✓ طلبك اتبعت لمركز «' + CENTER_NAME + '» — أول ما يوافق عليه هتقدر تدخل من صفحة الدخول.')
+    : 'تم إنشاء حسابك ✓ استنى لحظات بس وهنفعّلهولك — عادةً في خلال ١٠ دقايق.', '#15803d');
+
+  // العميل بس هو اللي بيدخل على طول (حسابه بيتفعّل فورًا).
+  // الفني والمركز بيقفوا لحد الموافقة — ممنوع يدخل يعمل شغل قبلها.
+  if (hasSession && chosenRole === 'customer') {
+    setTimeout(function () { window.location.href = afterSignup; }, 1200);
+    return;
+  }
+
+  try { await supabaseClient.auth.signOut(); } catch (e) {}
+
+  // بعد الموافقة/تأكيد الإيميل: الدخول بيرجّعه لنفس الطلب
+  var loginNext = afterSignup === 'index.html' ? 'login.html' : ('login.html?next=' + encodeURIComponent(afterSignup));
+  setTimeout(function () {
+    window.location.href = loginNext;
+  }, 4500);
+});
+</script>
+<script>
+(function () {
+  var inp = document.getElementById('sPass');
+  var btn = document.getElementById('sPassEye');
+  if (!inp || !btn) return;
+  btn.addEventListener('click', function () {
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.style.color = show ? '#0d3276' : '#94a3b8';
+  });
+})();
+</script>
+<script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
+</body>
+</html>

@@ -1,3 +1,11 @@
+
+/* تفاصيل الخطأ التقنية للمطوّر بس — المستخدم بيشوف كلام عربي مفهوم */
+window.REPAIR_DEV = window.REPAIR_DEV || /[?&]dev=1/.test(location.search) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function devErr(e) {
+  if (!window.REPAIR_DEV) return '';
+  var m = (e && e.message) ? e.message : (e ? String(e) : '');
+  return m ? ' [' + m + ']' : '';
+}
 /* REPAIR — تحميل سكربت الإشعارات */
 (function () {
   if (window.repairPush || document.querySelector('script[src="push.js"]')) return;
@@ -20,7 +28,14 @@ async function readySession() {
       supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
                                             function () { fin(null); });
     } catch (e) { fin(null); }
-    setTimeout(function () { fin(null); }, 4000);
+    setTimeout(function () {
+        // مهلة: بنحاول مرة كمان قبل ما نقرر إن مفيش جلسة (الشبكة بتتأخر على الموبايل)
+        try {
+          supabaseClient.auth.getSession().then(function (r2) {
+            fin(r2 && r2.data ? r2.data.session : null);
+          }, function () { fin(null); });
+        } catch (e2) { fin(null); }
+      }, 4000);
   });
 }
 
@@ -308,7 +323,7 @@ async function acceptRequest(id, userId, btn) {
     .select('id');
 
   if (error) {
-    alert('مش قادر أقبل الطلب: ' + error.message);
+    alert('مش قادر أقبل الطلب: ' + devErr(error));
     btn.disabled = false;
     btn.textContent = 'قبول الطلب';
     return;
@@ -335,7 +350,7 @@ async function setStatus(id, status, btn, userId) {
     .select('id');
 
   if (error) {
-    alert('حصل خطأ: ' + error.message);
+    alert('حصل خطأ: ' + devErr(error));
     if (btn) btn.disabled = false;
     await loadRequests(userId);
     return;
@@ -387,7 +402,7 @@ async function releaseRequest(id, btn, userId) {
   }
 
   if (upd.error) {
-    alert('حصل خطأ: ' + upd.error.message);
+    alert('حصل خطأ: ' + devErr(upd.error));
     if (btn) btn.disabled = false;
     return;
   }
@@ -572,7 +587,7 @@ async function loadChat() {
     .order('created_at', { ascending: true });
 
   if (error) {
-    body.innerHTML = '<div class="chat-empty">الشات لسه مش متظبط.<br>شغّل ملف chat-sql.txt في Supabase.</div>';
+    body.innerHTML = '<div class="chat-empty">الشات مش متاح دلوقتي.<br>كلم الإدارة' + (window.REPAIR_DEV ? ' (chat-sql.txt)' : '') + '.</div>';
     return;
   }
 
@@ -667,7 +682,7 @@ document.addEventListener('click', async function (e) {
   btn.disabled = false;
 
   if (error) {
-    alert('الرسالة مبعتتش: ' + error.message);
+    alert('الرسالة مبعتتش: ' + devErr(error));
     return;
   }
   if (window.repairPush) repairPush.notify(chatReq.id, 'chat');

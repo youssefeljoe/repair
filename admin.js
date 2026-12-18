@@ -4,21 +4,7 @@
 const ADMIN_EMAILS = ['yh1608171@gmail.com'];
 
 async function checkAuth() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session) { window.location.replace('login.html'); return false; }
-  const email = (session.user.email || '').toLowerCase();
-  let isAdm = ADMIN_EMAILS.includes(email);
-  if (!isAdm) {
-    try {
-      const r = await supabaseClient.rpc('is_admin');
-      if (r && !r.error && r.data === true) isAdm = true;
-    } catch (e) {}
-  }
-  if (!isAdm) {
-    alert('الصفحة دي للإدارة بس.');
-    window.location.replace('index.html');
-    return false;
-  }
+  // الحماية بقت في admin.html بس — الدالة دي بترجع true دايماً عشان ما تعملش تحويل تاني
   return true;
 }
 

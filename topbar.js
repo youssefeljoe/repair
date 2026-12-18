@@ -12,7 +12,7 @@
   var SITE = [
     { text: 'الرئيسية',    href: 'index.html',           keys: ['index.html', 'index.html#home', '#home'] },
     { text: 'خدماتنا',     href: 'index.html#services',   keys: ['index.html#services', '#services'] },
-    { text: 'شركاؤنا',     href: 'index.html#technicians', keys: ['index.html#technicians', '#technicians'] },
+    { text: 'شركائنا',     href: 'index.html#technicians', keys: ['index.html#technicians', '#technicians'] },
     { text: 'فنيين',       href: 'technicians.html',      keys: ['technicians.html'] },
     { text: 'من نحن',      href: 'index.html#about',      keys: ['index.html#about', '#about'] },
     { text: 'تواصل معنا',  href: 'index.html#contact',    keys: ['index.html#contact', '#contact'] }
@@ -39,7 +39,7 @@
     'الرئيسية': '<path d="M3 10.6 12 3l9 7.6"/><path d="M5.5 9.6V21h13V9.6"/>',
     'خدماتنا': '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
     'فنيين': '<path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4.6 16.4a1.5 1.5 0 0 0 0 2.1l.9.9a1.5 1.5 0 0 0 2.1 0l4.7-4.7a4 4 0 0 0 5.4-5.4l-2.4 2.4-1.9-1.9 2.4-2.4z"/>',
-    'شركاؤنا': '<circle cx="8.5" cy="9" r="3.2"/><circle cx="16.2" cy="10" r="2.6"/><path d="M2.6 19.4a6 6 0 0 1 11.8 0"/><path d="M15 19.4a5 5 0 0 1 6.4-3.1"/>',
+    'شركائنا': '<circle cx="8.5" cy="9" r="3.2"/><circle cx="16.2" cy="10" r="2.6"/><path d="M2.6 19.4a6 6 0 0 1 11.8 0"/><path d="M15 19.4a5 5 0 0 1 6.4-3.1"/>',
     'من نحن': '<circle cx="12" cy="12" r="9"/><path d="M12 10.4V17"/><path d="M12 7.4v.2"/>',
     'تواصل معنا': '<path d="M21 15.5V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3h3.5a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L9.5 10.9a14 14 0 0 0 3.6 3.6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
     'دعوة': '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8 15.7 6.3"/><path d="M8.3 13.2l7.4 4.5"/>',
@@ -109,7 +109,7 @@
     } catch (e) {}
   }
 
-  // أي بند بيوصّل لقسم جوه الرئيسية (شركاؤنا): من الرئيسية قفزة داخل الصفحة،
+  // أي بند بيوصّل لقسم جوه الرئيسية (شركائنا): من الرئيسية قفزة داخل الصفحة،
   // ومن أي صفحة تانية على index.html#...
   function fixHashHrefs() {
     if (!menu) return;
@@ -170,6 +170,9 @@
       a.setAttribute('aria-label', 'REPAIR');
       a.innerHTML = el.innerHTML;
       a.__tbLogo = '1';
+      // branding.js بيراقب [data-brand] — لازم ينقله للعنصر الجديد وإلا بيرسم اللوجو تاني
+      if (el.getAttribute && el.getAttribute('data-brand')) a.setAttribute('data-brand', el.getAttribute('data-brand'));
+      if (el.className && String(el.className).indexOf('brand-cached') !== -1) a.className += ' brand-cached';
       if (el.parentNode) el.parentNode.replaceChild(a, el);
     });
   }
@@ -296,6 +299,12 @@
   function findProfileHref() {
     // الصفحة بتقول ملفها بنفسها (الفني profile.html، العميل cust-profile.html)
     if (window.REPAIR_PROFILE_HREF) return window.REPAIR_PROFILE_HREF;
+    // لكل صفحة ملفها الصح — مش cust-profile دايماً
+    var path = String(location.pathname || '').toLowerCase();
+    if (path.indexOf('admin') !== -1 || path.indexOf('center') !== -1) return 'index.html';
+    if (path.indexOf('technician') !== -1) return 'profile.html';
+    if (path.indexOf('tech-profile') !== -1) return 'technicians.html';
+    if (path.indexOf('customer') !== -1) return 'cust-profile.html';
     var a = document.querySelector('header .hdr-avatar, header a[href*="profile.html"]');
     if (a) {
       var h = a.getAttribute('href') || '';
@@ -321,6 +330,13 @@
 
   function buildAccount() {
     if (!menu) return;
+    // اللوحة وصفحة المركز: صف الحساب مش بيظهر (اللوحة نفسها هي حسابهم)
+    var pth = String(location.pathname || '').toLowerCase();
+    if (pth.indexOf('admin') !== -1 || (pth.indexOf('center') !== -1 && pth.indexOf('center-') === -1)) {
+      var oldRow = menu.querySelector('.tb-acc');
+      if (oldRow && oldRow.parentNode) oldRow.parentNode.removeChild(oldRow);
+      return;
+    }
     var row = menu.querySelector('.tb-acc');
     // رسمة واحدة بس: أي نداء تاني (retry أو normalize) ما بيعيدش الرسم
     if (row && row.__tbPainted) {
@@ -429,25 +445,6 @@
 
     // هل الحساب ده إدارة؟ بنسأل admin_roles: المالك والمشرف ليهم نفس العلامة الذهبية
 
-    // لو verify-badge.js وصل بعد ما الدرج اترسم، بنعيد رسم العلامة
-    try {
-      window.addEventListener('repair:badge-ready', function () {
-        if (lastPaint && lastPaint.name) paint(lastPaint.name, lastPaint.photo, lastPaint.role);
-      });
-    } catch (e) {}
-
-    // أي توثيق/إلغاء توثيق من اللوحة بيحدّث العلامة هنا فورًا
-    try {
-      window.addEventListener('repair:verified', function () {
-        var u = cachedUser();
-        if (!u) return;
-        lookupRow(u).then(function (row) {
-          if (!row) return;
-          paint(row.name || lastPaint.name, row.photo || lastPaint.photo, (row.verified === true) ? row.role : '');
-        });
-      });
-    } catch (e) {}
-
     /* ===== رسم واحد للصف =====
        مفيش رسم من بيانات التسجيل وانت مستني القراءة: الصف بيفضل مستخفي
        (ومكانه محجوز بالـCSS فمفيش زحزحة)، ولما البيانات توصل بنرسم الاسم
@@ -458,7 +455,7 @@
     row.style.visibility = 'hidden';
     row.setAttribute('aria-busy', 'true');
 
-    function finish(u, resolved) {
+    function finish(u, resolved, pubRole) {
       if (painted) return;
       painted = true;
       var m = (u && u.user_metadata) || {};
@@ -466,11 +463,28 @@
       var cachedPhoto = m.avatar_url || '';
       var name = (resolved && resolved.name) ? resolved.name : cachedName;
       var photo = (resolved && resolved.photo) ? resolved.photo : cachedPhoto;
-      var role = STAFF || ((resolved && resolved.verified === true) ? resolved.role : '');
+      var role = STAFF
+        || ((resolved && resolved.verified === true) ? resolved.role : '')
+        || pubRole || '';
       paint(name, photo, role);
       row.__tbPainted = true;
       row.style.visibility = '';
       row.removeAttribute('aria-busy');
+    }
+
+    // نفس المصدر اللي القوايم بتستخدمه (verify-badge: جدول الفنيين/العملاء + verified)
+    function publicVerified(u) {
+      if (!window.vrfMap || !u) return Promise.resolve('');
+      var id = String(u.id);
+      return Promise.all([
+        window.vrfMap('technicians', 'user_id'),
+        window.vrfMap('customers', 'user_id')
+      ]).then(function (m) {
+        var t = m[0] || {}, c = m[1] || {};
+        if (t[id]) return 'tech';
+        if (c[id]) return 'customer';
+        return '';
+      }).catch(function () { return ''; });
     }
 
     function staffRole() {
@@ -498,9 +512,9 @@
         if (String(m.role || '').toLowerCase() === 'technician' && /cust-profile\.html/i.test(String(row.getAttribute('href') || ''))) {
           row.setAttribute('href', 'profile.html');
         }
-        return Promise.all([lookupRow(u), staffRole()]).then(function (res) {
+        return Promise.all([lookupRow(u), staffRole(), publicVerified(u)]).then(function (res) {
           STAFF = res[1] || '';
-          return { u: u, row: res[0] };
+          return { u: u, row: res[0], pub: res[2] || '' };
         });
       }).catch(function () { return null; });
     }
@@ -511,8 +525,8 @@
     resolve().then(function (res) {
       clearTimeout(guard);
       if (timedOut || painted) return;      // الرسم الاحتياطي سبق
-      if (!res || !res.u) { finish(cachedUser(), null); return; }
-      finish(res.u, res.row);
+      if (!res || !res.u) { finish(cachedUser(), null, ''); return; }
+      finish(res.u, res.row, res.pub);
       ensureLogout(res.u);
     }).catch(function () { clearTimeout(guard); finish(cachedUser(), null); });
 

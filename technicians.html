@@ -248,7 +248,8 @@ function render() {
   });
 
   var grid = document.getElementById('grid');
-  document.getElementById('count').textContent = list.length ? (list.length + ' فني') : '';
+  function faCount(n){ if(!n) return ''; if(n===1) return 'فني واحد'; if(n===2) return 'فنيين'; if(n<=10) return n + ' فنيين'; return n + ' فني'; }
+  document.getElementById('count').textContent = faCount(list.length);
 
   if (!list.length) {
     grid.innerHTML = '<div class="empty">مفيش فنيين مطابقين للبحث ده.</div>';
@@ -439,5 +440,6 @@ try {
   })();
 } catch (e) {}
 </script>
+<script src="branding.js" defer></script>
 </body>
 </html>

@@ -60,39 +60,83 @@ function el(tag, cls, text) {
 searchBtn.addEventListener('click', search);
 phoneEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
 
-// لو جاي من زرار «قيّم الفني» في صفحة طلباتي
-(function () {
-  try {
-    var q = new URLSearchParams(window.location.search).get('phone');
-    if (q) { phoneEl.value = q; search(); }
-  } catch (e) {}
-})();
-
-async function search() {
-  const phone = phoneEl.value.trim();
+// بنجيب طلبات الحساب اللي داخل بس — مفيش بحث برقم موبايل خالص.
+// (قبل كده أي حد يكتب رقم غيره كان بيشوف طلباته.)
+async function loadMine() {
   resultsEl.innerHTML = '';
-  if (!phone) return;
-
-  const loading = el('div', '', 'جاري البحث...');
+  const loading = el('div', '', 'جاري التحميل...');
   loading.style.cssText = 'text-align:center;color:#697589;padding:20px;';
   resultsEl.appendChild(loading);
 
-  const { data, error } = await supabaseClient.rpc('customer_requests', { p_phone: phone });
+  let session = null;
+  try {
+    const ss = await supabaseClient.auth.getSession();
+    session = ss && ss.data ? ss.data.session : null;
+  } catch (e) {}
+
   resultsEl.innerHTML = '';
 
+  if (!session) {
+    const box = el('div', 'empty', 'عشان تقيّم فني، لازم تدخل بحسابك الأول.');
+    resultsEl.appendChild(box);
+    const a = el('a', '', 'تسجيل الدخول');
+    a.href = 'login.html?next=' + encodeURIComponent('rate.html');
+    a.style.cssText = 'display:inline-block;margin-top:12px;background:#0d3276;color:#fff;padding:11px 22px;border-radius:10px;text-decoration:none;font-weight:700';
+    resultsEl.appendChild(a);
+    return;
+  }
+
+  // طلباته هو، واللي خلصت بس، من الجدول مباشرة (RLS بيحميها)
+  const { data, error } = await supabaseClient
+    .from('repair_requests')
+    .select('id, device_type, problem, created_at, status, technician_id, customer_id')
+    .eq('customer_id', session.user.id)
+    .eq('status', 'done')
+    .order('created_at', { ascending: false })
+    .limit(50);
+
   if (error) {
-    const err = el('div', '', 'حصل خطأ: ' + error.message);
+    const err = el('div', '', 'حصل خطأ في التحميل — جرّب تاني.');
     err.style.cssText = 'text-align:center;color:#b91c1c;padding:20px;';
     resultsEl.appendChild(err);
     return;
   }
   if (!data || !data.length) {
-    resultsEl.appendChild(el('div', 'empty', 'مفيش طلبات مكتملة بالرقم ده.'));
+    resultsEl.appendChild(el('div', 'empty', 'مفيش طلبات مكتملة على حسابك لسه.'));
     return;
   }
 
-  data.forEach(function (r) { resultsEl.appendChild(buildCard(r, phone)); });
+  // أسماء الفنيين
+  const ids = data.map(function (r) { return r.technician_id; }).filter(Boolean);
+  const names = {};
+  if (ids.length) {
+    try {
+      const t = await supabaseClient.from('technicians').select('user_id, full_name').in('user_id', ids);
+      (t && t.data || []).forEach(function (x) { names[x.user_id] = x.full_name; });
+    } catch (e) {}
+  }
+
+  // اللي اتقيّم قبل كده
+  const rated = {};
+  try {
+    const r = await supabaseClient.from('technician_ratings').select('request_id').in('request_id', data.map(function (x) { return String(x.id); }));
+    (r && r.data || []).forEach(function (x) { if (x.request_id) rated[String(x.request_id)] = true; });
+  } catch (e) {}
+
+  data.forEach(function (row) {
+    resultsEl.appendChild(buildCard({
+      id: row.id,
+      device_type: row.device_type,
+      problem: row.problem,
+      created_at: row.created_at,
+      tech_id: row.technician_id,
+      tech_name: names[row.technician_id] || '',
+      already_rated: !!rated[String(row.id)]
+    }, null));
+  });
 }
+
+loadMine();
 
 function buildCard(r, phone) {
   const card = el('div', 'card', '');
@@ -145,7 +189,6 @@ function buildCard(r, phone) {
 
     const { data, error } = await supabaseClient.rpc('rate_technician', {
       p_request_id: r.id,
-      p_phone: phone,
       p_stars: stars,
       p_comment: comment.value
     });
@@ -180,5 +223,6 @@ function buildCard(r, phone) {
 }
 </script>
 <script src="pwa.js" defer></script>
+<script src="branding.js" defer></script>
 </body>
 </html>

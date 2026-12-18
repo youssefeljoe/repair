@@ -613,10 +613,12 @@
     var table = VERIFY_TABLE[kind];
     var rowId = (kind === 'customer') ? item.custId : (kind === 'tech' ? item.techId : item.id);
 
+    // أي فشل بيتقال صريح: «رفض التوثيق» + السبب، والزرار بيرجع شغال عشان يجرّب تاني
     function fail(text) {
       btn.disabled = false;
       btn.textContent = label;
-      rowNote(item, text, true);
+      var head = v ? 'رفض التوثيق — ' : 'رفض إلغاء التوثيق — ';
+      rowNote(item, head + text, true);
     }
 
     if (!table || !rowId) {
@@ -655,7 +657,7 @@
     // نبلّغ الدرج (topbar) يحدّث العلامة فورًا من غير ريفريش
     try { window.dispatchEvent(new CustomEvent('repair:verified', { detail: { value: back.value } })); } catch (e) {}
     var again = document.querySelector('.vrf-row');
-    if (again) rowNote(item, v ? 'تم التوثيق — اتحفظ' : 'اتشال التوثيق — اتحفظ', false);
+    if (again) rowNote(item, v ? 'تم التوثيق ✓ (اتأكد من الصف)' : 'اتشال التوثيق ✓ (اتأكد من الصف)', false);
   }
 
   function friendly(e) {

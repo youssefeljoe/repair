@@ -10,14 +10,15 @@
   document.addEventListener('keydown', function () { lastTyped = Date.now(); }, true);
 
   function chatOpen() {
-    var ids = ['chatOverlay', 'chatBox', 'chatPanel', 'chatModal'];
+    var ids = ['chatOverlay', 'chatBox', 'chatPanel', 'chatModal',
+               'ad-ov', 'reqModal', 'ofm', 'gp-ov', 'photoModal', 'rm-overlay'];
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
       if (!el) continue;
       var st = window.getComputedStyle(el);
       if (st.display !== 'none' && st.visibility !== 'hidden' && el.offsetHeight > 0) return true;
     }
-    var c = document.querySelector('.chat-box');
+    var c = document.querySelector('.chat-box, .ad-box, .rm-sheet, .ofm-box, .gp-card, .modal.on');
     if (c) {
       var s2 = window.getComputedStyle(c);
       if (s2.display !== 'none' && c.offsetHeight > 0) return true;
@@ -69,6 +70,11 @@
 
     // فيه جديد: نستنى لو بيكتب أو فاتح شات
     if (chatOpen()) return;
+    // اللوحة على تاب مش افتراضي؟ الريفريش بيرجّعه لأول تاب — فبنستنى
+    try {
+      if (document.querySelector('.adm-panel.active') && String(location.hash || '').replace('#','') !== '' &&
+          String(location.hash || '') !== '#requests') return;
+    } catch (e) {}
     if (Date.now() - lastTyped < 15000) return;
 
     lastReload = Date.now();

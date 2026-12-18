@@ -6,6 +6,14 @@
   /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
      لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
   html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+
+  /* الموبايل: هيدر صف واحد زي باقي الصفحات */
+  @media (max-width: 640px) {
+    header { flex-wrap:nowrap !important; gap:8px !important; align-items:center !important; }
+    header > h3 { display:none !important; }
+    header .header-actions { width:auto !important; margin-inline-start:auto !important; justify-content:flex-start !important; flex-wrap:nowrap !important; gap:6px !important; }
+    header .header-actions > * { flex:0 0 auto; }
+  }
 </style>
 <script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
 
@@ -896,8 +904,10 @@
 </style>
 <style>
 /* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  /* قائمة الهامبرجر بتاعة style.css بتتحط width:100% تحت 768 — بنرجّعها عرضها الصح */
+  header nav { width: 240px !important; }
   header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
   header > h3 { display: none !important; }
   .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
@@ -2357,11 +2367,15 @@
       groups[g].push(s);
     });
 
+    // بنكتب جوه حاوية الخدمات بس — مش بنستبدل القسم كله،
+    // وإلا كروت «قيّم طلبك» و«سجّل كفني» و«مش لاقي تخصصك؟» تتمسح.
+    var host = sec.querySelector('#svcDynamic') || sec.querySelector('.services-list');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'svcDynamic';
+      sec.appendChild(host);
+    }
     var html = '';
-    var h2 = sec.querySelector('h2');
-    var sub = sec.querySelector('p');
-    if (h2) html += h2.outerHTML;
-    if (sub) html += sub.outerHTML;
 
     order.forEach(function (g) {
       var cnt = groups[g].length;
@@ -2380,7 +2394,7 @@
             + '</div></details>';
     });
 
-    sec.innerHTML = html;
+    host.innerHTML = html;
 
     // نضيف أي خدمة جديدة في قايمة الفورم
     var sel = $('deviceType');
@@ -2641,32 +2655,43 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
 <script>
 (function () {
-  try {
-    var tech = localStorage.getItem('repair_pref_tech');
-    if (!tech) return;
+  var applied = false;
+
+  function readPref() {
+    try {
+      return {
+        tech: localStorage.getItem('repair_pref_tech'),
+        spec: localStorage.getItem('repair_pref_spec')
+      };
+    } catch (e) { return { tech: null, spec: null }; }
+  }
+
+  // بنطبّق التفضيل كل مرة الصفحة توصل على #contact — ومش بنمسحه غير لما الطلب يتبعت فعلًا
+  function applyPref() {
+    var pref = readPref();
+    if (!pref.tech || applied) return;
 
     var p = document.getElementById('problem');
     if (p && p.value.indexOf('عايز الفني') === -1) {
-      p.value = 'عايز الفني: ' + tech + '\n' + p.value;
+      p.value = 'عايز الفني: ' + pref.tech + '\n' + p.value;
     }
 
-    var spec = localStorage.getItem('repair_pref_spec');
     var sel = document.getElementById('deviceType');
-    if (sel && spec) {
+    if (sel && pref.spec) {
       var opts = sel.querySelectorAll('option');
       for (var k = 0; k < opts.length; k++) {
-        if (opts[k].value && opts[k].value.indexOf(spec) !== -1) { sel.value = opts[k].value; break; }
+        if (opts[k].value && opts[k].value.indexOf(pref.spec) !== -1) { sel.value = opts[k].value; break; }
       }
+      if (window.syncOtherBox) window.syncOtherBox();
     }
 
-    // تنبيه إن العميل طلب فني معين (الطلب بيوصل للكل، بس الفني ده بيشوفه الأول)
     var frm = document.getElementById('repairForm');
     if (frm && !document.getElementById('prefTechNote')) {
       var note = document.createElement('div');
       note.id = 'prefTechNote';
       note.style.cssText = 'background:#EFF6FF;border:1px solid #BFDBFE;color:#1E40AF;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;';
       var ntxt = document.createElement('span');
-      ntxt.textContent = 'الطلب هيوصل لكل الفنيين، و' + tech + ' هيشوفه الأول.';
+      ntxt.textContent = 'الطلب هيوصل لكل الفنيين، و' + pref.tech + ' هيشوفه الأول.';
       var nx = document.createElement('button');
       nx.type = 'button';
       nx.textContent = 'شيل';
@@ -2675,15 +2700,36 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
         note.remove();
         var pr = document.getElementById('problem');
         if (pr) pr.value = pr.value.replace(/^عايز الفني[^\n]*\n?/, '');
+        clearPref();
       });
       note.appendChild(ntxt);
       note.appendChild(nx);
       frm.insertBefore(note, frm.firstChild);
     }
 
-    localStorage.removeItem('repair_pref_tech');
-    localStorage.removeItem('repair_pref_spec');
-  } catch (e) {}
+    applied = true;
+  }
+
+  function clearPref() {
+    try {
+      localStorage.removeItem('repair_pref_tech');
+      localStorage.removeItem('repair_pref_spec');
+    } catch (e) {}
+  }
+
+  applyPref();
+  window.addEventListener('hashchange', applyPref);
+  document.addEventListener('DOMContentLoaded', applyPref);
+
+  // بنمسح التفضيل بعد ما الطلب يتبعت بنجاح بس (رقم صح = الطلب ماشي)
+  var frm = document.getElementById('repairForm');
+  if (frm) {
+    frm.addEventListener('submit', function () {
+      var ph = document.getElementById('customerPhone');
+      var digits = (ph && ph.value || '').replace(/[^0-9]/g, '');
+      if (/^01[0-9]{9}$/.test(digits)) setTimeout(clearPref, 1500);
+    });
+  }
 })();
 
 function pickOther() {
@@ -3092,12 +3138,24 @@ function pickOther() {
     if (!ME) return;
     btn.disabled = true;
     btn.textContent = 'جاري القبول…';
-    Promise.resolve(supabaseClient.from('repair_requests').update({ technician_id: ME, status: 'accepted' }).eq('id', r.id))
+    Promise.resolve(supabaseClient.from('repair_requests')
+        .update({ technician_id: ME, status: 'accepted' })
+        .eq('id', r.id)
+        .is('technician_id', null)
+        .select('id'))
       .then(function (res) {
         if (res && res.error) {
           btn.disabled = false;
           btn.textContent = 'قبول الطلب';
           toast('مش عارفين نقبل الطلب دلوقتي — جرّب تاني.');
+          return;
+        }
+        if (!res || !res.data || !res.data.length) {
+          btn.disabled = false;
+          btn.textContent = 'قبول الطلب';
+          toast('فني تاني سبقك على الطلب ده.');
+          drop(r.id);
+          closeModal();
           return;
         }
         drop(r.id);
@@ -3141,5 +3199,6 @@ function pickOther() {
   }
 })();
 </script>
+<script src="branding.js" defer></script>
 </body>
 </html>
