@@ -41,6 +41,11 @@
   .avatar-box { text-align:center; margin-bottom:14px; }
   .avatar { width:110px; height:110px; border-radius:50%; object-fit:cover; background:#EDE7FB; border:3px solid #fff; box-shadow:0 2px 12px rgba(76,29,149,.15); }
   .hint { color:#94a3b8; font-size:12px; margin:-8px 0 14px; line-height:1.7; }
+
+/* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+}
 </style>
 </head>
 <body>
@@ -167,11 +172,13 @@ function fillCities(gov, keep) {
 function fillForm() {
   const m = meta();
   const row = (ME && ME.__cust) || {};
+  const tech = (ME && ME.__tech) || {};
 
-  // الأولوية لصف customers، وبعده بيانات الحساب
-  $('pName').value = row.full_name || m.full_name || '';
-  $('pPhone').value = row.phone || m.phone || '';
-  $('pAddress').value = row.address || m.address || '';
+  // نفس ترتيب الدرج بالظبط: صف الفني → صف العميل → بيانات الحساب.
+  // كده الاسم جوه الصفحة هو نفسه اللي برّاها.
+  $('pName').value = tech.full_name || row.full_name || m.full_name || '';
+  $('pPhone').value = tech.phone || row.phone || m.phone || '';
+  $('pAddress').value = tech.address || row.address || m.address || '';
   fillPhoto(row.avatar_url || m.avatar_url || '');
 
   // المحافظة/المدينة: من صف العميل، وبعده بيانات الحساب، وبعده آخر طلب على الجهاز
@@ -203,25 +210,55 @@ function fillForm() {
 // مفيش ربط أوتوماتيك بالإيميل أو بالموبايل: الاتنين المستخدم بيكتبهم بنفسه،
 // ومفيش تحقق منهم، فمينفعش يبقوا دليل ملكية.
 async function findCustomer() {
+  var cust = null, tech = null;
   try {
     const byUser = await supabaseClient
       .from('customers')
       .select('*')
       .eq('user_id', ME.id)
       .maybeSingle();
-    if (!byUser.error && byUser.data) return { row: byUser.data, via: 'user' };
+    if (!byUser.error && byUser.data) cust = byUser.data;
   } catch (e) {}
-  return { row: null, via: 'none' };
+  // نفس الحساب ممكن يكون له صف فني — الاسم بيتقرا منه الأول زي الدرج
+  try {
+    const t = await supabaseClient
+      .from('technicians')
+      .select('*')
+      .eq('user_id', ME.id)
+      .maybeSingle();
+    if (!t.error && t.data) tech = t.data;
+  } catch (e) {}
+  return { row: cust, tech: tech, via: (cust || tech) ? 'user' : 'none' };
 }
 
 async function boot() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  // بنستنى استرجاع الجلسة الأول (أول حدث من Supabase أو getSession)، وبعدها بنقرر.
+  // كده مفيش تحويل لصفحة الدخول قبل ما الجلسة توصل، ومفيش رفة على الريفريش.
+  async function readySession() {
+    return new Promise(function (res) {
+      var done = false;
+      function fin(s) { if (!done) { done = true; res(s); } }
+      try {
+        supabaseClient.auth.onAuthStateChange(function (ev, s) {
+          if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') fin(s);
+        });
+      } catch (e) {}
+      try {
+        supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
+                                              function () { fin(null); });
+      } catch (e) { fin(null); }
+      setTimeout(function () { fin(null); }, 4000);
+    });
+  }
+
+  const session = await readySession();
   if (!session) { window.location.replace('login.html'); return; }
   ME = session.user;
   $('pEmail').value = ME.email || '';
 
   const found = await findCustomer();
   ME.__cust = found.row || null;
+  ME.__tech = found.tech || null;
   ME.__custVia = found.via;
   fillForm();
 }
@@ -238,24 +275,79 @@ $('saveBtn').addEventListener('click', async function () {
   const address = $('pAddress').value.trim();
 
   if (!name) { say(msg, 'اكتب الاسم.'); return; }
-  if (phone.length < 10) { say(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
+  // نفس قاعدة التوثيق: ١١ رقم ويبدأ بـ 01
+  if (!/^01\d{9}$/.test(phone)) { say(msg, 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.'); return; }
   if (!governorate) { say(msg, 'اختار المحافظة.'); return; }
   if (!city) { say(msg, 'اختار المدينة / المركز.'); return; }
 
   btn.disabled = true;
   say(msg, 'جاري الحفظ...', '#697589');
 
+  function whyOf(code) {
+    return code === 'phone_taken' ? 'الرقم ده مستخدم بحساب تاني.'
+         : code === 'email_taken' ? 'الإيميل ده مستخدم بحساب تاني.'
+         : code === 'no_name'     ? 'اكتب الاسم.'
+         : code === 'no_auth'     ? 'الجلسة انتهت — سجّل دخول تاني.'
+         : 'مش قادر أحفظ البيانات.';
+  }
+
+  // ١) الصف الأول: الدالة بتكتب الاسم والموبايل في صف العميل وصف الفني مع بعض.
+  //    لو الدالة رجّعت رفض، بنقف هنا — مفيش أي كتابة في بيانات الحساب قبل كده.
+  let rowSaved = false;
+  let refusal = '';
+  try {
+    if (supabaseClient.rpc) {
+      let rpc = await supabaseClient.rpc('save_my_profile', {
+        p_name: name, p_phone: phone, p_address: address || null
+      });
+      if (rpc && rpc.error) {
+        // توافق مع النسخة القديمة لو الدالة الجديدة لسه مش متشغّلة
+        rpc = await supabaseClient.rpc('save_customer_profile', {
+          p_name: name, p_phone: phone, p_address: address || null
+        });
+      }
+      if (rpc && !rpc.error) {
+        const out = rpc.data;
+        if (out && typeof out === 'object') {
+          if (out.ok === false) { refusal = out.error || 'error'; }
+          else { rowSaved = true; }
+        } else if (typeof out === 'string') {
+          // الدالة القديمة بترجّع نص: 'ok' أو كود الخطأ
+          if (out === 'ok' || out === '') rowSaved = true;
+          else refusal = out;
+        } else {
+          rowSaved = true;
+        }
+      }
+    }
+    if (refusal) {
+      btn.disabled = false;
+      say(msg, whyOf(refusal), '#b91c1c');
+      return;
+    }
+    // لو الدالة مش متشغّلة بعد، بنجرّب التحديث المباشر
+    if (!rowSaved) {
+      const up = await supabaseClient.from('customers')
+        .update({ full_name: name, phone: phone, address: address || null })
+        .eq('user_id', ME.id)
+        .select('id');
+      if (up && !up.error && up.data && up.data.length) rowSaved = true;
+      else if (up && up.error) console.warn('customers sync:', up.error.message);
+    }
+  } catch (e) {}
+
+  if (!rowSaved) {
+    btn.disabled = false;
+    say(msg, 'مش قادر أحفظ صف العميل — شغّل ملف customers-save-sql في سوبابيز مرة واحدة وجرّب تاني.', '#b45309');
+    return;
+  }
+
+  // ٢) بعد ما الصف اتحفظ فعلاً: بيانات الحساب (بتستخدمها فورم الطلب والدرج)
   const { data, error } = await supabaseClient.auth.updateUser({
     data: { full_name: name, phone: phone, address: address, governorate: governorate, city: city }
   });
-
-  btn.disabled = false;
-
-  if (error) { say(msg, 'حصل خطأ: ' + error.message); return; }
-
   if (data && data.user) ME = data.user;
 
-  // نخزّنها كمان على الجهاز عشان فورم الطلب وصفحة الفنيين يملّوها لوحدهم
   try {
     const saved = JSON.parse(localStorage.getItem('repair_customer_v1') || 'null') || {};
     saved.name = name;
@@ -266,32 +358,11 @@ $('saveBtn').addEventListener('click', async function () {
     localStorage.setItem('repair_customer_v1', JSON.stringify(saved));
   } catch (e) {}
 
-  // مزامنة مع جدول customers: الاسم والموبايل والعنوان بيتحفظوا في الصف نفسه كمان،
-  // مش في بيانات الحساب بس — عشان لوحة الأدمن وصفحة التوثيق بيقروا من الصف.
-  // (المحافظة والمدينة مش أعمدة في الجدول، فمكانها بيانات الحساب بس)
-  try {
-    let savedRow = false;
-    // الدالة دي بتتأكد إن التعديل على صف صاحب الحساب نفسه — أضمن من UPDATE مباشر
-    if (supabaseClient.rpc) {
-      const rpc = await supabaseClient.rpc('save_customer_profile', {
-        p_name: name, p_phone: phone, p_address: address || null
-      });
-      if (rpc && !rpc.error) savedRow = true;
-    }
-    // لو الدالة مش متشغّلة بعد، بنجرّب التحديث المباشر
-    if (!savedRow) {
-      const up = await supabaseClient.from('customers')
-        .update({ full_name: name, phone: phone, address: address || null })
-        .eq('user_id', ME.id);
-      if (up && !up.error) savedRow = true;
-      else if (up && up.error) console.warn('customers sync:', up.error.message);
-    }
-    if (!savedRow) {
-      say(msg, 'اتحفظ في حسابك، بس صف العميل ما اتحدّثش — شغّل ملف customers-save-sql في سوبابيز مرة واحدة.', '#b45309');
-      return;
-    }
-  } catch (e) {}
-
+  btn.disabled = false;
+  if (error) {
+    say(msg, 'الصف اتحفظ، بس بيانات الحساب ما اتحدّثتش: ' + error.message, '#b45309');
+    return;
+  }
   say(msg, 'تم الحفظ.', '#15803d');
 });
 

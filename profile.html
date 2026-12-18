@@ -34,8 +34,13 @@
   .tag-box { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border:1px solid #d8e0ee; border-radius:10px; padding:10px; margin-bottom:14px; background:#fff; }
   .tag-box input { flex:1 1 130px; border:none; outline:none; margin:0; padding:4px 2px; font-size:15px; background:transparent; min-width:110px; color:#17243b; }
   .tag { display:inline-flex; align-items:center; gap:6px; background:#EDE7FB; color:#4C1D95; border:1px solid #d9cdf5; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
-  .tag button { border:none; background:transparent; color:#8b7ab8; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; }
+  .tag button { border:none; background:transparent; color:#8b7ab8; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; min-width:28px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; }
   .tag button:hover { color:#b91c1c; }
+
+/* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+}
 </style>
 </head>
 <body>
@@ -352,7 +357,26 @@ async function loadTech() {
 }
 
 async function boot() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  // بنستنى استرجاع الجلسة الأول (أول حدث من Supabase أو getSession)، وبعدها بنقرر.
+  // كده مفيش تحويل لصفحة الدخول قبل ما الجلسة توصل، ومفيش رفة على الريفريش.
+  async function readySession() {
+    return new Promise(function (res) {
+      var done = false;
+      function fin(s) { if (!done) { done = true; res(s); } }
+      try {
+        supabaseClient.auth.onAuthStateChange(function (ev, s) {
+          if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') fin(s);
+        });
+      } catch (e) {}
+      try {
+        supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
+                                              function () { fin(null); });
+      } catch (e) { fin(null); }
+      setTimeout(function () { fin(null); }, 4000);
+    });
+  }
+
+  const session = await readySession();
   if (!session) { window.location.replace('login.html'); return; }
   ME = session.user;
   $('pEmail').value = ME.email || '';
@@ -373,7 +397,7 @@ $('saveBtn').addEventListener('click', async function () {
   const spec = specs.join('، ');
 
   if (!name) { say(msg, 'اكتب الاسم.'); return; }
-  if (phone.length < 10) { say(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
+  if (!/^01\d{9}$/.test(phone)) { say(msg, 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.'); return; }
   if (!gov) { say(msg, 'اختار المحافظة.'); return; }
   if (!city) { say(msg, 'اختار المدينة.'); return; }
 
@@ -383,28 +407,36 @@ $('saveBtn').addEventListener('click', async function () {
   const bio = $('pBio').value.trim();
   const payload = { full_name: name, phone: phone, governorate: gov, city: city, address: address, specialty: spec, bio: bio };
 
+  // بنرجّع كائن واحد: { error, rows } — عشان التحديث اللي RLS بيمنعه بيرجع
+  // «نجح» من غير ما يعدّل أي صف، وده اللي كان بيخلي الصفحة تقول «تم الحفظ» كدب.
   async function save(obj) {
     if (TECH && TECH.id) {
-      return (await supabaseClient.from('technicians').update(obj).eq('id', TECH.id)).error;
+      const r = await supabaseClient.from('technicians').update(obj).eq('id', TECH.id).select('id');
+      return { error: r.error || null, rows: (r.data || []).length };
     }
-    return (await supabaseClient.from('technicians').insert([Object.assign({ user_id: ME.id, is_active: true }, obj)])).error;
+    const r = await supabaseClient.from('technicians').insert([Object.assign({ user_id: ME.id, is_active: true }, obj)]).select('id');
+    return { error: r.error || null, rows: (r.data || []).length };
   }
 
-  let error = await save(payload);
+  let out = await save(payload);
 
   // لو أعمدة governorate/city أو bio لسه مش موجودة في الجدول
-  if (error && String(error.message || '').toLowerCase().indexOf('column') !== -1) {
+  if (out.error && String(out.error.message || '').toLowerCase().indexOf('column') !== -1) {
     const { bio: _b, governorate: _g, city: _c, ...lean } = payload;
-    error = await save(lean);
-    if (error && String(error.message || '').toLowerCase().indexOf('column') !== -1) {
+    out = await save(lean);
+    if (out.error && String(out.error.message || '').toLowerCase().indexOf('column') !== -1) {
       const { bio: _b2, ...lean2 } = payload;
-      error = await save(lean2);
+      out = await save(lean2);
     }
   }
 
   btn.disabled = false;
 
-  if (error) { say(msg, 'حصل خطأ: ' + error.message); return; }
+  if (out.error) { say(msg, 'حصل خطأ: ' + out.error.message); return; }
+  if (!out.rows) {
+    say(msg, 'مفيش صف اتعدّل — بياناتك ما اتحفظتش. جرّب تدخل تاني، ولو كررت كلّم الإدارة.', '#b91c1c');
+    return;
+  }
 
   say(msg, 'تم الحفظ.', '#15803d');
   await loadTech();

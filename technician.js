@@ -7,8 +7,25 @@
   (document.head || document.documentElement).appendChild(s);
 })();
 
+async function readySession() {
+  return new Promise(function (res) {
+    var done = false;
+    function fin(s) { if (!done) { done = true; res(s); } }
+    try {
+      supabaseClient.auth.onAuthStateChange(function (ev, s) {
+        if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') fin(s);
+      });
+    } catch (e) {}
+    try {
+      supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
+                                            function () { fin(null); });
+    } catch (e) { fin(null); }
+    setTimeout(function () { fin(null); }, 4000);
+  });
+}
+
 async function checkAuth() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  const session = await readySession();
   if (!session) {
     window.location.replace('login.html');
     return null;
@@ -282,15 +299,24 @@ async function acceptRequest(id, userId, btn) {
   btn.disabled = true;
   btn.textContent = 'جاري القبول...';
 
-  const { error } = await supabaseClient
+  // الشرط على technician_id فاضي: لو فني تاني سبقك، التحديث ما بيلاقي صف
+  const { data, error } = await supabaseClient
     .from('repair_requests')
     .update({ technician_id: userId, status: 'accepted' })
-    .eq('id', id);
+    .eq('id', id)
+    .is('technician_id', null)
+    .select('id');
 
   if (error) {
     alert('مش قادر أقبل الطلب: ' + error.message);
     btn.disabled = false;
     btn.textContent = 'قبول الطلب';
+    return;
+  }
+
+  if (!data || !data.length) {
+    alert('فني تاني سبقك على الطلب ده — بنحدّث القائمة.');
+    await loadRequests(userId);
     return;
   }
 
@@ -301,14 +327,22 @@ async function acceptRequest(id, userId, btn) {
 async function setStatus(id, status, btn, userId) {
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
 
-  const { error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from('repair_requests')
     .update({ status: status })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('technician_id', userId)
+    .select('id');
 
   if (error) {
     alert('حصل خطأ: ' + error.message);
     if (btn) btn.disabled = false;
+    await loadRequests(userId);
+    return;
+  }
+
+  if (!data || !data.length) {
+    alert('الطلب ده مش بتاعك — بنحدّث القائمة.');
     await loadRequests(userId);
     return;
   }
@@ -380,11 +414,12 @@ async function loadRequests(userId) {
   const { data, error } = await supabaseClient
     .from('repair_requests')
     .select('*')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(300);   // مش بنحمّل كل الطلبات اللي في النظام كل مرة
 
   if (error) {
     [generalList, offeredList, nearbyList].forEach(function (el) {
-      if (el) el.textContent = 'حدث خطأ في تحميل الطلبات.';
+      if (el) el.textContent = 'حصل خطأ في تحميل الطلبات.';
     });
     return;
   }
@@ -580,14 +615,15 @@ function openChat(req, uid) {
     window.vrfPaint(chatTitleEl, '', 'sm', true);   // هيدر الشات غامق
     (async function () {
       try {
-        const digits = String(req.customer_phone || '').replace(/\D/g, '');
-        const last10 = digits.slice(-10);
-        const variants = [String(req.customer_phone || ''), last10, '0' + last10, '20' + last10, '+20' + last10]
-          .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
-        if (!variants.length) return;
-        const r = await supabaseClient.from('customers').select('verified').in('phone', variants).limit(1);
-        if (r && !r.error && r.data && r.data[0] && r.data[0].verified === true) {
-          window.vrfPaint(chatTitleEl, 'customer', 'sm', true);
+        // العلامة للعميل صاحب الطلب نفسه (customer_id) — مش لأي حد عنده نفس الرقم.
+        // لو الطلب مش مربوط بحساب، مفيش علامة.
+        if (!req.customer_id) return;
+        try { if (window.vrfStaffFetch) { await window.vrfStaffFetch([req.customer_id]); } } catch (e) {}
+        const r = await supabaseClient.from('customers').select('verified').eq('user_id', req.customer_id).limit(1);
+        const isV = !!(r && !r.error && r.data && r.data[0] && r.data[0].verified === true);
+        const cRole = window.vrfRoleFor ? window.vrfRoleFor(req.customer_id, isV ? 'customer' : '') : (isV ? 'customer' : '');
+        if (cRole) {
+          window.vrfPaint(chatTitleEl, cRole, 'sm', true);
         }
       } catch (e) {}
     })();

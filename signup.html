@@ -39,10 +39,15 @@
   .tag-box { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border:1px solid #d8e0ee; border-radius:10px; padding:10px; margin-bottom:14px; background:#fff; }
   .tag-box input { flex:1 1 130px; border:none; outline:none; margin:0; padding:4px 2px; font-size:15px; background:transparent; min-width:110px; color:#17243b; }
   .tag { display:inline-flex; align-items:center; gap:6px; background:#eef2f9; color:#0d3276; border:1px solid #c9d7ef; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
-  .tag button { border:none; background:transparent; color:#7b8aa3; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; }
+  .tag button { border:none; background:transparent; color:#7b8aa3; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; min-width:28px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; }
   .tag button:hover { color:#b91c1c; }
   .center-banner { display:none; background:#eef2f9; border:1px solid #c9d7ef; color:#0d3276; border-radius:12px; padding:13px 16px; font-size:14px; font-weight:700; line-height:1.9; margin-bottom:16px; text-align:center; }
   .center-banner.err { background:#fdeaea; border-color:#f3c2c2; color:#b91c1c; }
+
+/* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+}
 </style>
 </head>
 <body>
@@ -380,7 +385,7 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   if (!name) { show(msg, 'اكتب الاسم.'); return; }
   if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { show(msg, 'اكتب إيميل صح.'); return; }
   if (pass.length < 6) { show(msg, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
-  if (phone.length < 10) { show(msg, 'رقم الموبايل لازم يكون 11 رقم.'); return; }
+  if (!/^01\d{9}$/.test(phone)) { show(msg, 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.'); return; }
   if (!gov) { show(msg, 'اختار المحافظة.'); return; }
   if (!city) { show(msg, 'اختار المدينة.'); return; }
   if (!street) { show(msg, 'اكتب العنوان بالتفصيل.'); return; }
@@ -389,6 +394,44 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   const fullAddress = gov + ' - ' + city + ' - ' + street;
 
   btn.disabled = true;
+  show(msg, 'بنتأكد من البيانات...', '#697589');
+
+  // مفيش رقم ولا إيميل يتكرر على حساب تاني — بنفحص قبل ما نعمل الحساب.
+  // نفس الرقم ممكن يكون متخزّن بصيغة مختلفة، فبندور بكل الصيغ المعقولة.
+  const phLast9 = phone.slice(-9);
+  const phVariants = [phone, '+20' + phLast9, '20' + phLast9, '0020' + phLast9]
+    .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  try {
+    const [byPhoneC, byPhoneT, byPhoneCe, byEmail] = await Promise.all([
+      supabaseClient.from('customers').select('id,phone').limit(200),
+      supabaseClient.from('technicians').select('id,phone').limit(200),
+      supabaseClient.from('centers').select('id,phone').limit(200),
+      supabaseClient.from('customers').select('id,email').eq('email', email).limit(1)
+    ]);
+
+    // لو أي قراءة فشلت، مش بنقول «الرقم حر» — بنقف وبنقول ما قدرناش نتأكد
+    const failed = [byPhoneC, byPhoneT, byPhoneCe, byEmail].some(function (r) { return !r || r.error; });
+    if (failed) {
+      btn.disabled = false;
+      show(msg, 'مش قادر أتأكد إن الرقم والإيميل مش مستخدمين — جرّب تاني بعد شوية.', '#b45309');
+      return;
+    }
+
+    const normPhone = function (v) { return String(v || '').replace(/\D/g, '').replace(/^(0020|20)/, '0').slice(-11); };
+    const mine = normPhone(phone);
+    const clash = [byPhoneC, byPhoneT, byPhoneCe].some(function (r) {
+      return (r.data || []).some(function (x) { return x && normPhone(x.phone) === mine; });
+    });
+    if (clash) { btn.disabled = false; show(msg, 'الرقم ده مستخدم بحساب تاني — جرّب رقم تاني أو سجّل دخول.'); return; }
+    if (byEmail.data && byEmail.data.length) {
+      btn.disabled = false; show(msg, 'الإيميل ده مستخدم بحساب تاني — سجّل دخول بدل ما تعمل حساب جديد.'); return;
+    }
+  } catch (e) {
+    btn.disabled = false;
+    show(msg, 'مش قادر أتأكد إن الرقم والإيميل مش مستخدمين — جرّب تاني بعد شوية.', '#b45309');
+    return;
+  }
+
   show(msg, 'جاري إنشاء الحساب...', '#697589');
 
   var afterSignup = nextUrl('index.html');
@@ -432,7 +475,7 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   // بنسجّل الحساب في جدول accounts بحالة «مستني موافقة» — مش هيدخل غير لما الإدارة توافق
   if (uid) {
     try {
-      await supabaseClient.from('accounts').insert([{
+      var accRes = await supabaseClient.from('accounts').insert([{
         id: uid,
         email: email,
         full_name: name,
@@ -447,7 +490,13 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
           ? 'approved'
           : ((chosenRole === 'technician' && CENTER_ID) ? 'pending_center' : 'pending'))
       }]);
-    } catch (accErr) {}
+      if (accRes && accRes.error) {
+        // الحساب اتعمل، بس سطر الموافقة ما اتكتبش — لازم يبان مش يتبلع
+        show(msg, 'الحساب اتعمل، بس سطر الموافقة ما اتسجّلش: ' + accRes.error.message + ' — كلّم الإدارة.', '#b45309');
+      }
+    } catch (accErr) {
+      show(msg, 'الحساب اتعمل، بس حصل خطأ في تسجيل الموافقة: ' + (accErr && accErr.message ? accErr.message : accErr), '#b45309');
+    }
   }
 
   // الفني: نسجله في جدول الفنيين
@@ -517,16 +566,14 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
     hasSession = !!(ss && ss.data && ss.data.session);
   } catch (e) {}
 
-  if (hasSession && chosenRole === 'customer') {
-  }
-
   // مفيش دخول أوتوماتيك: الحساب بيقف لحد موافقة الإدارة
   show(msg, CENTER_ID
     ? ('تم إنشاء حسابك ✓ طلبك اتبعت لمركز «' + CENTER_NAME + '» — أول ما يوافق عليه هتقدر تدخل من صفحة الدخول.')
     : 'تم إنشاء حسابك ✓ استنى لحظات بس وهنفعّلهولك — عادةً في خلال ١٠ دقايق.', '#15803d');
 
-  // لو الدخول اتعمل فعلاً، نروح على طول على الطلب/الصفحة اللي جاي منها
-  if (hasSession) {
+  // العميل بس هو اللي بيدخل على طول (حسابه بيتفعّل فورًا).
+  // الفني والمركز بيقفوا لحد الموافقة — ممنوع يدخل يعمل شغل قبلها.
+  if (hasSession && chosenRole === 'customer') {
     setTimeout(function () { window.location.href = afterSignup; }, 1200);
     return;
   }

@@ -208,6 +208,11 @@
   #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
   #pwaInstall span { display: none !important; }
 }
+
+/* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+}
 </style>
 </head>
 <body>
@@ -346,7 +351,6 @@ function buildRateBox(r) {
       msg.textContent = 'جاري الإرسال...';
       const res = await supabaseClient.rpc('rate_technician', {
         p_request_id: rid,
-        p_phone: r.customer_phone || '',
         p_stars: stars,
         p_comment: ta.value || ''
       });
@@ -364,7 +368,9 @@ function buildRateBox(r) {
       send.disabled = false;
       msg.style.color = '#b45309';
       msg.textContent = (res.data === 'already') ? 'الطلب ده اتقيّم قبل كده.'
-        : (res.data === 'not_found') ? 'مش لاقي الطلب ده على الرقم ده.'
+        : (res.data === 'not_found') ? 'الطلب ده مش بتاع حسابك.'
+        : (res.data === 'no_auth') ? 'الجلسة انتهت — سجّل دخول تاني.'
+        : (res.data === 'not_done') ? 'التقييم بعد ما الطلب يخلص.'
         : 'التقييم لازم يكون من 1 لـ 5 نجوم.';
     });
   });
@@ -404,7 +410,26 @@ function guestGate() {
 }
 
 async function boot() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  // بنستنى استرجاع الجلسة الأول (أول حدث من Supabase أو getSession)، وبعدها بنقرر.
+  // كده مفيش تحويل لصفحة الدخول قبل ما الجلسة توصل، ومفيش رفة على الريفريش.
+  async function readySession() {
+    return new Promise(function (res) {
+      var done = false;
+      function fin(s) { if (!done) { done = true; res(s); } }
+      try {
+        supabaseClient.auth.onAuthStateChange(function (ev, s) {
+          if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') fin(s);
+        });
+      } catch (e) {}
+      try {
+        supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
+                                              function () { fin(null); });
+      } catch (e) { fin(null); }
+      setTimeout(function () { fin(null); }, 4000);
+    });
+  }
+
+  const session = await readySession();
   if (!session) { guestGate(); return; }
 
   const uid = session.user.id;
@@ -413,7 +438,6 @@ async function boot() {
   const meta = session.user.user_metadata || {};
   MYUID = uid;
   myCustName = meta.full_name || '';
-  const phone = meta.phone || '';
 
   document.getElementById('welcome').textContent = meta.full_name
     ? 'أهلاً ' + meta.full_name + ' — دي كل طلباتك وحالتها.'
@@ -423,17 +447,9 @@ async function boot() {
   const r1 = await supabaseClient.from('repair_requests').select('*')
     .eq('customer_id', uid).order('created_at', { ascending: false });
 
-  if (!r1.error && r1.data && r1.data.length) {
-    rows = r1.data;
-  } else if (phone) {
-    const digits = String(phone).replace(/\D/g, '');
-    const last10 = digits.slice(-10);
-    const variants = [phone, last10, '0' + last10, '20' + last10, '+20' + last10, '0020' + last10]
-      .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
-    const r2 = await supabaseClient.from('repair_requests').select('*')
-      .in('customer_phone', variants).order('created_at', { ascending: false });
-    if (!r2.error && r2.data) rows = r2.data;
-  }
+  // الملكية بحساب الطلب بس (customer_id). مفيش مطابقة بالموبايل:
+  // أي حد بيكتب رقم غيره في بياناته كان بيشوف طلباته وعنوانه وشاته.
+  if (!r1.error && r1.data) rows = r1.data;
 
   const techIds = rows.map(function (r) { return r.technician_id; }).filter(Boolean);
   const names = {};

@@ -185,6 +185,9 @@
       try { since = new Date(t.created_at).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' }); } catch (e) {}
     }
 
+    // بنسأل عن دور صاحب الصفحة بس قبل الرسم
+    try { if (window.vrfStaffFetch) { await window.vrfStaffFetch([t.user_id]); } } catch (e) {}
+
     var html = '';
     html += '<div class="card">';
     html += '<div class="top">';
@@ -192,7 +195,9 @@
     html += t.photo_url ? '<img src="' + esc(t.photo_url) + '" alt="">' : esc((t.full_name || '?').trim().charAt(0));
     html += '</div>';
     html += '<div class="who">';
-    html += '<h1>' + esc(t.full_name || 'فني') + (t.__v ? vrfHtml(false, t.center_id ? 'center_tech' : 'tech') : '') + '</h1>';
+    var tBase = t.center_id ? 'center_tech' : 'tech';
+    var tRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.__v ? tBase : '') : (t.__v ? tBase : '');
+    html += '<h1>' + esc(t.full_name || 'فني') + (tRole ? vrfHtml(false, tRole) : '') + '</h1>';
     html += '<div class="spec">' + esc(specs.length ? specs.join(' • ') : 'فني صيانة') + (area ? ' — ' + esc(area) : '') + '</div>';
     html += '<div class="stars">' + starsText(avg, rows.length) + '</div>';
     html += '</div></div>';

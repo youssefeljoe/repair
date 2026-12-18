@@ -538,8 +538,15 @@ async function loadOrders() {
 async function loadAll() {
   var meRes = await supabaseClient.rpc('center_me');
   if (meRes.error) {
-    $('ovRecent').innerHTML = '';
-    $('ovRecent').appendChild(el('div', 'empty', rpcError(meRes.error)));
+    // الخطأ بيظهر في الصندوق المخصص (centerBlocked) — الصفحة كانت بتفضل فاضية
+    var box = $('centerBlocked');
+    if (box) {
+      box.innerHTML = '';
+      box.appendChild(el('div', 'empty', rpcError(meRes.error)));
+      box.style.display = 'block';
+    }
+    var sh = $('centerShell');
+    if (sh) sh.style.visibility = 'hidden';
     return;
   }
 
@@ -636,16 +643,17 @@ function renderBell() {
   var countEl = $('bellCount');
   var read = bellRead();
   var items = [];
-  if (pend) items.push({ key: 'ctech:' + pend, kind: 'accepted', title: 'فنيين مستنيين موافقتك', sub: pend + ' فني مستني — اضغط للمراجعة', tab: 'techs' });
-  if (news) items.push({ key: 'cnew:' + news, kind: 'new', title: 'طلبات جديدة', sub: news + ' طلب لسه محدش قبلها — اضغط للتوجيه', tab: 'newreq' });
+  if (pend) items.push({ key: 'ctech:' + pend, kind: 'accepted', title: 'فنيين مستنيين موافقتك', sub: pend + (pend === 1 ? ' فني مستني' : ' فنيين مستنيين') + ' — اضغط للمراجعة', tab: 'techs' });
+  if (news) items.push({ key: 'cnew:' + news, kind: 'new', title: 'طلبات جديدة', sub: news + (news === 1 ? ' طلب لسه محدش قبله' : ' طلبات لسه محدش قبلها') + ' — اضغط للتوجيه', tab: 'newreq' });
   BELL_LAST = items;
   BELL_KEYS = items.map(function (o) { return o.key; });
 
   var unread = BELL_KEYS.filter(function (k) { return !read[k]; }).length;
 
   if (countEl) {
-    if (total) {
-      countEl.textContent = total > 9 ? '9+' : String(total);
+    // الرقم اللي على الجرس = اللي لسه ما اتقراش، مش كل حاجة موجودة
+    if (unread) {
+      countEl.textContent = unread > 9 ? '9+' : String(unread);
       countEl.style.display = 'flex';
     } else {
       countEl.style.display = 'none';
@@ -743,6 +751,17 @@ if (meSave) {
 
     meSave.disabled = false;
     if (res.error) { msg($('meMsg'), rpcError(res.error), false); return; }
+
+    // الدالة بترجّع true / false / {ok:false, error} — بنقرا النتيجة نفسها
+    var out = res.data;
+    var ok = (out === true) || (out && typeof out === 'object' && out.ok === true) || (typeof out === 'string' && out === 'ok');
+    if (!ok) {
+      var why = (out && typeof out === 'object' && out.error) ? out.error
+              : (typeof out === 'string' && out && out !== 'ok') ? out
+              : 'مش قادر أحفظ بيانات المركز.';
+      msg($('meMsg'), String(why), false);
+      return;
+    }
     msg($('meMsg'), 'اتحفظ ✓', true);
     CENTER.name = $('meName').value.trim() || CENTER.name;
     if ($('centerHello')) $('centerHello').textContent = 'فنيين ' + CENTER.name;
@@ -778,8 +797,22 @@ if (filterSel) filterSel.addEventListener('change', renderOrders);
 
 /* ---------------- التشغيل ---------------- */
 (async function () {
-  var res = await supabaseClient.auth.getSession();
-  var session = res && res.data ? res.data.session : null;
+  var session = await (function () {
+    return new Promise(function (res2) {
+      var done = false;
+      function fin(s) { if (!done) { done = true; res2(s); } }
+      try {
+        supabaseClient.auth.onAuthStateChange(function (ev, s) {
+          if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') fin(s);
+        });
+      } catch (e) {}
+      try {
+        supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
+                                              function () { fin(null); });
+      } catch (e) { fin(null); }
+      setTimeout(function () { fin(null); }, 4000);
+    });
+  })();
   if (!session) { window.location.replace('login.html'); return; }
 
   if ($('meEmail')) $('meEmail').textContent = session.user.email || '—';

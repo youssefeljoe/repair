@@ -264,7 +264,9 @@
     ['customer', 'tech', 'center_tech', 'center'].forEach(function (k) {
       var seen = {};
       ITEMS[k] = ITEMS[k].filter(function (r) {
-        var key = txt(r.full_name) + '|' + digits(r.phone);
+        // المفتاح = صف الجدول نفسه (نوع + id)، مش الاسم والرقم:
+        // اتنين بنفس الاسم ومن غير رقم كان واحد منهم بيختفي ومش بيتوثّق.
+        var key = String(r.kind || k) + '|' + String(r.id || '');
         if (key === '|') return true;
         if (seen[key]) return false;
         seen[key] = true;
@@ -348,7 +350,7 @@
     }
     row.appendChild(why);
 
-    var btn = el('button', 'vrf-btn' + (r.verified ? ' on' : ''), r.verified ? 'إلغاء التوثيق' : 'توثيق');
+    var btn = el('button', 'vrf-btn' + (r.verified === true ? ' on' : ''), r.verified === true ? 'إلغاء التوثيق' : 'توثيق');
     btn.type = 'button';
     btn.addEventListener('click', function () { toggle(r, btn); });
     row.appendChild(btn);
@@ -399,7 +401,10 @@
 
     var rows = ITEMS[cur] || [];
     var ready = rows.filter(function (r) { return missing(cur, r).length === 0; }).length;
-    if (countEl) countEl.textContent = rows.length + ' حساب · ' + ready + ' بياناتهم كاملة';
+    if (countEl) {
+      var word = rows.length === 1 ? 'حساب واحد' : (rows.length === 2 ? 'حسابين' : (rows.length + ' حسابات'));
+      countEl.textContent = word + ' · ' + ready + (ready === 1 ? ' بياناته كاملة' : ' بياناتهم كاملة');
+    }
 
     if (!rows.length) {
       box.appendChild(el('div', 'vrf-empty', ERRORS.length
@@ -647,6 +652,8 @@
     item.verified = back.value;
     renderTabs();
     renderList();
+    // نبلّغ الدرج (topbar) يحدّث العلامة فورًا من غير ريفريش
+    try { window.dispatchEvent(new CustomEvent('repair:verified', { detail: { value: back.value } })); } catch (e) {}
     var again = document.querySelector('.vrf-row');
     if (again) rowNote(item, v ? 'تم التوثيق — اتحفظ' : 'اتشال التوثيق — اتحفظ', false);
   }

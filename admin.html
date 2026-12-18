@@ -179,6 +179,42 @@
     .cn-add input[type=text] { flex:1 1 100%; }
     .cn-add .cn-save { width:100%; }
   }
+
+
+  /* ===== المشرف: قراءة فقط ===== */
+  body.adm-ro #panel-accounts > .cn-box,
+  body.adm-ro #panel-centers > .cn-box { display:none !important; }
+  body.adm-ro .ro-off { opacity:.45 !important; pointer-events:none !important; filter:grayscale(.35); }
+  body.adm-ro .cn-row input, body.adm-ro .cn-row textarea { background:#F7F5FC !important; color:#4B5563 !important; }
+
+  /* ===== بحث عام في اللوحة ===== */
+  .adm-find { position:sticky; top:0; z-index:40; background:#f7f9fc; padding:0 0 12px; margin:-6px 0 4px; }
+  .adm-find-box { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #E4DBF7; border-radius:12px; padding:8px 12px; box-shadow:0 2px 8px rgba(76,29,149,.05); }
+  .adm-find-box svg { flex:0 0 auto; color:#7C3AED; }
+  .adm-find-box input { flex:1 1 auto; min-width:0; border:0; outline:0; background:transparent; font-family:inherit; font-size:14px; color:#1F2937; padding:4px 0; }
+  .adm-find-box input::placeholder { color:#9AA3B2; }
+  .adm-find-clear { flex:0 0 auto; border:0; background:#F3EDFF; color:#4C1D95; width:26px; height:26px; border-radius:50%; font-size:16px; line-height:1; cursor:pointer; font-family:inherit; }
+  .adm-find-panel { margin-top:8px; background:#fff; border:1px solid #E4DBF7; border-radius:12px; box-shadow:0 10px 28px rgba(76,29,149,.10); max-height:min(62vh,520px); overflow:auto; }
+  .adm-find-state { padding:12px 14px; font-size:13px; color:#697589; }
+  .adm-find-state.warn { color:#B45309; background:#FFFBEB; border-bottom:1px solid #FDE68A; }
+  .adm-find-state.err { color:#B91C1C; background:#FEF2F2; border-bottom:1px solid #FECACA; }
+  .find-group { border-bottom:1px solid #F1ECFA; }
+  .find-group:last-child { border-bottom:0; }
+  .find-group h5 { margin:0; padding:9px 14px 6px; font-size:12px; font-weight:800; color:#6B21A8; letter-spacing:.2px; display:flex; align-items:center; gap:8px; }
+  .find-group h5 .n { background:#F3EDFF; color:#4C1D95; border-radius:999px; padding:1px 8px; font-size:11px; }
+  .find-row { display:flex; align-items:center; gap:10px; width:100%; text-align:right; border:0; background:transparent; padding:9px 14px; cursor:pointer; font-family:inherit; border-top:1px solid #FAF8FF; }
+  .find-row:hover, .find-row:focus-visible { background:#F8F5FF; outline:none; }
+  .find-row .t { flex:1 1 auto; min-width:0; font-size:13.5px; font-weight:700; color:#2D1B4E; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .find-row .m { flex:0 1 auto; max-width:55%; font-size:12px; color:#697589; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .find-row .go { flex:0 0 auto; font-size:11px; color:#7C3AED; }
+  .find-flash { outline:2px solid #7C3AED !important; outline-offset:3px; background:#F8F5FF !important; transition:background .2s, outline-color .2s; }
+  @media (max-width:820px) {
+    .adm-find { padding:0 0 10px; }
+    .adm-find-box input { font-size:16px; }
+    .adm-find-panel { max-height:70vh; }
+    .find-row { flex-wrap:wrap; gap:2px 10px; }
+    .find-row .m { max-width:100%; flex:1 1 100%; }
+  }
 </style>
 </head>
 
@@ -205,7 +241,6 @@
 </div>
 
 <div class="adm-shell" id="admShell" style="visibility:hidden">
-
   <aside class="adm-side">
     <h4>أقسام اللوحة</h4>
     <button type="button" class="adm-tab active" data-panel="requests">الطلبات</button>
@@ -222,6 +257,19 @@
   </aside>
 
   <main class="adm-main">
+
+    <!-- ===== بحث عام ===== -->
+    <div class="adm-find" id="admFind">
+      <div class="adm-find-box">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
+        <input type="search" id="findInput" placeholder="ابحث في اللوحة: اسم، إيميل، موبايل، خدمة، بند…" autocomplete="off" enterkeyhint="search" aria-label="بحث في اللوحة">
+        <button type="button" class="adm-find-clear" id="findClear" hidden aria-label="مسح البحث">×</button>
+      </div>
+      <div class="adm-find-panel" id="findPanel" hidden>
+        <div class="adm-find-state" id="findState"></div>
+        <div id="findGroups"></div>
+      </div>
+    </div>
 
     <!-- ================= الطلبات ================= -->
     <section class="adm-panel active" id="panel-requests">
@@ -551,8 +599,25 @@
     });
   }
 
-  supabaseClient.auth.getSession().then(async function (res) {
-    var session = res && res.data ? res.data.session : null;
+  // بنستنى استرجاع الجلسة الأول، وبعدها بنقرر — مفيش تحويل قبل ما الجلسة توصل
+  function readySession() {
+    return new Promise(function (res2) {
+      var done = false;
+      function fin(s) { if (!done) { done = true; res2(s); } }
+      try {
+        supabaseClient.auth.onAuthStateChange(function (ev, s) {
+          if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') fin(s);
+        });
+      } catch (e) {}
+      try {
+        supabaseClient.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); },
+                                              function () { fin(null); });
+      } catch (e) { fin(null); }
+      setTimeout(function () { fin(null); }, 4000);
+    });
+  }
+
+  readySession().then(async function (session) {
     if (!session) { window.location.replace('login.html'); return; }
     var email = (session.user.email || '').toLowerCase();
 
@@ -1377,7 +1442,8 @@
 
   <script src="branding-admin.js"></script>
   <script src="centers-admin.js"></script>
-  <script src="verify-badge.js"></script>
+  <script>window.VRF_SCOPE = '#panel-verify';</script>
+<script src="verify-badge.js"></script>
   <script src="verify-admin.js"></script>
   <script src="live.js"></script>
   <script src="branding.js" defer></script><script src="pwa.js" defer></script><script src="push.js" defer></script>
@@ -1810,6 +1876,434 @@
       else { var b = document.getElementById('vrfStyleBox'); if (b && b.parentNode) b.parentNode.removeChild(b); }
     }
   }, 150);
+})();
+</script>
+<script>
+/* ================= بحث عام في اللوحة =================
+   بيبحث في الأقسام اللي الحساب ده مسموح له يفتحها بس.
+   الأقسام بتتحدد من التابات الموجودة فعلاً في الصفحة — يعني المشرف
+   ما بيقدرش يشوف بيانات الهوية أو القائمة أو المشرفين من هنا. */
+(function () {
+  var input = document.getElementById('findInput');
+  var panel = document.getElementById('findPanel');
+  var groupsEl = document.getElementById('findGroups');
+  var stateEl = document.getElementById('findState');
+  var clearBtn = document.getElementById('findClear');
+  if (!input || !panel) return;
+
+  var DEBOUNCE = 220;
+  var TTL = 60000;
+  var timer = null;
+  var cache = { at: 0, rows: {}, errors: {} };
+  var loading = false;
+  var seq = 0;
+
+  /* ---------- تطبيع عربي: تشكيل، همزات، ى/ي، ة/ه، مسافات ---------- */
+  function norm(v) {
+    var s = String(v == null ? '' : v).toLowerCase();
+    s = s.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+    s = s.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
+    s = s.replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647');
+    s = s.replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A');
+    s = s.replace(/[\u200c-\u200f]/g, '');
+    s = s.replace(/[^\p{L}\p{N}]+/gu, ' ');
+    return s.replace(/^\s+|\s+$/g, '');
+  }
+  function squash(s) { return norm(s).replace(/\s+/g, ''); }
+
+  function hasTab(p) { return !!document.querySelector('.adm-tab[data-panel="' + p + '"]'); }
+  function isOwner() { return window.ADM_ROLE === 'owner'; }
+  function ownerOnly(p) { return isOwner() && hasTab(p); }
+
+  function txt() {
+    return Array.prototype.slice.call(arguments).filter(function (x) { return x !== null && x !== undefined && String(x).trim() !== ''; }).join(' · ');
+  }
+
+  var SECTIONS = [
+    {
+      key: 'requests', label: 'الطلبات', panel: 'requests', allow: function () { return hasTab('requests'); },
+      load: function () {
+        return supabaseClient.from('repair_requests')
+          .select('id,order_no,customer_name,customer_phone,device_type,status,created_at')
+          .order('created_at', { ascending: false }).limit(200);
+      },
+      map: function (r) {
+        var st = { new: 'جديد', accepted: 'مقبول', offered: 'معروض على فني', done: 'تم', cancelled: 'ملغي', canceled: 'ملغي' }[r.status] || r.status || '';
+        return {
+          id: r.id,
+          title: r.customer_name || 'طلب',
+          meta: txt(r.device_type, r.customer_phone, r.order_no ? ('#' + r.order_no) : '', st),
+          fields: [r.customer_name, r.customer_phone, r.device_type, r.status, r.order_no]
+        };
+      }
+    },
+    {
+      key: 'accounts', label: 'الحسابات', panel: 'accounts', allow: function () { return hasTab('accounts'); },
+      load: function () { return supabaseClient.from('accounts').select('*').order('created_at', { ascending: false }).limit(300); },
+      map: function (r) {
+        var role = { owner: 'مالك', moderator: 'مشرف', technician: 'فني', customer: 'عميل' }[r.role] || r.role || '';
+        var st = { pending: 'مستني موافقة', approved: 'مقبول', rejected: 'مرفوض' }[r.status] || r.status || '';
+        return {
+          id: r.id,
+          title: r.full_name || r.email || 'حساب',
+          meta: txt(r.email, r.phone, role, st),
+          fields: [r.full_name, r.email, r.phone, r.role, r.status, r.governorate, r.city]
+        };
+      }
+    },
+    {
+      key: 'centers', label: 'المراكز', panel: 'centers', allow: function () { return hasTab('centers'); },
+      load: function () { return supabaseClient.from('centers').select('*').limit(300); },
+      map: function (r) {
+        return {
+          id: r.id,
+          title: r.name || 'مركز',
+          meta: txt(r.phone, [r.governorate, r.city].filter(Boolean).join(' - '), r.address),
+          fields: [r.name, r.phone, r.governorate, r.city, r.address]
+        };
+      }
+    },
+    {
+      key: 'technicians', label: 'الفنيين', panel: 'technicians', allow: function () { return hasTab('technicians'); },
+      load: function () {
+        return supabaseClient.from('technicians')
+          .select('id,full_name,email,phone,address,specialty,governorate,city,is_active,verified')
+          .limit(300);
+      },
+      map: function (r) {
+        return {
+          id: r.id,
+          title: r.full_name || 'فني',
+          meta: txt(r.email, r.phone, r.specialty, [r.governorate, r.city].filter(Boolean).join(' - '), r.is_active === false ? 'موقوف' : ''),
+          fields: [r.full_name, r.email, r.phone, r.specialty, r.address, r.governorate, r.city]
+        };
+      }
+    },
+    {
+      key: 'customers', label: 'العملاء', panel: 'customers', allow: function () { return hasTab('customers'); },
+      load: function () {
+        return supabaseClient.from('customers')
+          .select('id,full_name,email,phone,address,verified').limit(300);
+      },
+      map: function (r) {
+        return {
+          id: r.id,
+          title: r.full_name || r.email || 'عميل',
+          meta: txt(r.email, r.phone, r.address),
+          fields: [r.full_name, r.email, r.phone, r.address]
+        };
+      }
+    },
+    {
+      key: 'services', label: 'الخدمات', panel: 'content', allow: function () { return ownerOnly('content'); },
+      load: function () { return supabaseClient.from('services').select('*').order('sort_order', { ascending: true }).limit(200); },
+      map: function (r) {
+        return {
+          id: r.id,
+          title: r.title || 'خدمة',
+          meta: txt(r.group_name, r.is_active === false ? 'مخفية' : 'ظاهرة'),
+          fields: [r.title, r.group_name]
+        };
+      }
+    },
+    {
+      key: 'banners', label: 'البنرات', panel: 'content', allow: function () { return ownerOnly('content'); },
+      load: function () { return supabaseClient.from('banners').select('*').order('sort_order', { ascending: true }).limit(200); },
+      map: function (r) {
+        return {
+          id: r.id,
+          title: r.title || 'بنر',
+          meta: txt(r.subtitle, r.link_url, r.is_active === false ? 'مخفي' : 'ظاهر'),
+          fields: [r.title, r.subtitle, r.link_url, r.image_url]
+        };
+      }
+    },
+    {
+      key: 'contacts', label: 'لينكات التواصل', panel: 'content', allow: function () { return ownerOnly('content'); },
+      load: function () { return supabaseClient.from('contact_links').select('*').order('sort_order', { ascending: true }).limit(200); },
+      map: function (r) {
+        return {
+          id: r.id,
+          title: r.label || 'لينك',
+          meta: txt(r.url, r.is_active === false ? 'مخفي' : 'ظاهر'),
+          fields: [r.label, r.url]
+        };
+      }
+    },
+    {
+      key: 'nav', label: 'بنود القائمة', panel: 'nav', allow: function () { return ownerOnly('nav'); },
+      load: function () { return supabaseClient.from('nav_links').select('*').order('sort_order', { ascending: true }).limit(200); },
+      map: function (r) {
+        return {
+          id: r.id,
+          title: r.label || 'بند',
+          meta: txt(r.url, r.builtin_key ? 'أساسي' : '', r.is_active ? 'ظاهر' : 'مخفي'),
+          fields: [r.label, r.url, r.builtin_key]
+        };
+      }
+    },
+    {
+      key: 'roles', label: 'المشرفين', panel: 'roles', allow: function () { return ownerOnly('roles'); },
+      load: function () { return supabaseClient.rpc('admin_roles_list'); },
+      map: function (r) {
+        return {
+          id: r.user_id || r.email,
+          title: r.email || 'مشرف',
+          meta: (r.role === 'owner' ? 'مالك' : 'مشرف'),
+          fields: [r.email, r.role]
+        };
+      }
+    }
+  ];
+
+  function activeSections() {
+    return SECTIONS.filter(function (s) { try { return s.allow(); } catch (e) { return false; } });
+  }
+
+  function loadAll() {
+    var now = Date.now();
+    if (cache.at && (now - cache.at) < TTL) return Promise.resolve();
+    if (loading) return Promise.resolve();
+    loading = true;
+    var secs = activeSections();
+    cache.rows = {}; cache.errors = {};
+    return Promise.all(secs.map(function (s) {
+      return Promise.resolve()
+        .then(function () { return s.load(); })
+        .then(function (res) {
+          if (res && res.error) { cache.errors[s.key] = res.error.message || 'خطأ'; cache.rows[s.key] = []; return; }
+          var data = res && res.data ? res.data : [];
+          cache.rows[s.key] = (Array.isArray(data) ? data : []).map(s.map);
+        })
+        .catch(function (e) { cache.errors[s.key] = (e && e.message) || 'خطأ'; cache.rows[s.key] = []; });
+    })).then(function () {
+      cache.at = Date.now();
+      loading = false;
+    });
+  }
+
+  function clearBox() { groupsEl.innerHTML = ''; }
+
+  function say(text, cls) {
+    stateEl.textContent = text || '';
+    stateEl.className = 'adm-find-state' + (cls ? ' ' + cls : '');
+    stateEl.hidden = !text;
+  }
+
+  function render(q) {
+    clearBox();
+    var secs = activeSections();
+    var nq = norm(q), sq = squash(q);
+    var total = 0, shown = 0, failed = [];
+
+    secs.forEach(function (s) {
+      if (cache.errors[s.key]) failed.push(s.label);
+      var rows = cache.rows[s.key] || [];
+      if (!rows.length) return;
+      var hits = rows.filter(function (it) {
+        return it.fields.some(function (f) {
+          if (f === null || f === undefined || f === '') return false;
+          var h = norm(f);
+          if (h.indexOf(nq) !== -1) return true;
+          return sq.length > 1 && squash(h).indexOf(sq) !== -1;
+        });
+      });
+      if (!hits.length) return;
+      total += hits.length;
+      shown += 1;
+
+      var g = document.createElement('div');
+      g.className = 'find-group';
+      var h5 = document.createElement('h5');
+      h5.textContent = s.label;
+      var badge = document.createElement('span');
+      badge.className = 'n';
+      badge.textContent = String(hits.length);
+      h5.appendChild(badge);
+      g.appendChild(h5);
+
+      hits.slice(0, 12).forEach(function (it) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'find-row';
+        var t = document.createElement('span'); t.className = 't'; t.textContent = it.title;
+        var m = document.createElement('span'); m.className = 'm'; m.textContent = it.meta || s.label;
+        var go = document.createElement('span'); go.className = 'go'; go.textContent = 'افتح ›';
+        b.appendChild(t); b.appendChild(m); b.appendChild(go);
+        b.addEventListener('click', function () { openHit(s, it); });
+        g.appendChild(b);
+      });
+
+      if (hits.length > 12) {
+        var more = document.createElement('div');
+        more.className = 'adm-find-state';
+        more.textContent = 'فيه ' + (hits.length - 12) + ' نتيجة كمان — ضيّق البحث شوية.';
+        g.appendChild(more);
+      }
+      groupsEl.appendChild(g);
+    });
+
+    var secWord = shown === 1 ? 'قسم واحد' : (shown === 2 ? 'قسمين' : (shown + ' أقسام'));
+    var msg = total ? (total + ' نتيجة في ' + secWord) : 'مفيش نتائج لـ «' + q + '»';
+    if (failed.length) msg += ' — مش قادر أقرا: ' + failed.join('، ');
+    say(msg, total ? (failed.length ? 'warn' : '') : (failed.length === secs.length ? 'err' : ''));
+  }
+
+  var SEARCHBOX = { technicians: 'techSearch', customers: 'custSearch', centers: 'ctrSearch' };
+
+  function openHit(sec, item) {
+    var tab = document.querySelector('.adm-tab[data-panel="' + sec.panel + '"]');
+    if (tab) tab.click();
+
+    var panelEl = document.getElementById('panel-' + sec.panel);
+    var boxId = SEARCHBOX[sec.panel];
+    if (panelEl && boxId) {
+      var box = document.getElementById(boxId);
+      if (box) {
+        box.value = item.title;
+        try { box.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      }
+    }
+    hide();
+
+    setTimeout(function () {
+      if (!panelEl) return;
+      var target = null;
+      var nodes = panelEl.querySelectorAll('.card, .acc-row, .cn-row, .request-card, .vrf-card');
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].textContent && nodes[i].textContent.indexOf(item.title) !== -1) { target = nodes[i]; break; }
+      }
+      if (!target) target = panelEl;
+      try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { target.scrollIntoView(); }
+      target.classList.add('find-flash');
+      setTimeout(function () { target.classList.remove('find-flash'); }, 1800);
+    }, 280);
+  }
+
+  function hide() { panel.hidden = true; }
+
+  function run() {
+    var q = (input.value || '').trim();
+    clearBtn.hidden = !q;
+    if (q.length === 0) { hide(); clearBox(); return; }
+    if (q.length < 2) { panel.hidden = false; clearBox(); say('اكتب حرفين على الأقل.', ''); return; }
+    panel.hidden = false;
+
+    var mine = ++seq;
+    if (!cache.at) { clearBox(); say('بيدور…', ''); }
+    loadAll().then(function () {
+      if (mine !== seq) return;
+      render(q);
+    });
+  }
+
+  input.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(run, DEBOUNCE);
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { input.value = ''; run(); input.blur(); }
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); run(); }
+  });
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () { input.value = ''; run(); input.focus(); });
+  }
+  document.addEventListener('click', function (e) {
+    if (!panel.hidden && !document.getElementById('admFind').contains(e.target)) hide();
+  });
+
+  // بنستنى الدور يتحدد الأول، وبعدها نحمّل البيانات
+  var wait = setInterval(function () {
+    if (typeof window.ADM_ROLE === 'undefined') return;
+    clearInterval(wait);
+    if (input.value.trim().length >= 2) run();
+  }, 200);
+  setTimeout(function () { clearInterval(wait); }, 12000);
+})();
+</script>
+<script>
+/* ================= المشرف: قراءة فقط =================
+   الطبقة دي بتشيل كل زرار بيكتب بيانات من قدام المشرف.
+   الحماية الحقيقية في السيرفر (moderator-readonly-sql.txt) — دي بس
+   عشان ما يشوفش زراير مش هتشتغل. */
+(function () {
+  var READONLY = false;
+  var locked = false;
+
+  function roleReady() { return typeof window.ADM_ROLE !== 'undefined' && window.ADM_ROLE !== ''; }
+
+  function mark() {
+    if (!READONLY) return;
+    var btns = document.querySelectorAll('.adm-main button');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.closest('#admFind') || b.closest('#panel-account')) continue;
+      b.classList.add('ro-off');
+      b.setAttribute('aria-disabled', 'true');
+    }
+    var fields = document.querySelectorAll('.adm-main input, .adm-main textarea');
+    for (var j = 0; j < fields.length; j++) {
+      var f = fields[j];
+      if (f.closest('#admFind') || f.closest('#panel-account')) continue;
+      if (f.id && /Search$/.test(f.id)) continue;
+      if (f.type === 'checkbox' || f.type === 'radio') { f.disabled = true; continue; }
+      if (f.type === 'file') { f.disabled = true; continue; }
+      f.readOnly = true;
+    }
+  }
+
+  function lock() {
+    if (locked) return;
+    if (!roleReady()) return;
+    locked = true;
+    READONLY = (window.ADM_ROLE !== 'owner');
+    window.ADM_READONLY = READONLY;
+    if (!READONLY) return;
+
+    document.body.classList.add('adm-ro');
+
+    mark();
+
+    // أي حاجة بتترسم بعد كده (قوايم التوثيق والفنيين وغيرها) بتتقفل برضه
+    var pending = null;
+    try {
+      var mo = new MutationObserver(function () {
+        if (pending) return;
+        pending = setTimeout(function () { pending = null; mark(); }, 120);
+      });
+      var main = document.querySelector('.adm-main');
+      if (main) mo.observe(main, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
+  // منع أي دوسة بتغيّر بيانات
+  document.addEventListener('click', function (e) {
+    if (!READONLY) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('button, a[href], [role="button"]');
+    if (!b) return;
+    if (b.closest('#admFind') || b.closest('.adm-side') || b.closest('#panel-account') || b.closest('header')) return;
+    // مقفول: مفيش تنفيذ ومفيش رسالة — الزرار نفسه بيتقفل
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
+  // Enter جوه أي خانة ما يعملش حفظ
+  document.addEventListener('keydown', function (e) {
+    if (!READONLY || e.key !== 'Enter') return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#admFind') || t.closest('#panel-account')) return;
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') { e.preventDefault(); }
+  }, true);
+
+  var w = setInterval(function () {
+    if (typeof window.ADM_ROLE === 'undefined') return;
+    clearInterval(w);
+    lock();
+  }, 150);
+  setTimeout(function () { clearInterval(w); lock(); }, 8000);
 })();
 </script>
 </body>

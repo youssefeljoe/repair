@@ -288,7 +288,10 @@ function render() {
     var nm = document.createElement('div');
     nm.className = 'tm-name';
     nm.textContent = t.full_name || 'فني';
-    if (window.vrfInto) vrfInto(nm, t.__v, false, t.center_id ? 'center_tech' : 'tech');
+    // الدور بيغلب: مشرف/مالك = علامة إدارة ذهبية، وإلا حالة التوثيق العادية
+    var baseRole = t.center_id ? 'center_tech' : 'tech';
+    var effRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.__v === true ? baseRole : '') : (t.__v === true ? baseRole : '');
+    if (window.vrfPaint) window.vrfPaint(nm, effRole);
     body.appendChild(nm);
 
     var parts = [];
@@ -423,6 +426,18 @@ load();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
   else add();
 })();
+
+try {
+  // بنسأل عن أدوار اللي على الشاشة بس (بعد ما القايمة توصل)، وبعدها نعيد الرسم
+  (function staffThenRender(tries) {
+    tries = tries || 0;
+    var ids = (typeof ALL !== 'undefined' && ALL && ALL.length)
+      ? ALL.map(function (t) { return t.user_id; }) : [];
+    if (!ids.length && tries < 20) { setTimeout(function () { staffThenRender(tries + 1); }, 300); return; }
+    if (!ids.length || !window.vrfApplyStaff) return;
+    window.vrfApplyStaff(ids, function () { try { render(); } catch (e) {} });
+  })();
+} catch (e) {}
 </script>
 </body>
 </html>

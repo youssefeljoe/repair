@@ -189,8 +189,88 @@
     return s;
   };
 
+  // نطاق اختياري: لو الصفحة حددت window.VRF_SCOPE، مفيش علامة تترسم برّه العنصر ده.
+  // لوحة الأدمن بتستخدمه عشان العلامة تظهر في تاب «التوثيق» بس.
+  function inScope(node) {
+    var sel = window.VRF_SCOPE;
+    if (!sel) return true;
+    try {
+      var root = document.querySelector(sel);
+      return !!(root && node && root.contains(node));
+    } catch (e) { return true; }
+  }
+
+
+  /* ===== علامة الإدارة: من الدور، مش من التوثيق =====
+     أي حساب في admin_roles (مالك أو مشرف — الاتنين نفس العلامة الذهبية)
+     بياخدها أوتوماتيك، حتى لو مش متوثّق. ولو اتشال، بترجع حالته هو.
+     السؤال بيتم عن الـids اللي على الشاشة بس، والرد boolean — مفيش أدوار
+     ومفيش ليستة إدارة بتترجع لأي حد. */
+  var STAFF_KEY = 'repair_staff_ids_v2';
+  var STAFF_TTL = 5 * 60 * 1000;
+  var staffMap = {};       // id -> true | false (اتسأل عنه)
+  var staffPending = {};   // id -> true
+
+  function readStaffCache() {
+    try {
+      var raw = localStorage.getItem(STAFF_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.at || (Date.now() - o.at) > STAFF_TTL) return null;
+      return o.map || null;
+    } catch (e) { return null; }
+  }
+  function writeStaffCache() {
+    try { localStorage.setItem(STAFF_KEY, JSON.stringify({ at: Date.now(), map: staffMap })); } catch (e) {}
+  }
+  function pickSb() {
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+    return window.supabaseClient || null;
+  }
+
+  window.vrfStaffFetch = function (ids) {
+    var list = (ids || []).filter(Boolean).map(String);
+    if (!list.length) return Promise.resolve(staffMap);
+    if (!Object.keys(staffMap).length) {
+      var c = readStaffCache();
+      if (c) staffMap = c;
+    }
+    var need = list.filter(function (id) { return !(id in staffMap) && !staffPending[id]; });
+    if (!need.length) return Promise.resolve(staffMap);
+    var sb = pickSb();
+    if (!sb || !sb.rpc) return Promise.resolve(staffMap);
+    need.forEach(function (id) { staffPending[id] = true; });
+    return sb.rpc('staff_ids_for', { p_ids: need }).then(function (r) {
+      need.forEach(function (id) { delete staffPending[id]; staffMap[id] = false; });
+      if (r && !r.error && Array.isArray(r.data)) {
+        r.data.forEach(function (x) {
+          var id = (x && typeof x === 'object') ? (x.user_id || x.staff_ids_for || '') : x;
+          if (id) staffMap[String(id)] = true;
+        });
+      }
+      if (r && !r.error) writeStaffCache();
+      return staffMap;
+    }).catch(function () {
+      need.forEach(function (id) { delete staffPending[id]; });
+      return staffMap;
+    });
+  };
+
+  /* vrfRoleFor(uid, roleIfVerified) — 'admin' لو من الإدارة، وإلا دور التوثيق العادي */
+  window.vrfRoleFor = function (uid, fallbackRole) {
+    var k = uid ? String(uid) : '';
+    if (k && staffMap[k] === true) return 'admin';
+    return fallbackRole || '';
+  };
+
+  window.vrfApplyStaff = function (ids, repaint) {
+    return window.vrfStaffFetch(ids).then(function () {
+      try { if (typeof repaint === 'function') repaint(); } catch (e) {}
+    });
+  };
+
   window.vrfInto = function (node, isVerified, withWord, role, size, onDark) {
-    if (!node || isVerified !== true) return;
+    if (!node || isVerified !== true || !inScope(node)) return;
     if (node.querySelector && node.querySelector('.vrf')) return;
     node.appendChild(window.vrfChip(withWord, role, size, onDark));
   };
@@ -198,6 +278,7 @@
   /* vrfPaint(node, role, size, onDark) — بيحط العلامة أو بيشيلها لو الدور فاضي */
   window.vrfPaint = function (node, role, size, onDark) {
     if (!node) return;
+    if (!inScope(node)) return;
     var old = node.querySelector ? node.querySelector('.vrf') : null;
     if (!role || !window.VRF_ROLE_NAMES[role]) { if (old) old.remove(); return; }
     if (old) old.remove();

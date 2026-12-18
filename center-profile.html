@@ -196,6 +196,9 @@
       return;
     }
 
+    // بنسأل عن أدوار الفريق اللي على الشاشة بس
+    try { if (window.vrfStaffFetch) { await window.vrfStaffFetch(team.map(function (t) { return t.user_id; })); } } catch (e) {}
+
     box.innerHTML = '';
     team.forEach(function (t) {
       var a = document.createElement('a');
@@ -212,7 +215,8 @@
       var nm = document.createElement('div');
       nm.style.cssText = 'font-size:13.5px;font-weight:700;color:#3B1578;display:flex;align-items:center';
       nm.textContent = t.full_name || 'شريك';
-      if (window.vrfInto) vrfInto(nm, t.verified);
+      var cRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.verified === true ? 'tech' : '') : (t.verified === true ? 'tech' : '');
+      if (window.vrfPaint) window.vrfPaint(nm, cRole);
       var sp = document.createElement('div');
       sp.style.cssText = 'font-size:11.5px;color:#8A83A3;margin-top:2px';
       sp.textContent = [String(t.specialty || '').split(/[،,]/)[0].trim(), t.city || t.governorate || ''].filter(Boolean).join(' · ') || 'شريك صيانة';

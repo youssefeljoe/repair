@@ -2563,7 +2563,8 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
           label: t.full_name || 'فني',
           sub: t.specialty || '',
           // علامة التوثيق جنب الاسم — نفس خريطة verify-badge.js
-          role: (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : ''
+          role: (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '',
+          uid: t.user_id
         });
       }
     });
@@ -2578,13 +2579,15 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
     box.innerHTML = '';
 
+    function paintResults() {
     found.forEach(function (f) {
       var row = document.createElement('div');
       row.className = 'res';
 
       var left = document.createElement('span');
       left.textContent = f.label;
-      if (f.role && window.vrfPaint) window.vrfPaint(left, f.role, 'sm');
+      var fRole = window.vrfRoleFor ? window.vrfRoleFor(f.uid, f.role || '') : (f.role || '');
+      if (fRole && window.vrfPaint) window.vrfPaint(left, fRole, 'sm');
 
       var right = document.createElement('small');
       if (f.kind === 'service') {
@@ -2609,6 +2612,19 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     });
 
     box.classList.add('on');
+    }
+
+    paintResults();
+
+    // بنسأل عن أدوار اللي ظاهر بس، ولو فيه جديد نعيد الرسم
+    try {
+      if (window.vrfApplyStaff) {
+        window.vrfApplyStaff(found.map(function (f) { return f.uid; }), function () {
+          box.innerHTML = '';
+          paintResults();
+        });
+      }
+    } catch (e) {}
   }
 
   input.addEventListener('input', run);

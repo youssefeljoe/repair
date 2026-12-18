@@ -64,7 +64,7 @@
     var done = function () {
       box.setAttribute('data-brand', '1');
       if (img.naturalWidth && img.naturalHeight) {
-        writeCache(state.url, state.ver, +(img.naturalWidth / img.naturalHeight).toFixed(3), iconUrl());
+        writeCache(state.url, state.ver, +(img.naturalWidth / img.naturalHeight).toFixed(3), state.url || iconUrl());
       }
     };
     img.addEventListener('load', done);
@@ -101,8 +101,10 @@
     }
 
     var v = state.ver ? ('?v=' + encodeURIComponent(state.ver)) : '';
-    setLink('icon', STORAGE + 'icons/icon-192.png' + v, '192x192');
-    setLink('apple-touch-icon', STORAGE + 'icons/apple-touch-icon.png' + v, '180x180');
+    // الأيقونة تتبع نفس اللوجو المرفوع، ولو مفيش لوجو بنسيب أيقونة التطبيق الأصلية
+    var iconHref = state.url ? state.url : (STORAGE + 'icons/icon-192.png' + v);
+    setLink('icon', iconHref, '192x192');
+    setLink('apple-touch-icon', state.url ? state.url : (STORAGE + 'icons/apple-touch-icon.png' + v), '180x180');
   }
 
   function pickClient() {
@@ -114,6 +116,7 @@
     if (!pickClient()) return;
     try {
       var res = await supabaseClient.from('site_content').select('key,value').in('key', [LOGO_KEY, VER_KEY]);
+      // لو القراءة فشلت أو رجعت فاضي: سايبين اللي في الكاش شغال (لو موجود)
       if (res.error || !res.data) return;
       var map = {};
       res.data.forEach(function (r) { map[r.key] = r.value; });
@@ -127,9 +130,29 @@
         // لو نفس اللوجو اللي في الكاش، بنحفظ نسخته الجديدة ونكمل — الصورة معروضة بالفعل
         var c = readCache();
         if (!c || c.u !== state.url) {
-          writeCache(state.url, state.ver, 0, iconUrl());
+          writeCache(state.url, state.ver, 0, state.url || iconUrl());
         }
         apply();
+      } else {
+        // اللوجو اتشال من اللوحة: لازم يتشال من الكاش ومن الصفحة كمان،
+        // وإلا الكاش هيفضل يرسم اللوجو القديم للأبد.
+        try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+        state.url = '';
+        state.ver = '';
+        try {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-brand]'), function (box) {
+            box.removeAttribute('data-brand');
+            box.classList.remove('brand-cached');
+            box.textContent = 'REPAIR';
+            var sp = document.createElement('span');
+            sp.textContent = '.';
+            box.appendChild(sp);
+          });
+        } catch (e) {}
+        var fav = document.querySelector('link[rel="icon"]');
+        if (fav) fav.setAttribute('href', iconUrl());
+        var at = document.querySelector('link[rel="apple-touch-icon"]');
+        if (at) at.setAttribute('href', iconUrl());
       }
     } catch (e) {}
   }
@@ -140,6 +163,14 @@
   };
 
   function boot() {
+    // ١) آخر لوجو معروف من الكاش: بيرسم فورًا، حتى لو الشبكة فشلت أو مفيش جلسة.
+    //    كده الصفحة اللي بره الحساب (زي login) ما تفضلش على اللوجو القديم المكتوب في الصفحة.
+    var c = readCache();
+    if (c && c.u) {
+      state.url = c.u;
+      state.ver = c.v || '';
+      try { apply(); } catch (e) {}
+    }
     load();
     // بعض الصفحات بتبني الهيدر بعد التحميل — نعيد المحاولة مرة تانية بهدوء
     setTimeout(load, 1200);
