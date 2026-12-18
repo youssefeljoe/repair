@@ -758,6 +758,7 @@
 <style>
 /* ===== شكل «خدماتنا» الجديد ===== */
 #services { display: block; }
+#svcDynamic > .service-group { margin: 0 0 14px; }
 
 #services > .service-group { margin: 0 0 14px; grid-column: auto; }
 #services > .service-group[open] { grid-column: auto; }
@@ -1296,7 +1297,6 @@
             </details>
 
             <div class="quick-links">
-                <a href="rate.html" class="ql-solid">قيّم طلبك</a>
                 <a href="tech-account.html" class="ql-outline tech-signup-link">سجّل كفني</a>
             </div>
         </section>
@@ -1469,7 +1469,6 @@
             <a href="#technicians">شركائنا</a>
             <a href="#about">من نحن</a>
             <a href="#contact">اطلب صيانة</a>
-            <a href="rate.html">قيّم طلبك</a>
             <a href="tech-account.html" class="tech-signup-link">سجّل كفني</a>
             <a href="login.html" class="auth-link">تسجيل الدخول</a>
         </div>
@@ -2394,6 +2393,10 @@
             + '</div></details>';
     });
 
+    // الخدمات المكتوبة في الصفحة بتتشال لما تبقى فيه خدمات من الداتابيز — عشان ميتكرروش
+    Array.prototype.slice.call(sec.querySelectorAll('.service-group')).forEach(function (n) {
+      if (!n.closest('#svcDynamic')) { if (n.parentNode) n.parentNode.removeChild(n); }
+    });
     host.innerHTML = html;
 
     // نضيف أي خدمة جديدة في قايمة الفورم

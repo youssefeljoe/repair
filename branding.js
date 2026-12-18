@@ -8,9 +8,10 @@
   var STORAGE = 'https://oytkpvhpodgqpkcnddab.supabase.co/storage/v1/object/public/branding/';
   var LOGO_KEY = 'logo_url';
   var VER_KEY = 'logo_ver';
+  var MOTION_KEY = 'logo_motion';   // once (أول ما الموقع يفتح) | loop (طول ما هو مفتوح)
   var CACHE_KEY = 'repairLogo';   // نفس المفتاح اللي السكربت الصغير في <head> بيقراه
 
-  var state = { url: '', ver: '' };
+  var state = { url: '', ver: '', motion: 'once' };
 
   // الكاش: لينك اللوجو + النسخة + نسبة العرض للطول.
   // النسبة بتخلّي السكربت اللي في <head> يرسم اللوجو بمقاسه الصح قبل أي تحميل.
@@ -23,7 +24,7 @@
 
   function writeCache(url, ver, ratio, icon) {
     try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ u: url, v: ver || '', r: ratio || 0, i: icon || '' }));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ u: url, v: ver || '', r: ratio || 0, i: icon || '', m: state.motion || 'once' }));
     } catch (e) { /* التخزين مقفول (وضع خاص) — بنكمل عادي من غير كاش */ }
   }
 
@@ -74,9 +75,92 @@
     if (img.complete && img.naturalWidth) done();
   }
 
-  function iconUrl() {
+  function iconUrl(size) {
     var v = state.ver ? ('?v=' + encodeURIComponent(state.ver)) : '';
-    return STORAGE + 'icons/icon-192.png' + v;
+    return STORAGE + 'icons/' + (size || 'icon-192.png') + v;
+  }
+
+  // حركة اللوجو: once (افتراضي) أو loop — بتتقرأ من إعدادات الموقع
+  function applyMotion(m) {
+    state.motion = (m === 'loop') ? 'loop' : 'once';
+    try { document.documentElement.setAttribute('data-logo-motion', state.motion); } catch (e) {}
+  }
+
+  /* أيقونة التطبيق المثبتة تتبع اللوجو المرفوع: بنبدّل المانيفست في الذاكرة
+     على أيقونات التخزين المولّدة من اللوجو (نفس المقاسات اللي branding-admin بيعملها). */
+  function swapManifest() {
+    if (!state.url) return;
+    try {
+      var mf = document.querySelector('link[rel="manifest"]');
+      if (!mf || !window.Blob || !URL.createObjectURL) return;
+      var json = {
+        id: './', name: 'REPAIR - ريبير', short_name: 'ريبير', lang: 'ar', dir: 'rtl',
+        start_url: './', scope: './', display: 'standalone',
+        background_color: '#F7F3FF', theme_color: '#4C1D95',
+        icons: [
+          { src: iconUrl('icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: iconUrl('icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: iconUrl('icon-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      };
+      var url = URL.createObjectURL(new Blob([JSON.stringify(json)], { type: 'application/manifest+json' }));
+      mf.setAttribute('href', url);
+    } catch (e) { /* لو المتصفح رفض، المانيفست الأصلي بيفضل شغال */ }
+  }
+
+
+  /* ============ شاشة الافتتاح (الدخلة) ============
+     بتظهر مرة واحدة أول ما الموقع/التطبيق يفتح، بلون نفس شاشة الأندرويد (#F7F3FF)
+     عشان الانتقال يبقى سلس، واللوجو المرفوع هو اللي بيتحرك — أي لوجو يشتغل. */
+  var SPLASH_KEY = 'repairSplashShown';
+
+  function splashCss() {
+    if (document.getElementById('repairSplashCss')) return;
+    var st = document.createElement('style');
+    st.id = 'repairSplashCss';
+    st.textContent =
+      '#repairSplash{position:fixed;inset:0;z-index:99999;background:#F7F3FF;display:flex;align-items:center;justify-content:center;' +
+      'transition:opacity .34s ease,visibility .34s ease;}' +
+      '#repairSplash.rs-out{opacity:0;visibility:hidden;}' +
+      '#repairSplash .rs-halo{position:absolute;width:min(78vw,320px);height:min(78vw,320px);border-radius:50%;' +
+      'background:radial-gradient(circle,rgba(244,155,54,.35) 0%,rgba(244,155,54,0) 70%);animation:rsHalo 1.9s ease-out forwards;}' +
+      '#repairSplash img{position:relative;width:min(62vw,270px);height:auto;display:block;' +
+      'animation:rsLogo 1.9s ease-out forwards;}' +
+      '@keyframes rsLogo{0%{opacity:0;transform:scale(.93)}18%{opacity:.16;transform:scale(.95)}' +
+      '34%{opacity:1;transform:scale(1.02);filter:drop-shadow(0 0 16px rgba(76,29,149,.22))}' +
+      '52%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 8px rgba(244,155,54,.35))}' +
+      '72%,100%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 0 rgba(0,0,0,0))}}' +
+      '@keyframes rsHalo{0%,30%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}' +
+      '@media (prefers-reduced-motion: reduce){#repairSplash img,#repairSplash .rs-halo{animation:none !important}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function showSplash(url) {
+    if (!url) return;
+    try { if (sessionStorage.getItem(SPLASH_KEY) === '1') return; } catch (e) {}
+    if (document.getElementById('repairSplash')) return;
+    splashCss();
+    var box = document.createElement('div');
+    box.id = 'repairSplash';
+    var halo = document.createElement('div');
+    halo.className = 'rs-halo';
+    var img = document.createElement('img');
+    img.alt = 'REPAIR';
+    img.src = url;
+    box.appendChild(halo);
+    box.appendChild(img);
+    (document.body || document.documentElement).appendChild(box);
+    try { sessionStorage.setItem(SPLASH_KEY, '1'); } catch (e) {}
+
+    var closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      box.className = 'rs-out';
+      setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 420);
+    }
+    box.addEventListener('click', close);
+    setTimeout(close, 1750);
   }
 
   // بيستبدل اللوجو النصي في الهيدر (وفي عناوين الدخول) بصورة
@@ -100,11 +184,14 @@
       swapInto(h, '');
     }
 
-    var v = state.ver ? ('?v=' + encodeURIComponent(state.ver)) : '';
-    // الأيقونة تتبع نفس اللوجو المرفوع، ولو مفيش لوجو بنسيب أيقونة التطبيق الأصلية
-    var iconHref = state.url ? state.url : (STORAGE + 'icons/icon-192.png' + v);
-    setLink('icon', iconHref, '192x192');
-    setLink('apple-touch-icon', state.url ? state.url : (STORAGE + 'icons/apple-touch-icon.png' + v), '180x180');
+    // الأيقونة (التاب + التطبيق) بقت من الأيقونة المربعة المولّدة من اللوجو،
+    // مش من اللوجو نفسه (اللوجو ممكن يكون عريض فيطلع مشوّه في مربع صغير).
+    if (state.url) {
+      setLink('icon', iconUrl('icon-192.png'), '192x192');
+      setLink('apple-touch-icon', iconUrl('apple-touch-icon.png'), '180x180');
+      swapManifest();
+    }
+    showSplash(state.url);
   }
 
   function pickClient() {
@@ -115,13 +202,14 @@
   async function load() {
     if (!pickClient()) return;
     try {
-      var res = await supabaseClient.from('site_content').select('key,value').in('key', [LOGO_KEY, VER_KEY]);
+      var res = await supabaseClient.from('site_content').select('key,value').in('key', [LOGO_KEY, VER_KEY, MOTION_KEY]);
       // لو القراءة فشلت أو رجعت فاضي: سايبين اللي في الكاش شغال (لو موجود)
       if (res.error || !res.data) return;
       var map = {};
       res.data.forEach(function (r) { map[r.key] = r.value; });
       state.url = map[LOGO_KEY] || '';
       state.ver = map[VER_KEY] || '';
+      applyMotion(map[MOTION_KEY]);   // الحركة تتطبق حتى لو مفيش لوجو
       if (state.url) {
         // لو اللينك من غير نسخة، نضيف النسخة عشان المتصفح ما يعلقش على صورة قديمة
         if (state.ver && state.url.indexOf('?') === -1) {
@@ -149,23 +237,27 @@
             box.appendChild(sp);
           });
         } catch (e) {}
+        // مفيش لوجو: أيقونة الموقع الافتراضية (شكل REPAIR مش الترس)
         var fav = document.querySelector('link[rel="icon"]');
-        if (fav) fav.setAttribute('href', iconUrl());
+        if (fav) fav.setAttribute('href', 'icon-192.png');
         var at = document.querySelector('link[rel="apple-touch-icon"]');
-        if (at) at.setAttribute('href', iconUrl());
+        if (at) at.setAttribute('href', 'apple-touch-icon.png');
       }
     } catch (e) {}
   }
 
   window.repairBrand = {
     refresh: load,
-    get logoUrl() { return state.url; }
+    setMotion: applyMotion,
+    get logoUrl() { return state.url; },
+    get motion() { return state.motion; }
   };
 
   function boot() {
     // ١) آخر لوجو معروف من الكاش: بيرسم فورًا، حتى لو الشبكة فشلت أو مفيش جلسة.
     //    كده الصفحة اللي بره الحساب (زي login) ما تفضلش على اللوجو القديم المكتوب في الصفحة.
     var c = readCache();
+    if (c && c.m) applyMotion(c.m);
     if (c && c.u) {
       state.url = c.u;
       state.ver = c.v || '';

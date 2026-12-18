@@ -162,7 +162,7 @@
 
     var res = await supabaseClient.from('site_content')
       .select('key,value')
-      .in('key', ['logo_url', 'logo_ver']);
+      .in('key', ['logo_url', 'logo_ver', 'logo_motion']);
 
     if (res.error) {
       preview.innerHTML = '';
@@ -172,6 +172,12 @@
 
     var map = {};
     (res.data || []).forEach(function (r) { map[r.key] = r.value; });
+
+    // الحركة الحالية (افتراضي: أول ما الموقع يفتح)
+    var cur = (map.logo_motion === 'loop') ? 'loop' : 'once';
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="logoMotion"]'), function (r) {
+      r.checked = (r.value === cur);
+    });
 
     preview.innerHTML = '';
     if (map.logo_url) {
@@ -274,6 +280,33 @@
 
       msg(clearMsg, 'تم ✓ الموقع رجع للنص. بنعمل ريفريش...', true);
       setTimeout(function () { location.reload(); }, 800);
+    });
+  }
+
+  /* ---------- حركة اللوجو ---------- */
+  var motionSave = document.getElementById('brandMotionSave');
+  var motionMsg = document.getElementById('brandMotionMsg');
+
+  if (motionSave) {
+    motionSave.addEventListener('click', async function () {
+      var picked = document.querySelector('input[name="logoMotion"]:checked');
+      var val = (picked && picked.value === 'loop') ? 'loop' : 'once';
+      motionSave.disabled = true;
+      msg(motionMsg, 'جاري الحفظ...', true);
+
+      var up = await supabaseClient.from('site_content')
+        .upsert([{ key: 'logo_motion', value: val }], { onConflict: 'key' });
+
+      if (up.error) {
+        // لو الصف مش موجود والصلاحيات مش بتسمح بالإضافة، بنقول له بالظبط
+        msg(motionMsg, 'مش اتحفظ: ' + errText(up.error), false);
+        motionSave.disabled = false;
+        return;
+      }
+
+      if (window.repairBrand && window.repairBrand.setMotion) window.repairBrand.setMotion(val);
+      msg(motionMsg, val === 'loop' ? 'تم ✓ اللوجو هيفضل يتحرك طول ما الموقع مفتوح.' : 'تم ✓ اللوجو هيتحرك أول ما الموقع يفتح بس.', true);
+      motionSave.disabled = false;
     });
   }
 
