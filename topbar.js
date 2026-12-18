@@ -1239,7 +1239,12 @@
 
     toggle.addEventListener('click', function (e) {
       e.preventDefault();
-      if (menu.classList.contains('tb-on')) close(); else open();
+      try {
+        if (menu.classList.contains('tb-on')) close(); else open();
+      } catch (err) {
+        // حتى لو حصل خطأ، الدرج لازم يفتح
+        try { menu.classList.add('tb-on'); if (overlay) overlay.classList.add('tb-on'); document.body.classList.add('tb-lock'); } catch (e2) {}
+      }
     });
     closeBtn.addEventListener('click', close);
     overlay.addEventListener('click', close);
