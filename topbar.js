@@ -176,6 +176,7 @@
 
   /* ===== هيدر بيختفي مع النزول وبيرجع أول ما تطلع ===== */
   function stickyHeader() {
+    if (window.REPAIR_NO_STICKY) return;   // صفحات اللوحة بتوقف اللزق بنفسها
     var hdr = document.querySelector('header');
     if (!hdr || hdr.__tbSticky) return;
     hdr.__tbSticky = '1';
@@ -321,6 +322,11 @@
   function buildAccount() {
     if (!menu) return;
     var row = menu.querySelector('.tb-acc');
+    // رسمة واحدة بس: أي نداء تاني (retry أو normalize) ما بيعيدش الرسم
+    if (row && row.__tbPainted) {
+      row.setAttribute('href', findProfileHref());
+      return;
+    }
     if (!row) {
       row = document.createElement('a');
       row.className = 'tb-acc';
@@ -422,19 +428,6 @@
     }
 
     // هل الحساب ده إدارة؟ بنسأل admin_roles: المالك والمشرف ليهم نفس العلامة الذهبية
-    function checkStaff() {
-      var sb = sbClient();
-      if (!sb || !sb.rpc) return;
-      try {
-        sb.rpc('admin_roles_me').then(function (r) {
-          var role = (r && !r.error && typeof r.data === 'string') ? r.data : '';
-          if ((role === 'owner' || role === 'moderator') && STAFF !== 'admin') {
-            STAFF = 'admin';
-            paint(lastPaint.name, lastPaint.photo, lastPaint.role);
-          }
-        }).catch(function () {});
-      } catch (e) {}
-    }
 
     // لو verify-badge.js وصل بعد ما الدرج اترسم، بنعيد رسم العلامة
     try {
@@ -455,43 +448,142 @@
       });
     } catch (e) {}
 
-    // بنرسم من الجلسة المحفوظة فورًا، وبعدها نأكد من السيرفر
-    var early = cachedUser();
-    if (early) {
-      var em0 = early.user_metadata || {};
-      paint(String(em0.full_name || em0.name || em0.display_name || '').trim() || fromUser(early), em0.avatar_url || '');
-      lookupRow(early).then(function (row) {
-        if (row && (row.name || row.photo)) {
-          paint(row.name || String((early.user_metadata || {}).full_name || '').trim() || fromUser(early), row.photo || (early.user_metadata || {}).avatar_url || '', (row.verified === true) ? row.role : '');
-        }
-      });
-    } else {
-      paint('', '');
+    /* ===== رسم واحد للصف =====
+       مفيش رسم من بيانات التسجيل وانت مستني القراءة: الصف بيفضل مستخفي
+       (ومكانه محجوز بالـCSS فمفيش زحزحة)، ولما البيانات توصل بنرسم الاسم
+       والصورة والعلامة مع بعض مرة واحدة.
+       الاستثناء الوحيد: لو القراءة فشلت أو خدت أكتر من ٢.٥ ثانية، بنرسم
+       من بيانات الحساب المحفوظة مرة واحدة وبنقفل. */
+    var painted = false;
+    row.style.visibility = 'hidden';
+    row.setAttribute('aria-busy', 'true');
+
+    function finish(u, resolved) {
+      if (painted) return;
+      painted = true;
+      var m = (u && u.user_metadata) || {};
+      var cachedName = String(m.full_name || m.name || m.display_name || '').trim() || fromUser(u);
+      var cachedPhoto = m.avatar_url || '';
+      var name = (resolved && resolved.name) ? resolved.name : cachedName;
+      var photo = (resolved && resolved.photo) ? resolved.photo : cachedPhoto;
+      var role = STAFF || ((resolved && resolved.verified === true) ? resolved.role : '');
+      paint(name, photo, role);
+      row.__tbPainted = true;
+      row.style.visibility = '';
+      row.removeAttribute('aria-busy');
     }
-    checkStaff();
-    try {
-      var sbNow = sbClient();
-      if (sbNow && sbNow.auth && sbNow.auth.getSession) {
-        sbNow.auth.getSession().then(function (r) {
-          var u = r && r.data && r.data.session ? r.data.session.user : null;
-          if (!u) { if (!early) paint('', ''); return; }
-          var m = u.user_metadata || {};
-          // الفني: «حسابي» لازم تفتح ملفه هو (profile.html) مش ملف العميل
-          if (String(m.role || '').toLowerCase() === 'technician' && /cust-profile\.html/i.test(String(row.getAttribute('href') || ''))) {
-            row.setAttribute('href', 'profile.html');
-          }
-          // الاسم اللي اتسجل جوّه النظام (صف العميل/الفني/الحساب) هو الأول،
-          // وبعده بيانات الحساب، وبعدها الإيميل — من غير أي اسم مُختلق
-          var nm = m.full_name || m.name || m.display_name || '';
-          paint(String(nm).trim() || fromUser(u), m.avatar_url || '');
-          lookupRow(u).then(function (row) {
-            if (row && (row.name || row.photo)) {
-              paint(row.name || String(nm).trim() || fromUser(u), row.photo || m.avatar_url || '', (row.verified === true) ? row.role : '');
-            }
-          });
-        }).catch(function () {});
+
+    function staffRole() {
+      var sb = sbClient();
+      if (!sb || !sb.rpc) return Promise.resolve('');
+      return sb.rpc('admin_roles_me').then(function (r) {
+        var v = (r && !r.error && typeof r.data === 'string') ? r.data : '';
+        return (v === 'owner' || v === 'moderator') ? 'admin' : '';
+      }).catch(function () { return ''; });
+    }
+
+    function resolve() {
+      var early = cachedUser();
+      var sb = sbClient();
+      var sess = Promise.resolve(early);
+      if (sb && sb.auth && sb.auth.getSession) {
+        sess = sb.auth.getSession().then(function (r) {
+          return (r && r.data && r.data.session) ? r.data.session.user : early;
+        }).catch(function () { return early; });
       }
+      return sess.then(function (u) {
+        if (!u) return null;
+        var m = u.user_metadata || {};
+        // الفني: «حسابي» لازم تفتح ملفه هو (profile.html) مش ملف العميل
+        if (String(m.role || '').toLowerCase() === 'technician' && /cust-profile\.html/i.test(String(row.getAttribute('href') || ''))) {
+          row.setAttribute('href', 'profile.html');
+        }
+        return Promise.all([lookupRow(u), staffRole()]).then(function (res) {
+          STAFF = res[1] || '';
+          return { u: u, row: res[0] };
+        });
+      }).catch(function () { return null; });
+    }
+
+    var timedOut = false;
+    var guard = setTimeout(function () { timedOut = true; finish(cachedUser(), null); }, 2500);
+
+    resolve().then(function (res) {
+      clearTimeout(guard);
+      if (timedOut || painted) return;      // الرسم الاحتياطي سبق
+      if (!res || !res.u) { finish(cachedUser(), null); return; }
+      finish(res.u, res.row);
+      ensureLogout(res.u);
+    }).catch(function () { clearTimeout(guard); finish(cachedUser(), null); });
+
+    // أي توثيق/إلغاء توثيق من اللوحة بيحدّث العلامة هنا فورًا
+    try {
+      window.addEventListener('repair:verified', function () {
+        var u = cachedUser();
+        if (!u) return;
+        lookupRow(u).then(function (row) {
+          if (!row) return;
+          painted = false;
+          row = row;
+          finish(u, row);
+        });
+      });
     } catch (e) {}
+
+    // لو العلامة اترسمت قبل ما verify-badge.js يوصل، بنحطها مرة واحدة (مش بنعيد الرسم)
+    try {
+      window.addEventListener('repair:badge-ready', function () {
+        if (!lastPaint.role) return;
+        var b = row.querySelector('.tb-acc-tx b');
+        if (b && !b.querySelector('.vrf') && window.vrfPaint) window.vrfPaint(b, lastPaint.role, 'sm', true);
+      });
+    } catch (e) {}
+  }
+
+
+  // ===== «تسجيل خروج» لازم يكون موجود في الدرج في كل صفحة وانت داخل =====
+  function doSignOut(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var sb = sbClientGlobal();
+    if (sb && sb.auth && sb.auth.signOut) {
+      sb.auth.signOut().then(function () { window.location.replace('login.html'); },
+                             function () { window.location.replace('login.html'); });
+    } else {
+      window.location.replace('login.html');
+    }
+  }
+  function sbClientGlobal() {
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+    return window.supabaseClient || null;
+  }
+  function makeLogout() {
+    var a = document.createElement('a');
+    a.className = 'tb-logout';
+    a.href = '#';
+    a.textContent = 'تسجيل خروج';
+    a.addEventListener('click', doSignOut);
+    return a;
+  }
+  // بيضيف البند لو الحساب داخل، وبيشيله لو مفيش جلسة
+  function ensureLogout(sessionUser) {
+    if (!menu) return;
+    var existing = null;
+    Array.prototype.slice.call(menu.querySelectorAll('a')).forEach(function (a) {
+      if (!existing && isLogout(a)) existing = a;
+    });
+
+    var signedIn = !!sessionUser || !!cachedUser();
+
+    if (!signedIn) {
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      return;
+    }
+    if (existing) return;   // موجود أصلاً — normalize هو اللي بيرتّبه آخر حاجة
+
+    var a = makeLogout();
+    // آخر حاجة في الدرج: بعد خط فاصل
+    menu.appendChild(sep());
+    menu.appendChild(a);
   }
 
   function normalize() {
@@ -618,6 +710,7 @@
     });
 
     buildAccount();
+    ensureLogout();
 
     decorate();
     lastOrder = orderKey();
