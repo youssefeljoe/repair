@@ -44,6 +44,7 @@
   ].join('\n');
 
   var TYPES = [
+    { key: 'admin', label: 'مالك / إدارة' },
     { key: 'customer', label: 'عملاء' },
     { key: 'tech', label: 'فنيين' },
     { key: 'center_tech', label: 'فنيين تابعين لمركز' },
@@ -53,7 +54,7 @@
 
   var cur = 'customer';
   var Q = '';
-  var ITEMS = { customer: [], tech: [], center_tech: [], center: [], unowned: [] };
+  var ITEMS = { admin: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
   var DIAG = '';
   var ERRORS = [];
   var loading = false;
@@ -116,8 +117,8 @@
     return 'الاسم والموبايل والمحافظة والمدينة والعنوان والتخصص';
   }
 
-  function build(accounts, customers, technicians, centers, requests) {
-    ITEMS = { customer: [], tech: [], center_tech: [], center: [], unowned: [] };
+  function build(accounts, customers, technicians, centers, requests, staffIds) {
+    ITEMS = { admin: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
 
     var centerName = {};
     (centers || []).forEach(function (c) { if (c && c.id) centerName[String(c.id)] = txt(c.name); });
@@ -130,6 +131,21 @@
     var accById = {};
     (accounts || []).forEach(function (a) { if (a && a.id) accById[String(a.id)] = a; });
 
+    // الإدارة (مالك/مشرف) من admin_roles — الحساب ده يظهر «مالك / إدارة»
+    // حتى لو عنده سجل فني قديم من أيام التجربة.
+    var STAFF = {};
+    (staffIds || []).forEach(function (id) { if (id) STAFF[String(id)] = true; });
+    function pushTo(bucket, kind, item) {
+      var uid = String(item.accId || item.id || '');
+      if (uid && STAFF[uid]) {
+        item.baseKind = kind;
+        item.kind = 'admin';
+        ITEMS.admin.push(item);
+        return;
+      }
+      ITEMS[bucket].push(item);
+    }
+
     var seenAcc = {};
 
     // 1) العملاء من جدول customers (هو اللي فيه العنوان اللي المستخدم كتبه)
@@ -137,7 +153,7 @@
       var key = String(c.user_id || c.id || '');
       var a = accById[key] || {};
       if (a.id) seenAcc[String(a.id)] = true;
-      ITEMS.customer.push({
+      pushTo('customer', 'customer', {
         kind: 'customer',
         accId: a.id || null,
         custId: c.id || null,
@@ -161,7 +177,7 @@
       var a = accById[key] || {};
       if (a.id) seenAcc[String(a.id)] = true;
       var centerId = txt(t.center_id) || txt(a.center_id);
-      ITEMS[centerId ? 'center_tech' : 'tech'].push({
+      pushTo(centerId ? 'center_tech' : 'tech', centerId ? 'center_tech' : 'tech', {
         kind: centerId ? 'center_tech' : 'tech',
         accId: a.id || null,
         techId: t.id || null,
@@ -204,7 +220,7 @@
       if (role !== 'customer' && role !== 'technician') return;
       var kind = 'customer';
       if (role === 'technician') kind = txt(a.center_id) ? 'center_tech' : 'tech';
-      ITEMS[kind].push({
+      pushTo(kind, kind, {
         kind: kind,
         accId: a.id,
         id: String(a.id),
@@ -305,9 +321,14 @@
     });
   }
 
+  function effKind(r) {
+    // الإدارة بتتعامل بقاعدة القسم اللي جاي منه (فني/عميل) بس بتعرض «مالك / إدارة»
+    return (r && r.kind === 'admin' && r.baseKind) ? r.baseKind : ((r && r.kind) || 'customer');
+  }
+
   function rowEl(r) {
     var kind = r.kind;
-    var miss = missing(kind, r);
+    var miss = missing(effKind(r), r);
     var row = el('div', 'vrf-row');
 
     var who = el('div', 'vrf-who');
@@ -342,10 +363,10 @@
       var dot = el('span', 'vrf-dot');
       why.appendChild(dot);
       why.appendChild(el('span', 'vrf-ok', 'البيانات كاملة'));
-      why.appendChild(el('div', '', ruleText(kind) + ' كلهم موجودين.'));
+      why.appendChild(el('div', '', ruleText(effKind(r)) + ' كلهم موجودين.'));
     } else {
       why.appendChild(el('span', 'vrf-miss', 'ناقص: ' + miss.join('، ')));
-      why.appendChild(el('div', '', 'المطلوب: ' + ruleText(kind) + '.'));
+      why.appendChild(el('div', '', 'المطلوب: ' + ruleText(effKind(r)) + '.'));
       why.appendChild(el('div', 'vrf-note', 'تقدر توثّقه برضه — إنت الأدمن، والقاعدة دي للتنظيم بس.'));
     }
     row.appendChild(why);
@@ -720,7 +741,19 @@
     DIAG = 'المصادر: accounts ' + accounts.length + ' · customers ' + customers.length +
       ' · technicians ' + technicians.length + ' · centers ' + centers.length;
 
-    build(accounts, customers, technicians, centers, (qRes && qRes.data) || []);
+    // الإدارة من admin_roles — بنسأل بـstaff_ids_for (نفس مصدر العلامة الذهبية)
+    var staffIds = [];
+    try {
+      var ids = [];
+      technicians.forEach(function (t) { if (t && t.user_id) ids.push(t.user_id); });
+      customers.forEach(function (c) { if (c && c.user_id) ids.push(c.user_id); });
+      if (ids.length && supabaseClient.rpc) {
+        var sRes = await supabaseClient.rpc('staff_ids_for', { p_ids: ids });
+        if (!sRes.error && sRes.data) staffIds = sRes.data;
+      }
+    } catch (e) { /* لو الدالة مش موجودة، بنكمل من غير تمييز الإدارة */ }
+
+    build(accounts, customers, technicians, centers, (qRes && qRes.data) || [], staffIds);
     dedupe();
     renderDiag();
     renderTabs();

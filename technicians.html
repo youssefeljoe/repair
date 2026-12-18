@@ -368,11 +368,9 @@ async function load() {
   });
 
   // فلتر المحافظات ثابت وبياخد نفس لستة الـ 27 محافظة اللي في فورم الطلب (GOVS)
+  // الصفحة بتفتح على «كل المحافظات» — من غير ما نختار محافظة المستخدم لوحده
   var govSel = document.getElementById('gov');
-  if (myGov && govSel) {
-    var has = Array.prototype.some.call(govSel.options, function (o) { return o.value === myGov; });
-    if (has) govSel.value = myGov;
-  }
+  if (govSel) govSel.value = '';
 
   render();
 }
