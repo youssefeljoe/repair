@@ -486,6 +486,12 @@ $('photoFile').addEventListener('change', async function () {
   if (error) { say(msg, 'الصورة اترفعت بس مش قادر أحفظها: ' + devErr(error)); return; }
 
   if (data && data.user) ME = data.user;
+
+  /* نحفظها كمان في جدول العملاء — الفيد العام بيقرأ من هناك */
+  try {
+    await supabaseClient.from('customers').update({ avatar_url: url }).eq('user_id', ME.id);
+  } catch (e) {}
+
   fillPhoto(url);
   say(msg, 'تم تغيير الصورة.', '#15803d');
 });

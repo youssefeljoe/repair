@@ -2983,7 +2983,8 @@ function pickOther() {
 
   /* مين اللي فاتح؟ الفني (أو الأدمن) يقدر يقبل الطلب من هنا على طول،
      عشان الطلبات العامة بقت في الفيد ده بدل تاب «طلبات عامة». */
-  var ME = null;
+  var ME = null;        /* فني أو أدمن */
+  var ME_CUST = null;   /* عميل مسجّل — بيشوف الطلبات بس، من غير أي أزرار */
   try {
     if (supabaseClient.auth && supabaseClient.auth.getSession) {
       supabaseClient.auth.getSession().then(async function (r) {
@@ -3002,12 +3003,14 @@ function pickOther() {
               refresh();
             }
           } catch (e) {}
+        } else if (u) {
+          ME_CUST = u.id;
         }
       }).catch(function () {});
     }
   } catch (e) {}
 
-  var COLS_VIEW = 'id, device_type, problem, governorate, status, created_at';
+  var COLS_VIEW = 'id, customer_id, device_type, problem, governorate, status, created_at';
   var COLS_TABLE = 'id, device_type, problem, governorate, status, created_at, technician_id';
   var MAX = 8;
   var NEW_MS = 5 * 60 * 1000;
@@ -3114,6 +3117,16 @@ function pickOther() {
     top.appendChild(badge);
     body.appendChild(top);
 
+    /* اسم العميل + علامة توثيقه — بيتعبّى أول ما بيانات العملاء توصل */
+    var nm = document.createElement('div');
+    nm.className = 'of-name';
+    nm.setAttribute('data-cid', r.customer_id ? String(r.customer_id) : '');
+    nm.style.cssText = 'display:none;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#4C1D95;margin:0 0 4px';
+    var nmTxt = document.createElement('span');
+    nmTxt.className = 'of-name-t';
+    nm.appendChild(nmTxt);
+    body.appendChild(nm);
+
     var bits = [];
     if (r.problem) bits.push(String(r.problem));
     var area = r.governorate || '';
@@ -3123,6 +3136,13 @@ function pickOther() {
     sub.className = 'of-sub2';
     sub.textContent = bits.join(' · ');
     body.appendChild(sub);
+
+    /* صورة العميل (أول حرف لو مفيش صورة) */
+    var av = document.createElement('span');
+    av.className = 'of-av';
+    av.style.cssText = 'width:34px;height:34px;border-radius:50%;flex:0 0 34px;background:#EDE7FB;color:#5B21B6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;overflow:hidden';
+    av.setAttribute('data-cid', r.customer_id ? String(r.customer_id) : '');
+    btn.appendChild(av);
 
     btn.appendChild(body);
     var chev = document.createElement('span');
@@ -3144,22 +3164,33 @@ function pickOther() {
       if (id && !(id in CUST_INFO) && !custPending[id]) { custPending[id] = 1; ids.push(id); }
     });
     if (!ids.length) return Promise.resolve();
+    function fill(res) {
+      ids.forEach(function (id) { delete custPending[id]; CUST_INFO[id] = CUST_INFO[id] || {}; });
+      var data = (res && !res.error && res.data) ? res.data : [];
+      data.forEach(function (x) {
+        if (!x || !x.user_id) return;
+        CUST_INFO[String(x.user_id)] = {
+          name: x.full_name || '',
+          address: x.address || '',
+          area: '',
+          avatar: x.avatar_url || '',
+          verified: x.verified === true
+        };
+      });
+      try { if (window.vrfStaffFetch) window.vrfStaffFetch(ids); } catch (e) {}
+      try { paintRowNames(); } catch (e) {}
+    }
+    /* لو عمود الصورة لسه مش موجود في الجدول، منكسرش الاسم — بنرجع نجيب من غيره */
     return Promise.resolve(supabaseClient.from('customers')
-        .select('user_id,full_name,address,governorate,city,verified')
+        .select('user_id,full_name,address,verified,avatar_url')
         .in('user_id', ids))
       .then(function (res) {
-        ids.forEach(function (id) { delete custPending[id]; CUST_INFO[id] = CUST_INFO[id] || {}; });
-        var data = (res && !res.error && res.data) ? res.data : [];
-        data.forEach(function (x) {
-          if (!x || !x.user_id) return;
-          CUST_INFO[String(x.user_id)] = {
-            name: x.full_name || '',
-            address: x.address || '',
-            area: [x.governorate, x.city].filter(Boolean).join(' - '),
-            verified: x.verified === true
-          };
-        });
-        try { if (window.vrfStaffFetch) window.vrfStaffFetch(ids); } catch (e) {}
+        if (res && res.error) {
+          return Promise.resolve(supabaseClient.from('customers')
+              .select('user_id,full_name,address,verified')
+              .in('user_id', ids)).then(fill);
+        }
+        fill(res);
       })
       .catch(function () { ids.forEach(function (id) { delete custPending[id]; }); });
   }
@@ -3171,7 +3202,151 @@ function pickOther() {
     }
     list.innerHTML = '';
     rows.forEach(function (r) { list.appendChild(rowEl(r)); });
-    try { primeCustomers(rows); } catch (e) {}
+    try { primeCustomers(rows).then(paintRowNames); } catch (e) {}
+  }
+
+  /* بيكتب اسم العميل وعلامة توثيقه في كل صف قايمة (بعد ما CUST_INFO يتعبّى) */
+  function paintRowNames() {
+    var els = list.querySelectorAll('.of-name');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var cid = el.getAttribute('data-cid') || '';
+      var info = cid ? CUST_INFO[cid] : null;
+      var name = (info && info.name) || '';
+      var t = el.querySelector('.of-name-t');
+      if (!name || !t) { el.style.display = 'none'; continue; }
+      t.textContent = name;
+      el.style.display = 'flex';
+      var avEl = el.parentNode ? el.parentNode.parentNode.querySelector('.of-av') : null;
+      if (avEl && avEl.getAttribute('data-cid') === cid) paintAvatar(avEl, info && info.avatar, name);
+      var role = (info && info.verified) ? ((window.vrfRoleFor ? window.vrfRoleFor(cid, 'customer') : 'customer')) : '';
+      try { if (window.vrfPaint) window.vrfPaint(t, role, 'sm'); } catch (e) {}
+    }
+  }
+
+  /* بترسم دائرة الصورة — أو أول حرف من الاسم لو مفيش صورة */
+  function paintAvatar(el, url, name) {
+    if (!el) return;
+    if (url) {
+      var im = el.querySelector('img');
+      if (!im) {
+        im = document.createElement('img');
+        im.alt = '';
+        im.style.cssText = 'width:100%;height:100%;object-fit:cover';
+        el.textContent = '';
+        el.appendChild(im);
+      }
+      if (im.getAttribute('src') !== url) im.src = url;
+      return;
+    }
+    var txt = String(name || '').trim();
+    el.textContent = txt ? txt.charAt(0) : '؟';
+  }
+
+  function cmTime(ts) {
+    try {
+      var d = new Date(ts);
+      var h = d.getHours(), m = d.getMinutes();
+      return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    } catch (e) { return ''; }
+  }
+
+  function cmRow(c) {
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #F3EEFC';
+    var av = document.createElement('span');
+    av.style.cssText = 'width:30px;height:30px;border-radius:50%;flex:0 0 30px;background:#EDE7FB;color:#5B21B6;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;overflow:hidden';
+    paintAvatar(av, c.avatar, c.name);
+    var box = document.createElement('div');
+    box.style.cssText = 'flex:1;min-width:0';
+    var hd = document.createElement('div');
+    hd.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#3B1578;flex-wrap:wrap';
+    var nmS = document.createElement('span');
+    nmS.textContent = c.name || 'مستخدم';
+    hd.appendChild(nmS);
+    try { if (window.vrfPaint) window.vrfPaint(nmS, c.verified ? (c.is_tech ? 'tech' : 'customer') : '', 'sm'); } catch (e) {}
+    var tm = document.createElement('span');
+    tm.style.cssText = 'font-size:11px;color:#9A93B3;font-weight:600';
+    tm.textContent = cmTime(c.created_at);
+    hd.appendChild(tm);
+    var bd = document.createElement('div');
+    bd.style.cssText = 'font-size:13px;color:#2C2540;line-height:1.55;margin-top:2px;white-space:pre-wrap;word-break:break-word';
+    bd.textContent = c.body || '';
+    box.appendChild(hd);
+    box.appendChild(bd);
+    row.appendChild(av);
+    row.appendChild(box);
+    return row;
+  }
+
+  /* تعليقات الطلب: الكل يقرأ، والمسجل دخول بس يكتب */
+  function mountComments(r) {
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'margin-top:14px;border-top:1px solid #EFE9FB;padding-top:10px';
+    var hd = document.createElement('div');
+    hd.style.cssText = 'font-size:13px;font-weight:800;color:#3B1578;margin-bottom:4px';
+    hd.textContent = 'تعليقات';
+    var listEl = document.createElement('div');
+    listEl.style.cssText = 'max-height:210px;overflow:auto';
+    wrap.appendChild(hd);
+    wrap.appendChild(listEl);
+    mBody.appendChild(wrap);
+
+    function load() {
+      Promise.resolve(supabaseClient.rpc('public_req_comments', { p_request_id: r.id }))
+        .then(function (res) {
+          var data = (res && !res.error && res.data) ? res.data : [];
+          listEl.innerHTML = '';
+          if (!data.length) {
+            var em = document.createElement('div');
+            em.style.cssText = 'font-size:12.5px;color:#8A83A3;padding:6px 0';
+            em.textContent = 'لسه مفيش تعليقات.';
+            listEl.appendChild(em);
+            return;
+          }
+          data.forEach(function (c) { listEl.appendChild(cmRow(c)); });
+          listEl.scrollTop = listEl.scrollHeight;
+        })
+        .catch(function () {});
+    }
+    load();
+
+    if (!(ME || ME_CUST)) return;   /* الزائر بيقرأ بس */
+
+    var form = document.createElement('div');
+    form.style.cssText = 'display:flex;gap:8px;align-items:flex-end;margin-top:8px';
+    var ta = document.createElement('textarea');
+    ta.rows = 2;
+    ta.maxLength = 1000;
+    ta.placeholder = 'اكتب تعليق…';
+    ta.style.cssText = 'flex:1;min-height:42px;max-height:96px;padding:8px 10px;border:1px solid #DCD2F5;border-radius:10px;font-family:inherit;font-size:13px;resize:vertical';
+    var snd = document.createElement('button');
+    snd.type = 'button';
+    snd.className = 'a1';
+    snd.textContent = 'إرسال';
+    form.appendChild(ta);
+    form.appendChild(snd);
+    wrap.appendChild(form);
+
+    snd.addEventListener('click', function () {
+      var txt = String(ta.value || '').trim();
+      if (!txt) return;
+      snd.disabled = true;
+      snd.textContent = '…';
+      Promise.resolve(supabaseClient.rpc('public_add_req_comment', { p_request_id: r.id, p_body: txt }))
+        .then(function (res) {
+          snd.disabled = false;
+          snd.textContent = 'إرسال';
+          if (res && res.error) { toast('مش عارفين نحفظ التعليق — جرّب تاني.'); return; }
+          ta.value = '';
+          load();
+        })
+        .catch(function () {
+          snd.disabled = false;
+          snd.textContent = 'إرسال';
+          toast('مش عارفين نحفظ التعليق — جرّب تاني.');
+        });
+    });
   }
 
   function merge(incoming) {
@@ -3336,8 +3511,10 @@ function pickOther() {
     });
     if (ME) {
       html += '<div class="ofm-cta"><button type="button" class="a1" id="ofmAccept">قبول الطلب</button><a class="a2" href="technician.html">لوحة طلباتي</a></div>';
+    } else if (ME_CUST) {
+      /* عميل مسجّل: بيشوف الطلب وبياناته وبس — مفيش «أنا فني» ولا قبول طلب */
     } else {
-      html += '<div class="ofm-cta"><a class="a1" href="#contact">اطلب فحص جهازك</a><a class="a2" href="technicians.html">أنا فني</a></div>';
+      html += '<div class="ofm-cta"><a class="a1" href="#contact">اطلب فحص جهازك</a></div>';
     }
     mBody.innerHTML = html;
     // اسم العميل + علامة توثيقه (المودال بس — مش في صف القايمة)
@@ -3356,7 +3533,15 @@ function pickOther() {
         var cRole = window.vrfRoleFor ? window.vrfRoleFor(cid, (info && info.verified) ? 'customer' : '') : ((info && info.verified) ? 'customer' : '');
         window.vrfPaint(nv, cRole, 'sm');
       }
+      if (info && info.avatar) {
+        var mAv = document.createElement('span');
+        mAv.style.cssText = 'width:32px;height:32px;border-radius:50%;flex:0 0 32px;background:#EDE7FB;overflow:hidden;display:inline-flex;align-items:center;justify-content:center';
+        paintAvatar(mAv, info.avatar, custName);
+        nline.insertBefore(mAv, nline.firstChild);
+        nline.style.cssText = 'display:flex;align-items:center;gap:8px';
+      }
     }
+    mountComments(r);
     mBody.scrollTop = 0;
     mBody.querySelectorAll('.ofm-cta a').forEach(function (a) {
       a.addEventListener('click', function () { closeModal(); });
