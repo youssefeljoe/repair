@@ -1541,6 +1541,15 @@
     else holder.insertBefore(bellEl, tg);
     bellCnt = bellEl.querySelector('.nc');
 
+    // نشيل أي جرس تاني في الصفحة (زي جرس لوحة الأدمن القديم) عشان مايبقاش فيه اتنين
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll('.notif-bell, #bellBtn, .bell-btn'), function (n) {
+        if (!n || n === bellEl || n.id === 'notifBell') return;
+        if (n.closest && n.closest('#tbDrawer')) return;
+        n.style.display = 'none';
+      });
+    } catch (e) {}
+
     bellPanel = bellEl2('div', 'bell-panel');
     bellPanel.id = 'notifPanel';
     var head = bellEl2('div', 'bell-head');
