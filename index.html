@@ -25,6 +25,11 @@
     <meta name="description" content="REPAIR - اطلب فحص وصيانة أجهزتك المنزلية: ثلاجات، غسالات، شاشات، تكييفات. فنيين متاحين وتقييمات من العملاء.">
     <link rel="stylesheet" href="style.css">
 
+<script id="authWait">/* لينك الدخول ما يبانش قبل ما نعرف حالة الحساب — يمنع رفة «تسجيل الدخول» */
+(function(){try{
+  document.documentElement.classList.add('auth-wait');
+  setTimeout(function(){try{document.documentElement.classList.remove('auth-wait');}catch(e){}},2500);
+}catch(e){}})();</script>
 <script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
 (function(){try{
  var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
@@ -45,6 +50,8 @@
             align-items: center;
             gap: 12px;
         }
+
+        html.auth-wait .auth-link { visibility: hidden !important; }
 
         .login-link {
             text-decoration: none;
@@ -1809,7 +1816,12 @@
             return true;
         }
 
+        function authReady() {
+            try { document.documentElement.classList.remove('auth-wait'); } catch (e) {}
+        }
+
         function showLoggedIn(isCustomer, uid) {
+            authReady();
             if (done) return;
             done = true;
 
@@ -2093,6 +2105,24 @@
                         }
                     } catch (e) {}
 
+                    // ===== تعليقات الطلبات المفتوحة: أي حد يعلّق على طلبك =====
+                    try {
+                        var rc = await supabaseClient.rpc('public_my_request_comments');
+                        var rcRows = (rc && !rc.error && rc.data) ? rc.data : [];
+                        rcRows.forEach(function (c) {
+                            items.push({
+                                key: 'rc:' + c.comment_id,
+                                kind: 'chat',
+                                title: (c.author_name || 'حد') + ' علّق على طلبك' + (c.order_no ? ' #' + c.order_no : ''),
+                                sub: String(c.body || '').slice(0, 60),
+                                meta: (c.created_at ? new Date(c.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''),
+                                onClick: function () {
+                                    window.location.href = 'index.html#ordersFeed';
+                                }
+                            });
+                        });
+                    } catch (e) {}
+
                     if (!ids.length && !items.length) {
                         if (cnt) cnt.style.display = 'none';
                         renderBell([]);
@@ -2196,6 +2226,7 @@
 
         // الأدمن: «لوحة التحكم» في أي صفحة، ومفيش «طلباتي» ولا جرس
         function showAdmin(uid) {
+            authReady();
             if (done) return;
             done = true;
 
@@ -2241,7 +2272,7 @@
         }
 
         function check(session) {
-            if (!session) return;
+            if (!session) { authReady(); return; }
             ME_USER = session.user;
             var meta = session.user.user_metadata || {};
             if (isAdmin(session.user)) {
@@ -2262,7 +2293,7 @@
         try {
             supabaseClient.auth.getSession().then(function (res) {
                 check(res && res.data ? res.data.session : null);
-            }).catch(function () {});
+            }).catch(function () { authReady(); });
 
             supabaseClient.auth.onAuthStateChange(function (event, session) {
                 check(session);
