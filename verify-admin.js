@@ -45,6 +45,7 @@
 
   var TYPES = [
     { key: 'admin', label: 'مالك / إدارة' },
+    { key: 'verified', label: 'تم التوثيق' },
     { key: 'customer', label: 'عملاء' },
     { key: 'tech', label: 'فنيين' },
     { key: 'center_tech', label: 'فنيين تابعين لمركز' },
@@ -54,7 +55,7 @@
 
   var cur = 'customer';
   var Q = '';
-  var ITEMS = { admin: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
+  var ITEMS = { admin: [], verified: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
   var DIAG = '';
   var ERRORS = [];
   var loading = false;
@@ -118,7 +119,7 @@
   }
 
   function build(accounts, customers, technicians, centers, requests, staffIds) {
-    ITEMS = { admin: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
+    ITEMS = { admin: [], verified: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
 
     var centerName = {};
     (centers || []).forEach(function (c) { if (c && c.id) centerName[String(c.id)] = txt(c.name); });
@@ -289,6 +290,63 @@
         return true;
       });
     });
+  }
+
+  // تنضيف القوايم: مفيش تكرار، والفني مش عميل، والموثّقين في تاب لوحدهم
+  function normalizeBuckets() {
+    // أي حد عنده صف فني مش بيتحسب عميل
+    var techUids = {};
+    ITEMS.tech.concat(ITEMS.center_tech, ITEMS.verified).forEach(function (it) {
+      if (it && it.id && (it.kind === 'tech' || it.kind === 'center_tech')) techUids[String(it.id)] = true;
+    });
+    ITEMS.customer = ITEMS.customer.filter(function (it) {
+      return !(it && it.id && techUids[String(it.id)]);
+    });
+
+    // مفيش صف مكرر في نفس التاب
+    ['admin', 'customer', 'tech', 'center_tech', 'center', 'unowned'].forEach(function (k) {
+      var seen = {};
+      ITEMS[k] = ITEMS[k].filter(function (it) {
+        var key = String((it && it.id) || '');
+        if (!key || seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
+    });
+
+    // الموثّقين يروحوا تاب «تم التوثيق»
+    ['customer', 'tech', 'center_tech', 'center'].forEach(function (k) {
+      var stay = [];
+      ITEMS[k].forEach(function (it) {
+        if (it && it.verified === true) {
+          it.fromKind = it.kind;
+          ITEMS.verified.push(it);
+        } else stay.push(it);
+      });
+      ITEMS[k] = stay;
+    });
+
+    // تكرار في تاب الموثّقين
+    var seenV = {};
+    ITEMS.verified = ITEMS.verified.filter(function (it) {
+      var key = String((it && it.id) || '');
+      if (!key || seenV[key]) return false;
+      seenV[key] = true;
+      return true;
+    });
+  }
+
+  // نقل صف بين التابات بعد توثيق/إلغاء توثيق
+  function moveAfterVerify(item, v) {
+    ['customer', 'tech', 'center_tech', 'center', 'verified'].forEach(function (k) {
+      var i = ITEMS[k].indexOf(item);
+      if (i !== -1) ITEMS[k].splice(i, 1);
+    });
+    var target = v ? 'verified' : (item.fromKind || item.kind || 'customer');
+    if (target === 'admin') target = item.baseKind || 'customer';
+    if (!ITEMS[target]) target = 'customer';
+    if (v) item.fromKind = item.fromKind || item.kind;
+    ITEMS[target].push(item);
   }
 
   function typeLabel(kind) {
@@ -673,6 +731,7 @@
     }
 
     item.verified = back.value;
+    moveAfterVerify(item, back.value);
     renderTabs();
     renderList();
     // نبلّغ الدرج (topbar) يحدّث العلامة فورًا من غير ريفريش
@@ -755,6 +814,7 @@
 
     build(accounts, customers, technicians, centers, (qRes && qRes.data) || [], staffIds);
     dedupe();
+    normalizeBuckets();
     renderDiag();
     renderTabs();
     renderList();
