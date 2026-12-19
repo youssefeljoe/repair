@@ -243,7 +243,7 @@
 
     var res = await supabaseClient
       .from('technicians')
-      .select('id, user_id, full_name, specialty, photo_url, address, governorate, city, bio, is_active, center_id, created_at')
+      .select('id, user_id, full_name, specialty, photo_url, address, governorate, city, bio, is_active, center_id, created_at, code')
       .eq('id', id)
       .maybeSingle();
 
