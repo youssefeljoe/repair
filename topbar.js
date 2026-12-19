@@ -1816,7 +1816,7 @@
             kind: 'new',
             title: ST_TXT[st],
             sub: (r.device_type || '') + (r.order_no ? ' — \u200E#' + r.order_no : ''),
-            go: 'customer.html'
+            go: 'admin.html'
           });
         });
         var p5 = await c.from('request_messages')
@@ -1837,7 +1837,7 @@
             title: 'رسالة من ' + (m.sender_name || 'الفني'),
             sub: String(m.body || '').slice(0, 70),
             meta: bellWhen(m.created_at),
-            go: 'customer.html'
+            go: 'admin.html'
           });
         });
       }

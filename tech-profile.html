@@ -247,6 +247,17 @@
       .eq('id', id)
       .maybeSingle();
 
+    // لينكات الإشعارات بتيجي بـ user_id مش id — بنجرّب الاتنين
+    var byUid = false;
+    if ((res.error || !res.data) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) {
+      res = await supabaseClient
+        .from('technicians')
+        .select('id, user_id, full_name, specialty, photo_url, address, governorate, city, bio, is_active, center_id, created_at, code')
+        .eq('user_id', id)
+        .maybeSingle();
+      byUid = !!(res && res.data);
+    }
+
     if (res.error || !res.data) { state('مش لاقي الفني ده. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
 
     var t = res.data;
@@ -335,6 +346,12 @@
     html += '</div>';
 
     view.innerHTML = html;
+    if (byUid) {
+      setTimeout(function () {
+        var cm = document.querySelector('.cmt-card');
+        if (cm) { try { cm.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { cm.scrollIntoView(); } }
+      }, 250);
+    }
     // العلامة في h1 لازم تعرف دورها ورقم صاحب الصفحة، عشان كارت العلامة يكتب «إدارة» صح
     try {
       var _ch = view.querySelector('.who h1 .vrf');
