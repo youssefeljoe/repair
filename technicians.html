@@ -57,10 +57,14 @@
 
   .count { color:#94a3b8; font-size:13px; margin-bottom:12px; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-content:start; }
+  @media (max-width:359px) { .grid { grid-template-columns:1fr; } }
 
   /* كارت صغير مضغوط — الدوس عليه يفتح بروفايل الفني */
-  .tech-mini { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #E9E1FB; border-radius:14px; padding:10px 12px; text-decoration:none; transition:.16s; box-shadow:0 2px 8px rgba(76,29,149,.05); }
+  .tech-mini { display:flex; flex-direction:column; align-items:stretch; gap:8px; background:#fff; border:1px solid #E9E1FB; border-radius:16px; padding:12px; text-decoration:none; transition:.16s; box-shadow:0 2px 8px rgba(76,29,149,.05); }
+  .tech-mini .tm-head { display:flex; align-items:center; gap:9px; min-width:0; }
+  .tech-mini .tm-head .tm-av { width:44px; height:44px; flex:0 0 44px; font-size:16px; }
+  .tech-mini .tm-head .tm-name { flex:1 1 auto; min-width:0; }
   .tech-mini:hover { border-color:#C9B6F5; box-shadow:0 6px 18px rgba(76,29,149,.10); transform:translateY(-1px); }
   .tech-mini .tm-av { width:42px; height:42px; border-radius:50%; flex:0 0 auto; overflow:hidden; background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; }
   .tech-mini .tm-av img { width:100%; height:100%; object-fit:cover; }
@@ -314,10 +318,9 @@ function render() {
     } else {
       av.textContent = (t.full_name || '?').trim().charAt(0);
     }
-    card.appendChild(av);
-
-    var body = document.createElement('div');
-    body.className = 'tm-body';
+    var head = document.createElement('div');
+    head.className = 'tm-head';
+    head.appendChild(av);
 
     var nm = document.createElement('div');
     nm.className = 'tm-name';
@@ -326,7 +329,11 @@ function render() {
     var baseRole = t.center_id ? 'center_tech' : 'tech';
     var effRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.__v === true ? baseRole : '') : (t.__v === true ? baseRole : '');
     if (window.vrfPaint) window.vrfPaint(nm, effRole);
-    body.appendChild(nm);
+    head.appendChild(nm);
+    card.appendChild(head);
+
+    var body = document.createElement('div');
+    body.className = 'tm-body';
     if (t.code) {
       var cd = document.createElement('div');
       cd.className = 'tm-code';

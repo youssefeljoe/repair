@@ -153,6 +153,15 @@ body.ofm-lock { overflow:hidden; }
 #ordersFeed.saha .of-name { flex:1 1 auto; min-width:0; margin:0; font-size:13px; line-height:1.4; }
 #ordersFeed.saha .of-name .of-name-t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #ordersFeed.saha .of-body { margin-top:2px; }
+/* تمييز طلبات تخصص الفني */
+#ordersFeed.saha .of-row.is-spec { border-color:#C9B6F5; background:linear-gradient(180deg,#FBF7FF 0%,#FFFFFF 60%); box-shadow:0 4px 16px rgba(76,29,149,.10); }
+#ordersFeed.saha .of-row.is-spec::before { content:''; position:absolute; inset-inline-start:0; top:12px; bottom:12px; width:4px; border-radius:4px; background:#7C3AED; }
+#ordersFeed.saha .of-row { position:relative; }
+#ordersFeed.saha .of-mytag { flex:0 0 auto; font-size:10.5px; font-weight:800; color:#fff; background:#7C3AED; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+#ordersFeed.saha .of-mytag.near { background:#EDE7FB; color:#4C1D95; }
+#ordersFeed.saha .of-mytag.both { background:#f49b36; }
+#ordersFeed.saha .of-row.is-both { border-color:#F8C98A; background:linear-gradient(180deg,#FFF8EE 0%,#FFFFFF 62%); box-shadow:0 6px 18px rgba(244,155,54,.16); }
+#ordersFeed.saha .of-row.is-both::before { background:#f49b36; }
 @media (max-width:359px) { #ordersFeed.saha .of-list { grid-template-columns:1fr; } }
 #ordersFeed.saha .of-row { border-radius:14px; }
 </style>
@@ -263,9 +272,6 @@ body.ofm-lock { overflow:hidden; }
             if (tr) {
               MY_SPEC = tr.specialty || '';
               MY_GOV = tr.governorate || meta.governorate || '';
-              if (!GOV_SEL && MY_GOV) {
-                setTimeout(function () { try { setGov(MY_GOV); } catch (e) {} }, 400);
-              }
               refresh();
             }
           } catch (e) {}
@@ -288,7 +294,6 @@ body.ofm-lock { overflow:hidden; }
   /* ===== فلتر المحافظة + البحث ===== */
   function setGov(v) {
     GOV_SEL = v || '';
-    try { localStorage.setItem('sahaGov', GOV_SEL); } catch (e) {}
     var gs = document.getElementById('govFilter');
     if (gs && gs.value !== GOV_SEL) {
       gs.value = GOV_SEL;
@@ -297,18 +302,18 @@ body.ofm-lock { overflow:hidden; }
     render();
   }
 
+  /* الصفحة بتفتح على «كل المحافظات» دايمًا */
   try {
     var gs0 = document.getElementById('govFilter');
     var q0 = document.getElementById('ofQ');
-    var saved = '';
-    try { saved = localStorage.getItem('sahaGov') || ''; } catch (e) {}
-    GOV_SEL = saved;
-    if (gs0 && saved) gs0.value = saved;
-    if (gs0) gs0.addEventListener('change', function () {
-      GOV_SEL = gs0.value || '';
-      try { localStorage.setItem('sahaGov', GOV_SEL); } catch (e) {}
-      render();
-    });
+    GOV_SEL = '';
+    if (gs0) {
+      gs0.value = '';
+      gs0.addEventListener('change', function () {
+        GOV_SEL = gs0.value || '';
+        render();
+      });
+    }
     if (q0) q0.addEventListener('input', function () {
       Q_TXT = String(q0.value || '').trim().toLowerCase();
       render();
@@ -373,11 +378,12 @@ body.ofm-lock { overflow:hidden; }
     return false;
   }
 
+  /* ترتيب الفني: تخصصي + منطقتي الأول، بعدهم تخصصي، بعدهم منطقتي، والباقي بالأحدث */
   function rankScore(r) {
     var sc = 0;
-    if (specMatch(r.device_type)) sc += 2;
-    if (MY_GOV && String(r.governorate || '') === String(MY_GOV)) sc += 1;
-    if (GOV_SEL && String(r.governorate || '') === String(GOV_SEL)) sc += 4;
+    if (specMatch(r.device_type)) sc += 4;
+    if (MY_GOV && String(r.governorate || '') === String(MY_GOV)) sc += 2;
+    if (GOV_SEL && String(r.governorate || '') === String(GOV_SEL)) sc += 8;
     return sc;
   }
 
@@ -427,6 +433,12 @@ body.ofm-lock { overflow:hidden; }
     head.appendChild(nm);
     btn.appendChild(head);
 
+    /* الفني: الطلب اللي في تخصصه بياخد لون وعلامة عشان ياخد باله */
+    var isSpec = !!(ME && specMatch(r.device_type));
+    var isNear = !!(ME && MY_GOV && String(r.governorate || '') === String(MY_GOV));
+    if (isSpec) btn.className += ' is-spec';
+    if (isSpec && isNear) btn.className += ' is-both';
+
     /* ===== تحت: الجهاز + الحالة، والعطل، والمحافظة والوقت ===== */
     var body = document.createElement('div');
     body.className = 'of-body';
@@ -442,6 +454,12 @@ body.ofm-lock { overflow:hidden; }
     badge.className = 'of-badge' + (isNew ? ' is-new' : '');
     badge.textContent = isNew ? 'جديد' : 'مفتوح';
     top.appendChild(badge);
+    if (isSpec || isNear) {
+      var mineTag = document.createElement('span');
+      mineTag.className = 'of-mytag' + (isSpec && isNear ? ' both' : (isNear ? ' near' : ''));
+      mineTag.textContent = (isSpec && isNear) ? 'تخصصك · منطقتك' : (isSpec ? 'تخصصك' : 'قريب منك');
+      top.appendChild(mineTag);
+    }
     body.appendChild(top);
 
     var sub = document.createElement('div');
