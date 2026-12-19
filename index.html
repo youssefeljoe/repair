@@ -975,7 +975,7 @@
                 </a>
 
                 <div class="hero-search">
-                    <input type="text" id="heroSearch" placeholder="ابحث عن خدمة أو فني..." autocomplete="off">
+                    <input type="text" id="heroSearch" placeholder="ابحث عن خدمة أو فني أو ID..." autocomplete="off">
                     <div class="results" id="heroResults"></div>
                 </div>
             </div>
@@ -2619,10 +2619,18 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
   }
 
   var techs = [];
-  try {
-    supabaseClient.from('technicians').select('id, full_name, specialty, verified, center_id').eq('is_active', true).then(function (r) {
+  function loadTechs(cols) {
+    supabaseClient.from('technicians').select(cols).eq('is_active', true).then(function (r) {
+      if (r && r.error) {
+        // لو عمود الكود مش موجود لأي سبب، نرجع للبحث بالاسم بس
+        if (cols.indexOf('code') !== -1) loadTechs('id, user_id, full_name, specialty, verified, center_id');
+        return;
+      }
       techs = (r && r.data) || [];
     });
+  }
+  try {
+    loadTechs('id, user_id, full_name, specialty, verified, center_id, code');
   } catch (e) {}
 
   function closeBox() {
@@ -2648,19 +2656,38 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       if (s.toLowerCase().indexOf(q) !== -1) found.push({ kind: 'service', label: s });
     });
 
+    // بحث بالـ ID: بنجمع اللي اتطابق كوده الأول، وبعدين اللي اتطابق بالاسم
+    var byCodeList = [];
+    var byNameList = [];
+
     techs.forEach(function (t) {
       var hay = ((t.full_name || '') + ' ' + (t.specialty || '')).toLowerCase();
-      if (hay.indexOf(q) !== -1) {
-        found.push({
+      var codeStr = (t.code === null || t.code === undefined) ? '' : String(t.code);
+      var codeHit = !!codeStr && codeStr.indexOf(q) !== -1;
+
+      if (codeHit) {
+        byCodeList.push({
           kind: 'tech',
           label: t.full_name || 'فني',
-          sub: t.specialty || '',
+          sub: 'ID ' + codeStr,
+          tid: t.id,
+          role: (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '',
+          uid: t.user_id
+        });
+      } else if (hay.indexOf(q) !== -1) {
+        byNameList.push({
+          kind: 'tech',
+          label: t.full_name || 'فني',
+          sub: (codeStr ? ('ID ' + codeStr) : (t.specialty || '')),
+          tid: t.id,
           // علامة التوثيق جنب الاسم — نفس خريطة verify-badge.js
           role: (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '',
           uid: t.user_id
         });
       }
     });
+
+    found = found.concat(byCodeList, byNameList);
 
     found = found.slice(0, 8);
 
@@ -2696,6 +2723,9 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       row.addEventListener('click', function () {
         if (f.kind === 'service') {
           goService(f.label);
+        } else if (f.tid) {
+          // الفني بيفتح على بروفايله على طول (نفس لينك technicians.html)
+          window.location.href = 'tech-profile.html?id=' + encodeURIComponent(f.tid);
         } else {
           window.location.href = 'technicians.html?q=' + encodeURIComponent(f.label);
         }
