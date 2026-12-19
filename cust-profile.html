@@ -97,6 +97,16 @@
     <div class="msg" id="saveMsg"></div>
   </div>
 
+  <div class="card" id="bioCard">
+    <h2>نبذة عنك</h2>
+    <p style="font-size:12.5px;color:#8A83A3;line-height:1.9;margin:-4px 0 10px;">الكلام ده بيظهر في بروفايلك اللي أي حد مسجل دخول يقدر يفتحه. اكتب اللي تحب الناس تعرفه عنك.</p>
+    <label for="pBio">نبذة</label>
+    <textarea id="pBio" rows="4" maxlength="400" placeholder="مثال: عندي ورشة صغيرة، وبحب أصلح الأجهزة القديمة." style="width:100%;padding:12px 13px;border:1px solid #d8e0ee;border-radius:10px;font-family:inherit;font-size:15px;line-height:1.8;background:#fff;color:#17243b;resize:vertical;"></textarea>
+    <div style="font-size:11.5px;color:#A29BB5;margin:6px 0 0;">أقصى حاجة ٤٠٠ حرف.</div>
+    <button class="main" id="bioSave" style="margin-top:12px;">حفظ النبذة</button>
+    <div class="msg" id="bioMsg"></div>
+  </div>
+
   <div class="card">
     <h2>الإيميل</h2>
     <label for="pEmail">الإيميل الحالي</label>
@@ -547,5 +557,47 @@ boot().catch(function (e) { say($('saveMsg'), 'حصل خطأ: ' + devErr(e)); })
 <script src="pwa.js" defer></script>
 <script src="verify-badge.js"></script>
 <script src="branding.js" defer></script>
+
+<script>
+/* ===== نبذة العميل (بروفايله العام) ===== */
+(function () {
+  var ta = document.getElementById('pBio');
+  var btn = document.getElementById('bioSave');
+  var msg = document.getElementById('bioMsg');
+  if (!ta || !btn) return;
+  var uid = null;
+
+  function say(t, color) {
+    if (!msg) return;
+    msg.textContent = t || '';
+    msg.style.color = color || '#4C1D95';
+  }
+
+  supabaseClient.auth.getSession().then(function (r) {
+    var s = r && r.data ? r.data.session : null;
+    if (!s || !s.user) return;
+    uid = s.user.id;
+    return supabaseClient.from('customers').select('bio').eq('user_id', uid).maybeSingle().then(function (res) {
+      if (res && !res.error && res.data && res.data.bio) ta.value = res.data.bio;
+    });
+  }).catch(function () {});
+
+  btn.addEventListener('click', async function () {
+    if (!uid) { say('سجّل دخول الأول.', '#b91c1c'); return; }
+    var v = String(ta.value || '').trim();
+    btn.disabled = true;
+    say('بنحفظ…', '#6B6480');
+    try {
+      var up = await supabaseClient.from('customers').update({ bio: v || null }).eq('user_id', uid).select('bio');
+      if (up && up.error) { say('مش قادر أحفظ: ' + up.error.message, '#b91c1c'); btn.disabled = false; return; }
+      if (!up || !up.data || !up.data.length) { say('مفيش صف ليك في جدول العملاء.', '#b45309'); btn.disabled = false; return; }
+      say('اتحفظت ✓', '#16a34a');
+    } catch (e) {
+      say('حصل خطأ، جرّب تاني.', '#b91c1c');
+    }
+    btn.disabled = false;
+  });
+})();
+</script>
 </body>
 </html>
