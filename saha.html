@@ -137,6 +137,18 @@ body.ofm-lock { overflow:hidden; }
 .saha-top h1 { margin:0; }
 .of-count { font-size:12.5px; font-weight:800; color:#4C1D95; background:#F1EAFE; border:1px solid #E4D8FB; padding:4px 11px; border-radius:999px; white-space:nowrap; }
 #ordersFeed.saha .of-list { gap:9px; margin-top:14px; }
+/* كروت مرتبة في شبكة عمودين */
+#ordersFeed.saha .of-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-content:start; }
+#ordersFeed.saha .of-row { flex-direction:column; align-items:stretch; gap:9px; padding:13px 12px; border-radius:16px; }
+#ordersFeed.saha .of-row .of-av { width:42px; height:42px; border-radius:50%; font-size:15px; }
+#ordersFeed.saha .of-row .of-body { width:100%; min-width:0; }
+#ordersFeed.saha .of-chev { display:none; }
+#ordersFeed.saha .of-title { font-size:13.5px; }
+#ordersFeed.saha .of-name { font-size:12.5px; }
+#ordersFeed.saha .of-sub2 { white-space:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
+#ordersFeed.saha .of-meta { font-size:11px; font-weight:700; color:#A29BB5; margin-top:5px; }
+#ordersFeed.saha .of-row { justify-content:flex-start; }
+@media (max-width:359px) { #ordersFeed.saha .of-list { grid-template-columns:1fr; } }
 #ordersFeed.saha .of-row { border-radius:14px; }
 </style>
 </head>
@@ -418,15 +430,22 @@ body.ofm-lock { overflow:hidden; }
     });
     body.appendChild(nm);
 
-    var bits = [];
-    if (r.problem) bits.push(String(r.problem));
-    var area = r.governorate || '';
-    if (area) bits.push(area);
-    bits.push(ago(r.created_at));
+    /* العطل في سطر، والمحافظة والوقت في سطر تحته — عشان الكارت في الشبكة يبقى مرتب */
     var sub = document.createElement('div');
     sub.className = 'of-sub2';
-    sub.textContent = bits.join(' · ');
+    sub.textContent = r.problem ? String(r.problem) : '';
     body.appendChild(sub);
+
+    var metaBits = [];
+    if (r.governorate) metaBits.push(String(r.governorate));
+    var ag = ago(r.created_at);
+    if (ag) metaBits.push(ag);
+    if (metaBits.length) {
+      var meta = document.createElement('div');
+      meta.className = 'of-meta';
+      meta.textContent = metaBits.join(' · ');
+      body.appendChild(meta);
+    }
 
     /* صورة العميل (أول حرف لو مفيش صورة) */
     var av = document.createElement('span');
