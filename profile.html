@@ -605,6 +605,10 @@ $('photoFile').addEventListener('change', async function () {
 
   if (error) { say(msg, 'الصورة اترفعت بس مش قادر أحفظها: ' + devErr(error)); return; }
 
+  /* نحدّث صف العميل وبيانات الحساب كمان — بعض الصفحات بتقرأ من هناك */
+  try { await supabaseClient.from('customers').update({ avatar_url: url }).eq('user_id', ME.id); } catch (e) {}
+  try { await supabaseClient.auth.updateUser({ data: { avatar_url: url } }); } catch (e) {}
+
   fillPhoto(url);
   say(msg, 'تم تغيير الصورة.', '#15803d');
   await loadTech();

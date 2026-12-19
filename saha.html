@@ -447,11 +447,7 @@ body.ofm-lock { overflow:hidden; }
     dev.className = 'of-dev';
     dev.textContent = String(r.device_type || 'طلب صيانة');
     top.appendChild(dev);
-    var badge = document.createElement('span');
-    var isNew = fresh(String(r.id));
-    badge.className = 'of-badge' + (isNew ? ' is-new' : '');
-    badge.textContent = isNew ? 'جديد' : 'مفتوح';
-    top.appendChild(badge);
+    /* شيلنا شارة «مفتوح/جديد» — كانت بتغطي على نوع الجهاز في الموبايل */
     if (isSpec || isNear) {
       var mineTag = document.createElement('span');
       mineTag.className = 'of-mytag' + (isSpec && isNear ? ' both' : (isNear ? ' near' : ''));
@@ -956,8 +952,8 @@ body.ofm-lock { overflow:hidden; }
       nv.textContent = custName;
       if (cid) {
         nv.style.cursor = 'pointer';
-        nv.style.textDecoration = 'underline';
-        nv.style.textUnderlineOffset = '3px';
+        nv.style.fontWeight = '800';
+        nv.style.color = '#3B1578';
         nv.title = 'افتح بروفايل العميل';
         nv.addEventListener('click', function () {
           location.href = 'user-profile.html?id=' + encodeURIComponent(cid);

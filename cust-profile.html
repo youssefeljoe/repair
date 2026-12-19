@@ -502,6 +502,11 @@ $('photoFile').addEventListener('change', async function () {
     await supabaseClient.from('customers').update({ avatar_url: url }).eq('user_id', ME.id);
   } catch (e) {}
 
+  /* ولو ليه صف فني كمان، نحدّثه — صفحة الفنيين والقائمة الجانبية بتقرأ من photo_url */
+  try {
+    await supabaseClient.from('technicians').update({ photo_url: url, avatar_url: url }).eq('user_id', ME.id);
+  } catch (e) {}
+
   fillPhoto(url);
   say(msg, 'تم تغيير الصورة.', '#15803d');
 });
