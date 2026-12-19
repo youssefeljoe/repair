@@ -482,6 +482,9 @@ async function boot() {
     });
   }
 
+  // علامة الإدارة جاية من admin_roles — بنسأل مرة واحدة بالـids اللي على الشاشة
+  if (window.vrfStaffFetch && techIds.length) { try { await window.vrfStaffFetch(techIds); } catch (e) {} }
+
   // التقييمات (نفس جدول technician_ratings — مفيش SQL جديد)
   const doneIds = rows.filter(function (r) { return r.status === 'done'; })
     .map(function (r) { return String(r.id); });
@@ -541,13 +544,17 @@ async function boot() {
     if (r.technician_id) {
       const note = el('div', 'tech-note');
       const nm = names[r.technician_id] || 'فني';
-      if (st === 'done') {
-        note.textContent = 'الفني ' + nm + ' خلّص الطلب.';
-      } else if (st === 'in_progress') {
-        note.textContent = 'الفني ' + nm + ' شغال على طلبك دلوقتي.';
-      } else {
-        note.textContent = 'الفني ' + nm + ' قبل طلبك وهيتواصل معاك على ' + (r.customer_phone || 'رقمك') + '.';
-      }
+      const nmEl = document.createElement('b');
+      nmEl.textContent = nm;
+      const techRole = window.vrfRoleFor ? window.vrfRoleFor(r.technician_id, roles[r.technician_id] || '') : (roles[r.technician_id] || '');
+      if (window.vrfPaint) window.vrfPaint(nmEl, techRole, 'sm');
+      let tail = '';
+      if (st === 'done') tail = ' خلّص الطلب.';
+      else if (st === 'in_progress') tail = ' شغال على طلبك دلوقتي.';
+      else tail = ' قبل طلبك وهيتواصل معاك على ' + (r.customer_phone || 'رقمك') + '.';
+      note.appendChild(document.createTextNode('الفني '));
+      note.appendChild(nmEl);
+      note.appendChild(document.createTextNode(tail));
       card.appendChild(note);
     }
 
@@ -557,7 +564,7 @@ async function boot() {
       cbtn.dataset.chatReq = String(r.id);
       cbtn.dataset.chatName = names[r.technician_id] || 'الفني';
       cbtn.dataset.chatSub = r.device_type || '';
-      cbtn.dataset.chatRole = roles[r.technician_id] || '';
+      cbtn.dataset.chatRole = window.vrfRoleFor ? window.vrfRoleFor(r.technician_id, roles[r.technician_id] || '') : (roles[r.technician_id] || '');
       cbtn.addEventListener('click', function () {
         openChat(String(r.id), cbtn.dataset.chatName, cbtn.dataset.chatSub, cbtn.dataset.chatRole);
       });

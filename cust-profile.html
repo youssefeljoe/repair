@@ -74,6 +74,8 @@
     <h2>بياناتي</h2>
     <label for="pName">الاسم</label>
     <input type="text" id="pName">
+    <div id="acodeLine" hidden style="font-size:12px;color:#8A83A3;font-weight:600;letter-spacing:.4px;margin:-6px 0 12px;"></div>
+    <div id="aeditNote" hidden style="font-size:12px;color:#B45309;background:#FFF4E5;border:1px solid #F8D8A8;border-radius:10px;padding:8px 11px;margin:0 0 12px;line-height:1.8;"></div>
 
     <label for="pPhone">رقم الموبايل</label>
     <input type="tel" id="pPhone">
@@ -174,6 +176,60 @@ function fillCities(gov, keep) {
   if (cur && list.indexOf(cur) !== -1) citySel.value = cur;
 }
 
+  function codeDigits(v) {
+    return String(v == null ? '' : v).replace(/^\s*[A-Za-z\u0600-\u06FF]\s*[-\u2013\u2014]?\s*/, '').trim();
+  }
+  function codeCopy(btn, v) {
+    var txt = codeDigits(v);
+    function done(ok) {
+      btn.textContent = ok ? 'اتنسخ ✓' : '📋';
+      if (ok) setTimeout(function () { btn.textContent = '📋'; }, 1200);
+    }
+    function fb() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta); done(ok);
+      } catch (e) { done(false); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { done(true); }, fb);
+        return;
+      }
+    } catch (e) {}
+    fb();
+  }
+  function showEditedNote(on) {
+    var el = document.getElementById('aeditNote');
+    if (!el) return;
+    if (!on) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = 'بياناتك معدّلة — علامة التوثيق هتتراجع لحد ما الإدارة تراجعها.';
+  }
+
+  function showCode(v) {
+    var el = document.getElementById('acodeLine');
+    if (!el) return;
+    var d = codeDigits(v);
+    if (!d) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode('كود الحساب: ' + d + ' '));
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = '📋';
+    b.title = 'انسخ الكود';
+    b.setAttribute('aria-label', 'انسخ كود الحساب');
+    b.style.cssText = 'background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;padding:0 3px;line-height:1;color:#6D28D9;vertical-align:middle;';
+    b.addEventListener('click', function (e) { e.preventDefault(); codeCopy(b, v); });
+    el.appendChild(b);
+  }
+
 function fillForm() {
   const m = meta();
   const row = (ME && ME.__cust) || {};
@@ -182,6 +238,8 @@ function fillForm() {
   // نفس ترتيب الدرج بالظبط: صف الفني → صف العميل → بيانات الحساب.
   // كده الاسم جوه الصفحة هو نفسه اللي برّاها.
   $('pName').value = tech.full_name || row.full_name || m.full_name || '';
+  showCode((tech && tech.code) || (row && row.code) || '');
+  showEditedNote(((row && row.verified === false) || (tech && tech.verified === false)) && ((row && row.data_edited_at) || (tech && tech.data_edited_at)));
   $('pPhone').value = tech.phone || row.phone || m.phone || '';
   $('pAddress').value = tech.address || row.address || m.address || '';
   fillPhoto(row.avatar_url || m.avatar_url || '');
@@ -280,6 +338,7 @@ $('saveBtn').addEventListener('click', async function () {
   const btn = this;
   const msg = $('saveMsg');
 
+  const wasVerified = !!((row && row.verified === true) || (tech && tech.verified === true));
   const name = $('pName').value.trim();
   const phone = digitsOnly($('pPhone').value);
   const governorate = $('pGov').value;
@@ -375,7 +434,9 @@ $('saveBtn').addEventListener('click', async function () {
     say(msg, 'الصف اتحفظ، بس بيانات الحساب ما اتحدّثتش: ' + devErr(error), '#b45309');
     return;
   }
-  say(msg, 'تم الحفظ.', '#15803d');
+  say(msg, wasVerified
+    ? 'تم الحفظ — بياناتك اتغيرت، وعلامة التوثيق هتتراجع لحد ما الإدارة تراجعها.'
+    : 'تم الحفظ.', wasVerified ? '#b45309' : '#15803d');
 });
 
 // ---------- رفع الصورة ----------

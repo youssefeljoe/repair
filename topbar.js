@@ -102,6 +102,44 @@
   }
 
   // بنجيب البنود مرة واحدة. لو الجدول مش موجود أو فاضي أو الطلب فشل، القائمة بتفضل زي ما هي.
+  // «تواصل معنا»: لو الأدمن حاطط لينك تواصل في اللوحة (contact_links)، الدرج بياخده
+  // بدل #contact. الأحدث id هو اللي بيفوز (نفس منطق index.html)، ولو مفيش ولا لينك فعّال بيفضل #contact.
+  var CONTACT_URL = '';
+
+  function applyContactHref() {
+    if (!CONTACT_URL || !menu) return;
+    Array.prototype.slice.call(menu.querySelectorAll('a')).forEach(function (a) {
+      var t = String(a.textContent || '').trim();
+      var h = String(a.getAttribute('href') || '').trim();
+      var isContact = (t === 'تواصل معنا') || (h === '#contact') || (h === 'index.html#contact');
+      if (!isContact) return;
+      if (h === CONTACT_URL) return;
+      a.setAttribute('href', CONTACT_URL);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener');
+    });
+  }
+
+  function loadContactLink() {
+    var c = null;
+    try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient; } catch (e) {}
+    if (!c || !c.from) return;
+    try {
+      c.from('contact_links')
+        .select('id,label,url,is_active')
+        .order('sort_order', { ascending: true })
+        .then(function (res) {
+          if (!res || res.error || !Array.isArray(res.data)) return;
+          var first = res.data
+            .filter(function (x) { return x && x.is_active !== false && x.url; })
+            .sort(function (a, b) { return (b.id || 0) - (a.id || 0); })[0];
+          if (!first) return;
+          CONTACT_URL = String(first.url);
+          applyContactHref();
+        }, function () {});
+    } catch (e) {}
+  }
+
   function loadNavLinks() {
     var c = null;
     try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient; } catch (e) {}
@@ -582,7 +620,7 @@
         var accName = a ? String(a.full_name || '').trim() : '';
 
         var name = techName || custName || accName || '';
-        var photo = (t && t.photo_url) ? t.photo_url : '';
+        var photo = (t && t.photo_url) ? t.photo_url : String(((u && u.user_metadata && u.user_metadata.avatar_url) || '') || '');
         var role = t ? (t.center_id ? 'center_tech' : 'tech') : (c ? 'customer' : '');
         var verified = !!((t && t.verified === true) || (c && c.verified === true) || (a && a.verified === true));
 
@@ -1163,6 +1201,7 @@
     try { ensureMyOrders(); } catch (e) {}
 
     decorate();
+    try { applyContactHref(); } catch (e) {}
     lastOrder = orderKey();
   }
 
@@ -1334,6 +1373,8 @@
     setTimeout(function () { if (menu) normalize(); }, 1900);
     window.addEventListener('load', function () { if (menu) normalize(); });
     loadNavLinks();
+    try { loadContactLink(); } catch (e) {}
+    try { initBell(); } catch (e) {}
 
     return true;
   }
@@ -1355,6 +1396,372 @@
     var mo = new MutationObserver(function () { anchorBell(); });
     mo.observe(holder, { childList: true });
     window.addEventListener('resize', anchorBell);
+  }
+
+  /* ================= جرس إشعارات حساب الإدارة =================
+     - بيظهر في كل صفحة فيها الهيدر الموحّد، لحساب الإدارة بس (admin_roles / إيميل الأدمن).
+     - ظاهر دايمًا، وعليه العدد لو فيه جديد.
+     - index.html عندها جرسها الخاص، فمش بنعمل جرس تاني هناك.
+     - المصادر: تعليقات على صفحته + ردود على تعليقاته + حالة طلباته ورسايل الفني (لو موجودة).
+     - المقروء في نفس repair_bell_read، والمفاتيح: c:<id> للتعليقات، st:/chat: للطلبات. */
+  var BELL_ADMIN_EMAILS = ['yh1608171@gmail.com'];
+  var bellEl = null, bellPanel = null, bellOv = null, bellList = null, bellCnt = null;
+  var bellItems = [], bellKeys = [], bellUid = null, bellTimer = null, bellBusy = false;
+
+  var BELL_CSS = [
+    '.notif-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;border:2px solid #E4DBF7;background:#fff;color:#4C1D95;cursor:pointer;padding:0;flex:0 0 auto;}',
+    '.notif-bell:hover{border-color:#4C1D95;background:#F7F3FF;}',
+    '.notif-bell .nc{position:absolute;top:-6px;inset-inline-start:-6px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;min-width:19px;height:19px;border-radius:999px;display:none;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;}',
+    '.bell-panel{position:fixed;top:84px;left:12px;width:400px;max-width:calc(100vw - 24px);max-height:min(72vh,560px);background:#fff;border:1px solid #EAE4F7;border-radius:16px;box-shadow:0 18px 50px rgba(20,10,40,.22);z-index:9600;display:none;flex-direction:column;overflow:hidden;}',
+    '.bell-panel.on{display:flex;}',
+    '.bell-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #F1ECFA;}',
+    '.bell-head b{font-size:15px;color:#3B1578;}',
+    '.bell-acts{display:flex;align-items:center;gap:8px;}',
+    '.bell-readall{background:#F5F1FF;border:none;color:#4C1D95;font-family:inherit;font-size:12px;font-weight:700;padding:7px 11px;border-radius:9px;cursor:pointer;white-space:nowrap;}',
+    '.bell-readall:hover{background:#EDE7FB;}',
+    '.bell-readall:disabled{opacity:.45;cursor:default;}',
+    '.bell-x{width:30px;height:30px;border-radius:50%;border:none;background:#F5F1FF;color:#4C1D95;font-size:17px;line-height:1;cursor:pointer;font-family:inherit;flex:0 0 auto;}',
+    '.bell-list{overflow-y:auto;}',
+    '.bell-item{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:start;background:#fff;border:none;border-bottom:1px solid #F6F3FD;padding:11px 14px;font-family:inherit;cursor:pointer;}',
+    '.bell-item:hover{background:#FAF8FF;}',
+    '.bell-item.read{opacity:.55;}',
+    '.bell-ico{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;}',
+    '.bell-ico svg{width:17px;height:17px;}',
+    '.bell-ico.new{background:#EDE7FB;color:#4C1D95;}',
+    '.bell-ico.chat{background:#F5F1FF;color:#6D28D9;}',
+    '.bell-txt{flex:1;min-width:0;}',
+    '.bell-txt b{display:block;color:#2B0F5C;font-size:13.5px;font-weight:700;line-height:1.45;margin-bottom:2px;}',
+    '.bell-txt span{display:block;color:#6B6480;font-size:12px;line-height:1.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+    '.bell-txt em{display:block;color:#9A93B0;font-size:11px;font-style:normal;margin-top:3px;}',
+    '.bell-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#f49b36;margin-top:7px;}',
+    '.bell-empty{padding:34px 18px;text-align:center;color:#8A83A3;font-size:13.5px;line-height:1.9;}',
+    '.bell-ov{position:fixed;inset:0;background:rgba(20,10,40,.45);z-index:9590;display:none;}',
+    '.bell-ov.on{display:block;}',
+    'body.bell-lock{overflow:hidden;}',
+    '@media (max-width:640px){.bell-panel{top:auto!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;max-height:82vh;border-radius:18px 18px 0 0;}}'
+  ].join('\n');
+
+  var BELL_ICON = {
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>',
+    new: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>'
+  };
+
+  function bellClient() {
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+    try { if (window.supabaseClient) return window.supabaseClient; } catch (e) {}
+    return null;
+  }
+
+  function bellInjectCss() {
+    if (document.getElementById('tbBellCss')) return;
+    var st = document.createElement('style');
+    st.id = 'tbBellCss';
+    st.textContent = BELL_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function bellReadMap() {
+    try { return JSON.parse(localStorage.getItem('repair_bell_read') || '{}') || {}; } catch (e) { return {}; }
+  }
+  function bellMarkKeys(keys) {
+    var m = bellReadMap();
+    keys.forEach(function (k) { m[k] = 1; });
+    try { localStorage.setItem('repair_bell_read', JSON.stringify(m)); } catch (e) {}
+  }
+
+  function bellEl2(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function bellWhen(iso) {
+    if (!iso) return '';
+    try { return new Date(iso).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); }
+    catch (e) { return ''; }
+  }
+
+  function bellAmIAdmin(user, cb) {
+    try {
+      var em = String((user && user.email) || '').toLowerCase();
+      if (BELL_ADMIN_EMAILS.indexOf(em) !== -1) { cb(true); return; }
+      var meta = (user && user.user_metadata) || {};
+      if (meta.role === 'admin') { cb(true); return; }
+      var c = bellClient();
+      if (!c || !c.rpc) { cb(false); return; }
+      c.rpc('admin_roles_me').then(function (r) {
+        if (r && !r.error && r.data) { cb(true); return; }
+        c.rpc('is_staff').then(function (r2) {
+          cb(!!(r2 && !r2.error && r2.data === true));
+        }).catch(function () { cb(false); });
+      }).catch(function () { cb(false); });
+    } catch (e) { cb(false); }
+  }
+
+  function initBell() {
+    try {
+      var file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      if (!file || file === 'index.html') return;          // الرئيسية عندها جرسها الخاص
+      if (document.getElementById('notifBell')) return;     // فيه جرس بالفعل
+      if (document.getElementById('tbBellCss')) return;     // اتعمل قبل كده
+      var holder = document.querySelector('.header-actions');
+      if (!holder || !document.getElementById('navToggle')) return;
+      var c = bellClient();
+      if (!c || !c.auth) return;
+      c.auth.getSession().then(function (res) {
+        var s = res && res.data ? res.data.session : null;
+        if (!s || !s.user) return;
+        bellUid = s.user.id;
+        bellAmIAdmin(s.user, function (ok) { if (ok) buildBell(s.user); });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function buildBell(user) {
+    if (document.getElementById('notifBell')) return;
+    var holder = document.querySelector('.header-actions');
+    var tg = document.getElementById('navToggle');
+    if (!holder || !tg) return;
+    bellInjectCss();
+
+    // بنستبدل جرس الصفحة القديم (لينك لصفحة العميل) في نفس مكانه بالظبط —
+    // لو حطينا واحد جديد جنبه، مراقب التخطيط بيفضل ينقل بينهم في لفة لا نهائية.
+    var oldBell = holder.querySelector('.bell-btn, #bellBtn');
+
+    bellEl = document.createElement('button');
+    bellEl.type = 'button';
+    bellEl.id = 'notifBell';
+    bellEl.className = 'notif-bell';
+    bellEl.title = 'الإشعارات';
+    bellEl.setAttribute('aria-label', 'الإشعارات');
+    bellEl.innerHTML = BELL_ICON.new + '<span class="nc"></span>';
+    bellEl.style.display = 'inline-flex';
+    if (oldBell && oldBell.parentNode === holder) holder.replaceChild(bellEl, oldBell);
+    else holder.insertBefore(bellEl, tg);
+    bellCnt = bellEl.querySelector('.nc');
+
+    bellPanel = bellEl2('div', 'bell-panel');
+    bellPanel.id = 'notifPanel';
+    var head = bellEl2('div', 'bell-head');
+    head.appendChild(bellEl2('b', '', 'الإشعارات'));
+    var acts = bellEl2('div', 'bell-acts');
+    var ra = bellEl2('button', 'bell-readall', 'تمييز الكل كمقروء');
+    ra.type = 'button';
+    ra.id = 'bellReadAll';
+    var x = bellEl2('button', 'bell-x', '\u00d7');
+    x.type = 'button';
+    x.id = 'bellClose';
+    x.setAttribute('aria-label', 'إغلاق');
+    acts.appendChild(ra);
+    acts.appendChild(x);
+    head.appendChild(acts);
+    bellPanel.appendChild(head);
+    bellList = bellEl2('div', 'bell-list');
+    bellList.id = 'npList';
+    bellPanel.appendChild(bellList);
+    document.body.appendChild(bellPanel);
+
+    bellOv = bellEl2('div', 'bell-ov');
+    bellOv.id = 'bellOv';
+    document.body.appendChild(bellOv);
+
+    bellEl.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (bellPanel.classList.contains('on')) { bellClose(); return; }
+      bellOpen();
+      bellRefresh();
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+      if (e.target.closest('#bellReadAll')) {
+        bellMarkKeys(bellKeys);
+        bellRender();
+        if (bellCnt) bellCnt.style.display = 'none';
+        return;
+      }
+      if (e.target.closest('#bellClose')) { bellClose(); return; }
+      if (e.target.id === 'bellOv') { bellClose(); return; }
+      if (e.target.closest('#notifBell') || e.target.closest('#notifPanel')) return;
+      bellClose();
+    });
+
+    bellRefresh();
+    if (bellTimer) clearInterval(bellTimer);
+    bellTimer = setInterval(bellRefresh, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) bellRefresh(); });
+  }
+
+  function bellOpen() {
+    if (!bellPanel || !bellEl) return;
+    bellPanel.classList.add('on');
+    if (bellOv) bellOv.classList.add('on');
+    document.body.classList.add('bell-lock');
+    if (window.innerWidth > 640) {
+      var r = bellEl.getBoundingClientRect();
+      var w = Math.min(400, window.innerWidth - 24);
+      bellPanel.style.width = w + 'px';
+      var left = r.left + (r.width / 2) - (w / 2);
+      if (left < 12) left = 12;
+      if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
+      bellPanel.style.left = left + 'px';
+      bellPanel.style.top = (r.bottom + 10) + 'px';
+    }
+  }
+
+  function bellClose() {
+    if (bellPanel) bellPanel.classList.remove('on');
+    if (bellOv) bellOv.classList.remove('on');
+    document.body.classList.remove('bell-lock');
+  }
+
+  function bellRender() {
+    if (!bellList) return;
+    var read = bellReadMap();
+    bellKeys = bellItems.map(function (o) { return o.key; });
+    bellList.innerHTML = '';
+    if (!bellItems.length) {
+      bellList.appendChild(bellEl2('div', 'bell-empty', 'مفيش إشعارات لسه'));
+      var ra2 = document.getElementById('bellReadAll');
+      if (ra2) ra2.disabled = true;
+      return;
+    }
+    var ra3 = document.getElementById('bellReadAll');
+    if (ra3) ra3.disabled = false;
+    bellItems.forEach(function (o) {
+      var isRead = !!read[o.key];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bell-item' + (isRead ? ' read' : '');
+      var ico = bellEl2('span', 'bell-ico ' + (o.kind || 'chat'));
+      ico.innerHTML = BELL_ICON[o.kind] || BELL_ICON.chat;
+      var txt = bellEl2('span', 'bell-txt');
+      txt.appendChild(bellEl2('b', '', o.title || ''));
+      if (o.sub) txt.appendChild(bellEl2('span', '', o.sub));
+      if (o.meta) txt.appendChild(bellEl2('em', '', o.meta));
+      btn.appendChild(ico);
+      btn.appendChild(txt);
+      if (!isRead) btn.appendChild(bellEl2('span', 'bell-dot'));
+      btn.addEventListener('click', function () {
+        bellMarkKeys([o.key]);
+        if (o.go) window.location.href = o.go;
+      });
+      bellList.appendChild(btn);
+    });
+  }
+
+  async function bellRefresh() {
+    if (!bellUid || bellBusy) return;
+    var c = bellClient();
+    if (!c || !c.from) return;
+    bellBusy = true;
+    var items = [];
+    try {
+      // ١) تعليقات على صفحتي
+      var p1 = await c.from('tech_comments')
+        .select('id, tech_user_id, author_id, author_name, body, parent_id, created_at')
+        .eq('tech_user_id', bellUid)
+        .eq('hidden', false)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      var rows1 = (p1 && !p1.error && p1.data ? p1.data : []);
+      rows1.forEach(function (k) {
+        if (String(k.author_id) === String(bellUid)) return;
+        if (k.parent_id) return;
+        items.push({
+          key: 'c:' + k.id,
+          kind: 'chat',
+          title: (k.author_name || 'حد') + ' علّق على صفحتك',
+          sub: String(k.body || '').slice(0, 60),
+          meta: bellWhen(k.created_at),
+          go: 'tech-profile.html?id=' + encodeURIComponent(String(k.tech_user_id || bellUid))
+        });
+      });
+
+      // ٢) ردود على تعليقاتي
+      var p2 = await c.from('tech_comments').select('id').eq('author_id', bellUid).order('created_at', { ascending: false }).limit(50);
+      var mine = (p2 && !p2.error && p2.data ? p2.data : []).map(function (k) { return k.id; });
+      if (mine.length) {
+        var p3 = await c.from('tech_comments')
+          .select('id, tech_user_id, author_id, author_name, body, parent_id, created_at')
+          .in('parent_id', mine)
+          .eq('hidden', false)
+          .order('created_at', { ascending: false })
+          .limit(50);
+        var rows3 = (p3 && !p3.error && p3.data ? p3.data : []);
+        var seen = {};
+        rows3.forEach(function (k) {
+          if (String(k.author_id) === String(bellUid)) return;
+          if (seen[k.id]) return;
+          seen[k.id] = true;
+          items.push({
+            key: 'c:' + k.id,
+            kind: 'chat',
+            title: (k.author_name || 'حد') + ' رد على تعليقك',
+            sub: String(k.body || '').slice(0, 60),
+            meta: bellWhen(k.created_at),
+            go: 'tech-profile.html?id=' + encodeURIComponent(String(k.tech_user_id || bellUid))
+          });
+        });
+      }
+
+      // ٣) طلباته كعميل (لو موجودة) — نفس مفاتيح index.html
+      var p4 = await c.from('repair_requests').select('id, device_type, status, order_no').eq('customer_id', bellUid);
+      var reqs = (p4 && !p4.error && p4.data ? p4.data : []);
+      if (reqs.length) {
+        var ST_TXT = {
+          new: 'طلبك وصل ومستني فني يقبله',
+          accepted: 'فني قبل طلبك',
+          in_progress: 'الفني شغال على طلبك دلوقتي',
+          done: 'طلبك اتنفذ — قيّمه من صفحة «قيّم طلبك»',
+          cancelled: 'الطلب اتلغى'
+        };
+        var ids = [];
+        reqs.forEach(function (r) { ids.push(String(r.id)); });
+        reqs.slice(0, 4).forEach(function (r) {
+          var st = r.status || 'new';
+          if (!ST_TXT[st]) return;
+          items.push({
+            key: 'st:' + r.id + ':' + st,
+            kind: 'new',
+            title: ST_TXT[st],
+            sub: (r.device_type || '') + (r.order_no ? ' — \u200E#' + r.order_no : ''),
+            go: 'customer.html'
+          });
+        });
+        var p5 = await c.from('request_messages')
+          .select('request_id, sender_name, body, created_at')
+          .in('request_id', ids)
+          .eq('sender_role', 'technician')
+          .order('created_at', { ascending: false })
+          .limit(30);
+        var msgs = (p5 && !p5.error && p5.data ? p5.data : []);
+        var doneRid = {};
+        msgs.forEach(function (m) {
+          var rid = String(m.request_id);
+          if (doneRid[rid]) return;
+          doneRid[rid] = true;
+          items.push({
+            key: 'chat:' + rid + ':' + (m.created_at || ''),
+            kind: 'chat',
+            title: 'رسالة من ' + (m.sender_name || 'الفني'),
+            sub: String(m.body || '').slice(0, 70),
+            meta: bellWhen(m.created_at),
+            go: 'customer.html'
+          });
+        });
+      }
+    } catch (e) {}
+
+    bellItems = items;
+    var read = bellReadMap();
+    var unseen = items.filter(function (o) { return !read[o.key]; }).length;
+    if (bellCnt) {
+      if (unseen) { bellCnt.textContent = unseen > 9 ? '9+' : String(unseen); bellCnt.style.display = 'flex'; }
+      else { bellCnt.style.display = 'none'; }
+    }
+    bellRender();
+    bellBusy = false;
   }
 
   function boot() {

@@ -113,6 +113,45 @@ function row(label, value) {
   return div;
 }
 
+/* ===== علامة التوثيق للعميل في كروت الطلبات ===== */
+var CUST_VRF = {};
+function repaintCustBadges() {
+  Array.prototype.slice.call(document.querySelectorAll('.request-card')).forEach(function (card) {
+    var nm = card.querySelector('.card-name');
+    var uid = card.getAttribute('data-cust-uid');
+    if (nm && uid) paintCustBadge(nm, uid);
+  });
+}
+function paintCustBadge(node, uid) {
+  if (!node || !uid || !window.vrfPaint) return;
+  var v = CUST_VRF[String(uid)];
+  var role = window.vrfRoleFor ? window.vrfRoleFor(uid, v === true ? 'customer' : '') : (v === true ? 'customer' : '');
+  if (!role) { try { window.vrfPaint(node, '', 'sm'); } catch (e) {} return; }
+  // اللوحة بتقصر العلامة على تاب «التوثيق» — هنا بنوسّعها لكروت الطلبات بس
+  var prev = window.VRF_SCOPE;
+  window.VRF_SCOPE = '';
+  try { window.vrfPaint(node, role, 'sm'); } catch (e) {}
+  window.VRF_SCOPE = prev;
+}
+async function primeCustVrf(items) {
+  var ids = [];
+  (items || []).forEach(function (r) { if (r && r.customer_id && ids.indexOf(String(r.customer_id)) === -1) ids.push(String(r.customer_id)); });
+  if (!ids.length) return;
+  var need = ids.filter(function (id) { return !(id in CUST_VRF); });
+  if (need.length) {
+    try {
+      var res = await supabaseClient.from('customers').select('user_id,verified').in('user_id', need);
+      if (res && !res.error && res.data) {
+        need.forEach(function (id) { CUST_VRF[id] = false; });
+        res.data.forEach(function (x) { if (x && x.user_id) CUST_VRF[String(x.user_id)] = (x.verified === true); });
+      }
+    } catch (e) {}
+  }
+  try { if (window.vrfStaffFetch) await window.vrfStaffFetch(ids); } catch (e) {}
+  repaintCustBadges();
+}
+window.addEventListener('load', function () { setTimeout(repaintCustBadges, 300); });
+
 function buildCard(req) {
   const card = document.createElement('div');
   card.className = 'request-card';
@@ -122,6 +161,8 @@ function buildCard(req) {
   const name = document.createElement('span');
   name.className = 'card-name';
   name.textContent = req.customer_name || 'بدون اسم';
+  if (req.customer_id) card.setAttribute('data-cust-uid', String(req.customer_id));
+  paintCustBadge(name, req.customer_id);
   const s = statusOf(req);
   const badge = document.createElement('span');
   badge.className = 'status-badge status-' + s;
@@ -199,6 +240,7 @@ function render() {
   grid.className = 'requests-grid';
   shown.forEach(function (req) { grid.appendChild(buildCard(req)); });
   requestsList.appendChild(grid);
+  try { primeCustVrf(shown); } catch (e) {}
 }
 
 async function setStatus(id, status) {

@@ -701,6 +701,75 @@
 </script>
 
 <script>
+/* ===== كود الحساب: أرقام بس + علامة نسخ صغيرة ===== */
+window.__codeDigits = function (v) {
+  return String(v == null ? '' : v).replace(/^\s*[A-Za-z\u0600-\u06FF]\s*[-\u2013\u2014]?\s*/, '').trim();
+};
+window.__codeCopy = function (btn, v) {
+  var txt = window.__codeDigits(v);
+  function done(ok) {
+    btn.textContent = ok ? 'اتنسخ ✓' : '📋';
+    if (ok) setTimeout(function () { btn.textContent = '📋'; }, 1200);
+  }
+  function fallback() {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta); done(ok);
+    } catch (e) { done(false); }
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { done(true); }, fallback);
+      return;
+    }
+  } catch (e) {}
+  fallback();
+};
+window.__editedInfo = function (row) {
+  if (!row || !row.data_edited_at) return '';
+  var d = row.data_edited_at;
+  if (row.verified === true) {
+    if (!row.verified_at) return '';   // متوثق بعد التعديل → مفيش تنبيه
+    try { if (new Date(d) <= new Date(row.verified_at)) return ''; } catch (e) { return ''; }
+  }
+  try {
+    var dt = new Date(d);
+    return dt.toLocaleDateString('ar-EG');
+  } catch (e) { return 'اتعدّلت'; }
+};
+window.__editedChip = function (row) {
+  var when = window.__editedInfo(row);
+  if (!when) return null;
+  var b = document.createElement('span');
+  b.className = 'edited-chip';
+  b.textContent = 'بيانات معدّلة · ' + when;
+  b.style.cssText = 'display:inline-block;background:#FFF4E5;color:#B45309;border:1px solid #F8D8A8;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;white-space:nowrap;margin:0 0 8px;';
+  return b;
+};
+window.__codeLine = function (v, extraCss) {
+  var wrap = document.createElement('span');
+  wrap.className = 'codebox';
+  wrap.style.cssText = (extraCss || '') + ';white-space:nowrap;';
+  var t = document.createElement('span');
+  t.textContent = 'كود الحساب: ' + window.__codeDigits(v);
+  wrap.appendChild(t);
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '📋';
+  b.title = 'انسخ الكود';
+  b.setAttribute('aria-label', 'انسخ كود الحساب');
+  b.style.cssText = 'background:none;border:none;cursor:pointer;font-family:inherit;font-size:12px;padding:0 5px;line-height:1;color:#6D28D9;vertical-align:middle;';
+  b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); window.__codeCopy(b, v); });
+  wrap.appendChild(b);
+  return wrap;
+};
+</script>
+<script>
 /* ================= قسم الفنيين ================= */
 (function () {
   var listEl = document.getElementById('techList');
@@ -728,10 +797,13 @@
 
     var shown = all.filter(function (t) {
       if (!term) return true;
-      return [t.full_name, t.phone, t.address, t.specialty, t.email].some(function (f) {
+      return [t.full_name, t.phone, t.address, t.specialty, t.email, t.code].some(function (f) {
         return f && String(f).toLowerCase().indexOf(term) !== -1;
       });
     });
+
+    // اللي بياناته معدّلة بيتقدّم أول القائمة
+    shown.sort(function (x, y) { return (window.__editedInfo(y) ? 1 : 0) - (window.__editedInfo(x) ? 1 : 0); });
 
     if (countEl) countEl.textContent = shown.length + ' من ' + all.length;
 
@@ -750,8 +822,14 @@
       var nameEl = el('div', '', t.full_name || 'فني');
       nameEl.style.cssText = 'font-weight:700;color:#3B1578;font-size:15px;';
       head.appendChild(nameEl);
+      if (t.code) {
+        var tcd = window.__codeLine(t.code, 'font-size:11.5px;color:#8A83A3;font-weight:600;letter-spacing:.4px;margin-inline-start:8px;');
+        head.appendChild(tcd);
+      }
       head.appendChild(el('span', 'state ' + (t.is_active === false ? 'off' : 'on'), t.is_active === false ? 'موقوف' : 'شغال'));
       card.appendChild(head);
+      var techEdit = window.__editedChip(t);
+      if (techEdit) card.appendChild(techEdit);
 
       if (t.email) {
         var mailEl = el('div', 'meta', t.email);
@@ -882,10 +960,12 @@
 
     var shown = all.filter(function (c) {
       if (!term) return true;
-      return [c.full_name, c.email, c.phone, c.address].some(function (f) {
+      return [c.full_name, c.email, c.phone, c.address, c.code].some(function (f) {
         return f && String(f).toLowerCase().indexOf(term) !== -1;
       });
     });
+
+    shown.sort(function (x, y) { return (window.__editedInfo(y) ? 1 : 0) - (window.__editedInfo(x) ? 1 : 0); });
 
     if (countEl) countEl.textContent = shown.length + ' من ' + all.length;
 
@@ -900,6 +980,13 @@
       var head = el('div', 'head', '');
       head.appendChild(el('div', 'mail', c.email || 'من غير إيميل'));
       card.appendChild(head);
+
+      if (c.code) {
+        var ccd = window.__codeLine(c.code, 'color:#8A83A3;font-size:11.5px;font-weight:600;letter-spacing:.4px;display:block;margin-bottom:4px;');
+        card.appendChild(ccd);
+      }
+      var custEdit = window.__editedChip(c);
+      if (custEdit) { custEdit.style.display = 'inline-block'; custEdit.style.margin = '0 0 6px'; card.appendChild(custEdit); }
 
       card.appendChild(el('div', 'meta', 'اتسجل في ' + fmtDate(c.created_at)));
 
@@ -1307,6 +1394,7 @@
     listEl.innerHTML = '';
     listEl.appendChild(el('div', 'meta', 'جاري التحميل...'));
     await loadCenters();
+    await loadEdited();
     var res = await supabaseClient.from('accounts').select('*').order('created_at', { ascending: false });
     if (res.error) {
       listEl.innerHTML = '';
@@ -1315,6 +1403,20 @@
     }
     all = res.data || [];
     render();
+  }
+
+  // مين عدّل بياناته بعد التوثيق (من technicians و customers)
+  var editMap = {};
+  async function loadEdited() {
+    editMap = {};
+    try {
+      var t = await supabaseClient.from('technicians').select('user_id,verified,data_edited_at,verified_at');
+      ((t && !t.error && t.data) || []).forEach(function (r) { if (r.user_id && r.data_edited_at) editMap[String(r.user_id)] = r; });
+    } catch (e) {}
+    try {
+      var c = await supabaseClient.from('customers').select('user_id,verified,data_edited_at,verified_at');
+      ((c && !c.error && c.data) || []).forEach(function (r) { if (r.user_id && r.data_edited_at) editMap[String(r.user_id)] = r; });
+    } catch (e) {}
   }
 
   async function decide(acc, status, msgEl) {
@@ -1349,6 +1451,12 @@
       nm.style.cssText = 'font-weight:700;color:#3B1578;font-size:15px;';
       var tg = tagFor(a);
       if (tg) nm.appendChild(tg);
+      if (a.code) {
+        var vcd = window.__codeLine(a.code, 'font-weight:600;color:#8A83A3;font-size:12px;letter-spacing:.4px;margin-inline-start:6px;');
+        nm.appendChild(vcd);
+      }
+      var vEdit = window.__editedChip(editMap[String(a.id)] || {});
+      if (vEdit) nm.appendChild(vEdit);
       head.appendChild(nm);
       head.appendChild(el('span', 'state on', ROLE[a.role] || 'عميل'));
       card.appendChild(head);
@@ -1997,7 +2105,7 @@
       key: 'requests', label: 'الطلبات', panel: 'requests', allow: function () { return hasTab('requests'); },
       load: function () {
         return supabaseClient.from('repair_requests')
-          .select('id,order_no,customer_name,customer_phone,device_type,status,created_at')
+          .select('id,order_no,customer_name,customer_phone,customer_id,technician_id,offered_to,device_type,status,created_at')
           .order('created_at', { ascending: false }).limit(200);
       },
       map: function (r) {
@@ -2006,7 +2114,8 @@
           id: r.id,
           title: r.customer_name || 'طلب',
           meta: txt(r.device_type, r.customer_phone, r.order_no ? ('#' + r.order_no) : '', st),
-          fields: [r.customer_name, r.customer_phone, r.device_type, r.status, r.order_no]
+          fields: [r.customer_name, r.customer_phone, r.device_type, r.status, r.order_no],
+          uids: [r.customer_id, r.technician_id, r.offered_to]
         };
       }
     },
@@ -2019,8 +2128,8 @@
         return {
           id: r.id,
           title: r.full_name || r.email || 'حساب',
-          meta: txt(r.email, r.phone, role, st),
-          fields: [r.full_name, r.email, r.phone, r.role, r.status, r.governorate, r.city]
+          meta: txt(r.code, r.email, r.phone, role, st),
+          fields: [r.full_name, r.email, r.phone, r.role, r.status, r.governorate, r.city, r.code]
         };
       }
     },
@@ -2040,15 +2149,15 @@
       key: 'technicians', label: 'الفنيين', panel: 'technicians', allow: function () { return hasTab('technicians'); },
       load: function () {
         return supabaseClient.from('technicians')
-          .select('id,full_name,email,phone,address,specialty,governorate,city,is_active,verified')
+          .select('id,full_name,email,phone,address,specialty,governorate,city,is_active,verified,code')
           .limit(300);
       },
       map: function (r) {
         return {
           id: r.id,
           title: r.full_name || 'فني',
-          meta: txt(r.email, r.phone, r.specialty, [r.governorate, r.city].filter(Boolean).join(' - '), r.is_active === false ? 'موقوف' : ''),
-          fields: [r.full_name, r.email, r.phone, r.specialty, r.address, r.governorate, r.city]
+          meta: txt(r.code, r.email, r.phone, r.specialty, [r.governorate, r.city].filter(Boolean).join(' - '), r.is_active === false ? 'موقوف' : ''),
+          fields: [r.full_name, r.email, r.phone, r.specialty, r.address, r.governorate, r.city, r.code]
         };
       }
     },
@@ -2056,7 +2165,7 @@
       key: 'customers', label: 'العملاء', panel: 'customers', allow: function () { return hasTab('customers'); },
       load: function () {
         return supabaseClient.from('customers')
-          .select('id,full_name,email,phone,address,verified').limit(300);
+          .select('id,full_name,email,phone,address,verified,code').limit(300);
       },
       map: function (r) {
         return {
@@ -2174,6 +2283,7 @@
       var rows = cache.rows[s.key] || [];
       if (!rows.length) return;
       var hits = rows.filter(function (it) {
+        if (__codeUids.length && it.uids && it.uids.some(function (u) { return u && __codeUids.indexOf(String(u)) !== -1; })) return true;
         return it.fields.some(function (f) {
           if (f === null || f === undefined || f === '') return false;
           var h = norm(f);
@@ -2255,6 +2365,29 @@
 
   function hide() { panel.hidden = true; }
 
+  /* ---------- بحث بالكود: الكود → user_id (فنيين ∪ عملاء) ---------- */
+  var __codeUids = [];
+  var __codeCache = {};
+  function resolveCode(q) {
+    var term = String(q || '').trim();
+    if (!term) { __codeUids = []; return Promise.resolve(); }
+    var digits = term.replace(/^\s*[A-Za-z\u0600-\u06FF]\s*[-\u2013\u2014]?\s*/, '').trim();
+    if (digits && digits !== term) term = digits;
+    if (__codeCache[term]) { __codeUids = __codeCache[term]; return Promise.resolve(); }
+    __codeUids = [];
+    var out = {};
+    function add(rows) {
+      (rows || []).forEach(function (r) { if (r && r.user_id) out[String(r.user_id)] = 1; });
+    }
+    return Promise.all([
+      supabaseClient.from('technicians').select('user_id, code').eq('code', term).then(function (r) { if (r && !r.error) add(r.data); }, function () {}),
+      supabaseClient.from('customers').select('user_id, code').eq('code', term).then(function (r) { if (r && !r.error) add(r.data); }, function () {})
+    ]).then(function () {
+      __codeUids = Object.keys(out);
+      __codeCache[term] = __codeUids;
+    }, function () {});
+  }
+
   function run() {
     var q = (input.value || '').trim();
     clearBtn.hidden = !q;
@@ -2265,7 +2398,9 @@
     var mine = ++seq;
     if (!cache.at) { clearBox(); say('بيدور…', ''); }
     loadAll().then(function () {
-      if (mine !== seq) return;
+      return resolveCode(q).then(function () { return mine; });
+    }).then(function (m) {
+      if (m !== seq) return;
       render(q);
     });
   }

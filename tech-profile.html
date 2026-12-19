@@ -91,6 +91,8 @@
   .cmt-item { border-top:1px solid #F1ECFA; padding:14px 0 4px; }
   .cmt-item:first-of-type { border-top:none; }
   .cmt-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .cmt-av { flex:0 0 auto; width:30px; height:30px; border-radius:50%; overflow:hidden; background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; }
+  .cmt-av img { width:100%; height:100%; object-fit:cover; display:block; }
   .cmt-who { font-weight:800; color:#3B1578; font-size:13.5px; }
   .cmt-role { background:#FFF4E5; color:#B45309; border:1px solid #F8D8A8; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:800; }
   .cmt-when { color:#94a3b8; font-size:11.5px; margin-inline-start:auto; }
@@ -176,6 +178,39 @@
     return s + '<small>' + avg.toFixed(1) + ' من 5 (' + n + ' تقييم)</small>';
   }
 
+  /* كود الحساب: أرقام بس + علامة نسخ */
+  function codeDigits(v) {
+    return String(v == null ? '' : v).replace(/^\s*[A-Za-z\u0600-\u06FF]\s*[-\u2013\u2014]?\s*/, '').trim();
+  }
+  document.addEventListener('click', function (e) {
+    var b = (e.target && e.target.closest) ? e.target.closest('.acode-cp') : null;
+    if (!b) return;
+    e.preventDefault();
+    var txt = b.getAttribute('data-code') || '';
+    function done(ok) {
+      b.textContent = ok ? 'اتنسخ ✓' : '📋';
+      if (ok) setTimeout(function () { b.textContent = '📋'; }, 1200);
+    }
+    function fb() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
+        document.body.removeChild(ta); done(ok);
+      } catch (x) { done(false); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { done(true); }, fb);
+        return;
+      }
+    } catch (x) {}
+    fb();
+  });
+
   function state(html) { view.innerHTML = '<div class="state">' + html + '</div>'; }
 
   async function boot() {
@@ -237,6 +272,8 @@
     var tBase = t.center_id ? 'center_tech' : 'tech';
     var tRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.__v ? tBase : '') : (t.__v ? tBase : '');
     html += '<h1>' + esc(t.full_name || 'فني') + (tRole ? vrfHtml(false, tRole) : '') + '</h1>';
+    if (t.code) html += '<div class="acode" style="font-size:12px;color:#8A83A3;margin:2px 0 4px;letter-spacing:.5px">كود الحساب: ' + esc(codeDigits(t.code)) +
+      ' <button type="button" class="acode-cp" data-code="' + esc(codeDigits(t.code)) + '" title="انسخ الكود" aria-label="انسخ كود الحساب" style="background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;padding:0 3px;line-height:1;color:#6D28D9;vertical-align:middle;">📋</button></div>';
     html += '<div class="spec">' + esc(specs.length ? specs.join(' • ') : 'فني صيانة') + (area ? ' — ' + esc(area) : '') + '</div>';
     html += '<div class="stars">' + starsText(avg, rows.length) + '</div>';
     html += '</div></div>';
@@ -337,6 +374,18 @@
     if (c && c.id) item.setAttribute('data-cid', String(c.id));
 
     var top = node('div', 'cmt-top');
+    var av = node('span', 'cmt-av');
+    var nm = String(c.author_name || 'مستخدم').trim();
+    if (c.author_photo) {
+      var im = document.createElement('img');
+      im.alt = '';
+      im.src = String(c.author_photo);
+      im.onerror = function () { av.textContent = (nm.charAt(0) || '؟'); };
+      av.appendChild(im);
+    } else {
+      av.textContent = (nm.charAt(0) || '؟');
+    }
+    top.appendChild(av);
     top.appendChild(node('span', 'cmt-who', c.author_name || 'مستخدم'));
     if (String(c.author_role || '') === 'admin') top.appendChild(node('span', 'cmt-role', 'إدارة'));
     top.appendChild(node('span', 'cmt-when', cmtDate(c.created_at)));
@@ -587,14 +636,20 @@
       if (!ids.length) return;
 
       var staffP = (window.vrfStaffFetch ? window.vrfStaffFetch(ids) : Promise.resolve());
-      var techP = supabaseClient.from('technicians').select('user_id,verified').in('user_id', ids)
+      var techP = supabaseClient.from('technicians').select('id,user_id,verified,photo_url').in('user_id', ids)
         .then(function (r) { return (r && !r.error && r.data) ? r.data : []; }, function () { return []; });
       var custP = supabaseClient.from('customers').select('user_id,verified').in('user_id', ids)
         .then(function (r) { return (r && !r.error && r.data) ? r.data : []; }, function () { return []; });
 
       Promise.all([staffP, techP, custP]).then(function (res) {
         var techMap = {}, custMap = {};
-        (res[1] || []).forEach(function (x) { if (x && x.user_id) techMap[String(x.user_id)] = !!x.verified; });
+        var techPhoto = {}, techRowId = {};
+        (res[1] || []).forEach(function (x) {
+          if (!x || !x.user_id) return;
+          techMap[String(x.user_id)] = !!x.verified;
+          if (x.photo_url) techPhoto[String(x.user_id)] = x.photo_url;
+          if (x.id) techRowId[String(x.user_id)] = x.id;
+        });
         (res[2] || []).forEach(function (x) { if (x && x.user_id) custMap[String(x.user_id)] = !!x.verified; });
 
         rows.forEach(function (c) {
@@ -605,7 +660,38 @@
           if (!role) return;
           var item = listBox.querySelector('[data-cid="' + String(c.id) + '"]');
           if (!item) return;
+          // صورة الأفاتار لو التعليق محفوظ من غير صورة والفني له صورة
+          try {
+            var avEl = item.querySelector('.cmt-av');
+            if (avEl && !avEl.querySelector('img') && techPhoto[uid]) {
+              avEl.innerHTML = '';
+              var im2 = document.createElement('img');
+              im2.alt = '';
+              im2.src = techPhoto[uid];
+              im2.onerror = function () { avEl.textContent = ((who && who.textContent || '').trim().charAt(0) || '؟'); };
+              avEl.appendChild(im2);
+            }
+          } catch (e) {}
+
           var who = item.querySelector('.cmt-who');
+
+          // الاسم والأفاتار يفتحوا بروفايل صاحبه (لو له صفحة فني)
+          try {
+            var av2 = item.querySelector('.cmt-av');
+            if (who && techRowId[uid] && !who.closest('a')) {
+              var link = document.createElement('a');
+              link.href = 'tech-profile.html?id=' + encodeURIComponent(techRowId[uid]);
+              link.style.cssText = 'display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit';
+              if (av2 && av2.parentNode === who.parentNode) {
+                who.parentNode.insertBefore(link, av2);
+                link.appendChild(av2);
+              } else {
+                who.parentNode.insertBefore(link, who);
+              }
+              link.appendChild(who);
+            }
+          } catch (e) {}
+
           if (!who || who.querySelector('.vrf')) return;
           try {
             if (window.vrfChip) who.appendChild(window.vrfChip(false, role, 'sm'));
@@ -672,7 +758,8 @@
           p_tech: t.user_id,
           p_body: body,
           p_parent: replyTo || null,
-          p_name: String((me && me.user_metadata && me.user_metadata.full_name) || '')
+          p_name: String((me && me.user_metadata && me.user_metadata.full_name) || ''),
+          p_photo: String((me && me.user_metadata && me.user_metadata.avatar_url) || '')
         };
 
         supabaseClient.rpc('add_tech_comment', payload).then(function (r) {

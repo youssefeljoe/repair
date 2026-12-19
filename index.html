@@ -2211,8 +2211,8 @@
             // تسجيل الخروج مكانه في قائمة التلات شرط بس
             navLogout();
 
-            // جرس الإشعارات لحساب الإدارة كمان (إشعارات التعليقات على صفحته)
-            try { if (uid) startBell(uid); } catch (e) {}
+            // جرس الإشعارات لحساب الإدارة: ظاهر دايمًا، والعدد بس هو اللي بيتغير
+            try { if (uid && ensureBell()) startBell(uid); } catch (e) {}
         }
 
         // الفني مسموح له يستخدم الصفحة الرئيسية عادي زي العميل،
@@ -3103,6 +3103,37 @@ function pickOther() {
     return btn;
   }
 
+  /* بيانات العميل (الاسم/العنوان/التوثيق) — استعلام واحد بالـcustomer_id للطلبات المعروضة.
+     مش بتظهر في صف القايمة، في المودال بس. */
+  var CUST_INFO = {};
+  var custPending = {};
+  function primeCustomers(list) {
+    var ids = [];
+    (list || []).forEach(function (r) {
+      var id = r && r.customer_id ? String(r.customer_id) : '';
+      if (id && !(id in CUST_INFO) && !custPending[id]) { custPending[id] = 1; ids.push(id); }
+    });
+    if (!ids.length) return Promise.resolve();
+    return Promise.resolve(supabaseClient.from('customers')
+        .select('user_id,full_name,address,governorate,city,verified')
+        .in('user_id', ids))
+      .then(function (res) {
+        ids.forEach(function (id) { delete custPending[id]; CUST_INFO[id] = CUST_INFO[id] || {}; });
+        var data = (res && !res.error && res.data) ? res.data : [];
+        data.forEach(function (x) {
+          if (!x || !x.user_id) return;
+          CUST_INFO[String(x.user_id)] = {
+            name: x.full_name || '',
+            address: x.address || '',
+            area: [x.governorate, x.city].filter(Boolean).join(' - '),
+            verified: x.verified === true
+          };
+        });
+        try { if (window.vrfStaffFetch) window.vrfStaffFetch(ids); } catch (e) {}
+      })
+      .catch(function () { ids.forEach(function (id) { delete custPending[id]; }); });
+  }
+
   function render() {
     if (!rows.length) {
       list.innerHTML = '<div class="of-empty">مفيش طلبات مفتوحة دلوقتي. <a href="#contact">اطلب فحص جهازك</a> وهتلاقي طلبك هنا أول واحد.</div>';
@@ -3110,6 +3141,7 @@ function pickOther() {
     }
     list.innerHTML = '';
     rows.forEach(function (r) { list.appendChild(rowEl(r)); });
+    try { primeCustomers(rows); } catch (e) {}
   }
 
   function merge(incoming) {
@@ -3250,10 +3282,21 @@ function pickOther() {
 
   function openModal(r) {
     buildModal();
+    var cid = r.customer_id ? String(r.customer_id) : '';
+    var info = cid ? CUST_INFO[cid] : null;
+    if (cid && !info) {
+      // أول مرة: بنجيب بيانات العميل مرة واحدة وبعدين نعيد فتح المودال
+      primeCustomers([r]).then(function () {
+        if (ov && ov.classList.contains('on')) openModal(r);
+      });
+      info = CUST_INFO[cid] || null;
+    }
+    var area = (info && (info.address || info.area)) ? (info.address || info.area)
+      : ([r.governorate, r.city].filter(Boolean).join(' - ') || '—');
     var lines = [
       ['الجهاز', r.device_type || '—'],
-      ['المشكلة', r.problem || '—'],
-      ['المنطقة', r.governorate || '—'],
+      ['المشكلة', r.problem || r.problem_description || '—'],
+      ['العنوان', area],
       ['وقت الطلب', ago(r.created_at) || '—'],
       ['الحالة', 'مفتوح ومستني فني']
     ];
@@ -3267,6 +3310,23 @@ function pickOther() {
       html += '<div class="ofm-cta"><a class="a1" href="#contact">اطلب فحص جهازك</a><a class="a2" href="technicians.html">أنا فني</a></div>';
     }
     mBody.innerHTML = html;
+    // اسم العميل + علامة توثيقه (المودال بس — مش في صف القايمة)
+    var custName = (info && info.name) || r.customer_name || '';
+    if (custName) {
+      var nline = document.createElement('div');
+      nline.className = 'ofm-line';
+      var nk = document.createElement('span');
+      nk.textContent = 'العميل';
+      var nv = document.createElement('b');
+      nv.textContent = custName;
+      nline.appendChild(nk);
+      nline.appendChild(nv);
+      mBody.insertBefore(nline, mBody.firstChild);
+      if (window.vrfPaint) {
+        var cRole = window.vrfRoleFor ? window.vrfRoleFor(cid, (info && info.verified) ? 'customer' : '') : ((info && info.verified) ? 'customer' : '');
+        window.vrfPaint(nv, cRole, 'sm');
+      }
+    }
     mBody.scrollTop = 0;
     mBody.querySelectorAll('.ofm-cta a').forEach(function (a) {
       a.addEventListener('click', function () { closeModal(); });

@@ -188,17 +188,49 @@ function miniBtn(text, cls, onClick) {
   return b;
 }
 
+/* ===== علامة التوثيق للعميل في كروت الطلبات ===== */
+var CUST_VRF = {};
+function paintCustBadge(node, uid) {
+  if (!node || !uid) return;
+  var v = CUST_VRF[String(uid)];
+  var role = window.vrfRoleFor ? window.vrfRoleFor(uid, v === true ? 'customer' : '') : (v === true ? 'customer' : '');
+  if (window.vrfPaint) window.vrfPaint(node, role, 'sm');
+}
+async function primeCustVrf(items) {
+  var ids = [];
+  (items || []).forEach(function (r) { if (r && r.customer_id && ids.indexOf(String(r.customer_id)) === -1) ids.push(String(r.customer_id)); });
+  if (!ids.length) return;
+  var need = ids.filter(function (id) { return !(id in CUST_VRF); });
+  if (need.length) {
+    try {
+      var res = await supabaseClient.from('customers').select('user_id,verified').in('user_id', need);
+      if (res && !res.error && res.data) {
+        need.forEach(function (id) { CUST_VRF[id] = false; });
+        res.data.forEach(function (x) { if (x && x.user_id) CUST_VRF[String(x.user_id)] = (x.verified === true); });
+      }
+    } catch (e) {}
+  }
+  try { if (window.vrfStaffFetch) await window.vrfStaffFetch(ids); } catch (e) {}
+  Array.prototype.slice.call(document.querySelectorAll('.request-card')).forEach(function (card) {
+    var nm = card.querySelector('.card-name');
+    var uid = card.getAttribute('data-cust-uid');
+    if (nm && uid) paintCustBadge(nm, uid);
+  });
+}
+
 function buildCard(req, withAccept, userId) {
   const card = document.createElement('div');
   const st = req.status || 'new';
   card.className = 'request-card s-' + st;
   card.dataset.reqId = String(req.id);
+  if (req.customer_id) card.setAttribute('data-cust-uid', String(req.customer_id));
 
   const head = document.createElement('div');
   head.className = 'card-head';
   const name = document.createElement('span');
   name.className = 'card-name';
   name.textContent = req.customer_name || 'بدون اسم';
+  paintCustBadge(name, req.customer_id);
   const badge = document.createElement('span');
   badge.className = 'status-badge ' + (STATUS_CLASS[st] || '');
   badge.textContent = STATUS_TEXT[st] || 'جديد';
@@ -308,6 +340,7 @@ function fillBox(box, items, withAccept, userId, emptyText) {
     grid.appendChild(buildCard(req, withAccept, userId));
   });
   box.appendChild(grid);
+  try { primeCustVrf(items); } catch (e) {}
 }
 
 async function acceptRequest(id, userId, btn) {

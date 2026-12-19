@@ -232,7 +232,7 @@ function render() {
     }
 
     if (q) {
-      var hay = ((t.full_name || '') + ' ' + (t.specialty || '') + ' ' + (t.city || '') + ' ' + (t.governorate || '')).toLowerCase();
+      var hay = ((t.full_name || '') + ' ' + (t.specialty || '') + ' ' + (t.city || '') + ' ' + (t.governorate || '') + ' ' + (t.code || '')).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
 
@@ -248,6 +248,35 @@ function render() {
   });
 
   var grid = document.getElementById('grid');
+  function codeDigits(v) {
+    return String(v == null ? '' : v).replace(/^\s*[A-Za-z\u0600-\u06FF]\s*[-\u2013\u2014]?\s*/, '').trim();
+  }
+  function codeCopy(btn, v) {
+    var txt = codeDigits(v);
+    function done(ok) {
+      btn.textContent = ok ? 'اتنسخ ✓' : '📋';
+      if (ok) setTimeout(function () { btn.textContent = '📋'; }, 1200);
+    }
+    function fb() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta); done(ok);
+      } catch (e) { done(false); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { done(true); }, fb);
+        return;
+      }
+    } catch (e) {}
+    fb();
+  }
+
   function faCount(n){ if(!n) return ''; if(n===1) return 'فني واحد'; if(n===2) return 'فنيين'; if(n<=10) return n + ' فنيين'; return n + ' فني'; }
   document.getElementById('count').textContent = faCount(list.length);
 
@@ -294,6 +323,26 @@ function render() {
     var effRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.__v === true ? baseRole : '') : (t.__v === true ? baseRole : '');
     if (window.vrfPaint) window.vrfPaint(nm, effRole);
     body.appendChild(nm);
+    if (t.code) {
+      var cd = document.createElement('div');
+      cd.className = 'tm-code';
+      cd.style.cssText = 'font-size:11px;color:#9A93B0;font-weight:600;letter-spacing:.4px;margin:1px 0 2px;';
+      cd.appendChild(document.createTextNode('كود الحساب: ' + codeDigits(t.code) + ' '));
+      var cpb = document.createElement('button');
+      cpb.type = 'button';
+      cpb.className = 'tm-code-cp';
+      cpb.textContent = '📋';
+      cpb.title = 'انسخ الكود';
+      cpb.setAttribute('aria-label', 'انسخ كود الحساب');
+      cpb.style.cssText = 'background:none;border:none;cursor:pointer;font-family:inherit;font-size:12px;padding:0 3px;line-height:1;color:#6D28D9;vertical-align:middle;';
+      cpb.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        codeCopy(cpb, t.code);
+      });
+      cd.appendChild(cpb);
+      body.appendChild(cd);
+    }
 
     var parts = [];
     if (!t.__admin && sort === 'near' && nearScore(t) > 0) {
@@ -332,7 +381,7 @@ async function load() {
 
   var res = await supabaseClient
     .from('technicians')
-    .select('id, user_id, full_name, specialty, photo_url, is_active, address, governorate, city, center_id, created_at')
+    .select('id, user_id, full_name, specialty, photo_url, is_active, address, governorate, city, center_id, created_at, code')
     .eq('is_active', true);
 
   var techs = res.data;
@@ -341,7 +390,7 @@ async function load() {
     // لو أعمدة governorate/city لسه مش موجودة
     var retry = await supabaseClient
       .from('technicians')
-      .select('id, user_id, full_name, specialty, photo_url, is_active, address, center_id, created_at')
+      .select('id, user_id, full_name, specialty, photo_url, is_active, address, center_id, created_at, code')
       .eq('is_active', true);
     techs = retry.data;
     if (retry.error) {

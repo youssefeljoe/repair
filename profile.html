@@ -69,6 +69,8 @@
     <h2>بياناتي</h2>
     <label for="pName">الاسم</label>
     <input type="text" id="pName">
+    <div id="acodeLine" hidden style="font-size:12px;color:#8A83A3;font-weight:600;letter-spacing:.4px;margin:-6px 0 12px;"></div>
+    <div id="aeditNote" hidden style="font-size:12px;color:#B45309;background:#FFF4E5;border:1px solid #F8D8A8;border-radius:10px;padding:8px 11px;margin:0 0 12px;line-height:1.8;"></div>
 
     <label for="pPhone">رقم الموبايل</label>
     <input type="tel" id="pPhone">
@@ -309,6 +311,60 @@ function showBindNote(text) {
   box.textContent = text.msg;
 }
 
+  function codeDigits(v) {
+    return String(v == null ? '' : v).replace(/^\s*[A-Za-z\u0600-\u06FF]\s*[-\u2013\u2014]?\s*/, '').trim();
+  }
+  function codeCopy(btn, v) {
+    var txt = codeDigits(v);
+    function done(ok) {
+      btn.textContent = ok ? 'اتنسخ ✓' : '📋';
+      if (ok) setTimeout(function () { btn.textContent = '📋'; }, 1200);
+    }
+    function fb() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta); done(ok);
+      } catch (e) { done(false); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { done(true); }, fb);
+        return;
+      }
+    } catch (e) {}
+    fb();
+  }
+  function showEditedNote(on) {
+    var el = document.getElementById('aeditNote');
+    if (!el) return;
+    if (!on) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = 'بياناتك معدّلة — علامة التوثيق هتتراجع لحد ما الإدارة تراجعها، ومش هتظهر علامة «موثّق» قبل كده.';
+  }
+
+  function showCode(v) {
+    var el = document.getElementById('acodeLine');
+    if (!el) return;
+    var d = codeDigits(v);
+    if (!d) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode('كود الحساب: ' + d + ' '));
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = '📋';
+    b.title = 'انسخ الكود';
+    b.setAttribute('aria-label', 'انسخ كود الحساب');
+    b.style.cssText = 'background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;padding:0 3px;line-height:1;color:#6D28D9;vertical-align:middle;';
+    b.addEventListener('click', function (e) { e.preventDefault(); codeCopy(b, v); });
+    el.appendChild(b);
+  }
+
 async function loadTech() {
   const found = await findTech();
   if (found.error) { say($('saveMsg'), 'حصل خطأ في تحميل بياناتك: ' + devErr(found.error)); return; }
@@ -326,6 +382,8 @@ async function loadTech() {
 
   if (TECH) {
     $('pName').value = TECH.full_name || '';
+    showCode(TECH.code || '');
+    showEditedNote(TECH.verified === false && !!TECH.data_edited_at);
     $('pPhone').value = TECH.phone || '';
     var addr = TECH.address || '';
     var gov = TECH.governorate || '';
@@ -350,6 +408,8 @@ async function loadTech() {
   } else {
     const meta = ME.user_metadata || {};
     $('pName').value = meta.full_name || '';
+    showCode(meta.code || '');
+    showEditedNote(false);
     $('pPhone').value = meta.phone || '';
     var maddr = meta.address || '';
     var mgov = meta.governorate || '';
@@ -439,6 +499,7 @@ $('saveBtn').addEventListener('click', async function () {
     return { error: r.error || null, rows: (r.data || []).length };
   }
 
+  const wasVerified = !!(TECH && TECH.verified === true);
   let out = await save(payload);
 
   // لو أعمدة governorate/city أو bio لسه مش موجودة في الجدول
@@ -459,7 +520,9 @@ $('saveBtn').addEventListener('click', async function () {
     return;
   }
 
-  say(msg, 'تم الحفظ.', '#15803d');
+  say(msg, wasVerified
+    ? 'تم الحفظ — بياناتك اتغيرت، وعلامة التوثيق هتتراجع لحد ما الإدارة تراجعها.'
+    : 'تم الحفظ.', wasVerified ? '#b45309' : '#15803d');
   await loadTech();
 });
 
