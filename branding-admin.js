@@ -76,7 +76,41 @@
     });
   }
 
-  function drawIcon(img, size, padRatio, isSvg) {
+  /* اللوجو بيترسم على خلفية بنفسجي: بنخلي اللون الغامق أبيض،
+     والبرتقالي (الترس) بيفضل زي ما هو. لو اللوجو مش شفاف (وراه خلفية)
+     بنسيبه زي ما هو عشان ما نطمسهوش. */
+  function whiteLogo(img) {
+    try {
+      var w = img.naturalWidth || img.width || 0;
+      var h = img.naturalHeight || img.height || 0;
+      if (!w || !h) return img;
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0, w, h);
+      var data = cx.getImageData(0, 0, w, h);
+      var px = data.data;
+      var hasAlpha = false;
+      for (var i = 3; i < px.length; i += 4) {
+        if (px[i] < 250) { hasAlpha = true; break; }
+      }
+      if (!hasAlpha) return img;
+      for (var j = 0; j < px.length; j += 4) {
+        if (!px[j + 3]) continue;
+        var r = px[j], g = px[j + 1], b = px[j + 2];
+        var isOrange = (r > 190 && g > 110 && g < 215 && b < 130);
+        if (isOrange) continue;
+        px[j] = 255; px[j + 1] = 255; px[j + 2] = 255;
+      }
+      cx.putImageData(data, 0, 0);
+      return c;
+    } catch (e) {
+      return img;
+    }
+  }
+
+  function drawIcon(img0, size, padRatio, isSvg) {
+    var img = whiteLogo(img0);
     var canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
@@ -245,11 +279,22 @@
       msg(iconsMsg, 'جاري تجهيز الأيقونات...', true);
 
       try {
-        var src = new URL('icon-512.png', location.href).href;
+        /* بنجيب اللوجو الحالي نفسه (مش الأيقونة) عشان التوليد يبقى صح */
+        var logoUrl = '';
+        try {
+          var sc = await supabaseClient.from('site_content').select('value').eq('key', 'logo_url').limit(1);
+          logoUrl = (sc && !sc.error && sc.data && sc.data[0] && sc.data[0].value) || '';
+        } catch (e) {}
+        var src = logoUrl || new URL('icon-512.png', location.href).href;
         var img = await loadImage(src);
-        var icons = await makeAndUploadIcons(img, false);
+        var icons = await makeAndUploadIcons(img, /\.svg(\?|$)/i.test(src));
         renderIconPreview(icons);
+        /* رقم نسخة جديد عشان المتصفح ما يجيبش الأيقونة القديمة من الكاش */
+        try {
+          await supabaseClient.from('site_content').upsert([{ key: 'logo_ver', value: String(Date.now()) }], { onConflict: 'key' });
+        } catch (e) {}
         msg(iconsMsg, 'تم ✓ أيقونات التطبيق جاهزة على نفس اللينك.', true);
+        if (window.repairBrand && window.repairBrand.refresh) window.repairBrand.refresh();
       } catch (e) {
         msg(iconsMsg, 'مش قدرت أجهز الأيقونات: ' + errText(e), false);
       }
