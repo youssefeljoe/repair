@@ -173,6 +173,19 @@ function devErr(e) {
   var m = (e && e.message) ? e.message : (e ? String(e) : '');
   return m ? ' [' + m + ']' : '';
 }
+
+/* أخطاء Supabase بتيجي بالإنجليزي — بنحوّلها لعربي مفهوم للمستخدم */
+function authErr(e) {
+  var m = String((e && e.message) || '');
+  var c = String((e && e.code) || '');
+  if (/invalid login credentials/i.test(m) || c === 'invalid_credentials') return 'الإيميل أو الباسورد غلط.';
+  if (/database error saving new user/i.test(m)) return 'مش قادرين ننشئ الحساب دلوقتي، جرّب تاني.';
+  if (/already registered|already been registered|user already exists/i.test(m)) return 'الإيميل ده متسجل قبل كده — ادخل من صفحة الدخول.';
+  if (/email not confirmed/i.test(m)) return 'الإيميل ده لسه مش متأكد.';
+  if (/rate limit|too many requests|for security purposes/i.test(m)) return 'جرّبت كتير في وقت قصير — استنى شوية وجرّب تاني.';
+  if (/password should be|weak password|password is too short/i.test(m)) return 'الباسورد ضعيف — خليه 6 حروف أو أرقام على الأقل.';
+  return 'حصل خطأ مش متوقع، جرّب تاني.' + devErr(e);
+}
 </script>
 <script src="supabase-config.js"></script>
 <script>
@@ -325,6 +338,14 @@ rolePick.addEventListener('click', function (e) {
   if (b && b !== rolePick) pickRole(b.getAttribute('data-role'));
 });
 
+/* نوع الحساب من اللينك: signup.html?role=technician
+   (زرار «سجّل كفني» و tech-account.html بيحوّلوا هنا بدل صفحة تسجيل مكررة) */
+(function () {
+  var r = '';
+  try { r = String(new URLSearchParams(location.search).get('role') || '').toLowerCase(); } catch (e) {}
+  if (r === 'technician' || r === 'customer') pickRole(r);
+})();
+
 /* ===== تسجيل فني من لينك مركز ===== */
 var CENTER_CODE = '';
 var CENTER_ID = '';
@@ -383,6 +404,19 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   }
 
   const name = document.getElementById('sName').value.trim();
+  // إيميل حقيقي مش أي كلام: شكل سليم + مش من دومينات مؤقتة/وهمية
+  var FAKE_MAIL_DOMAINS = ['example.com','example.org','example.net','test.com','test.test','mailinator.com','tempmail.com','temp-mail.org','10minutemail.com','guerrillamail.com','guerrillamail.net','sharklasers.com','yopmail.com','yopmail.fr','trashmail.com','getnada.com','dispostable.com','maildrop.cc','fakeinbox.com','throwawaymail.com','mailnesia.com','spam4.me','mohmal.com','tempail.com','emailondeck.com','mintemail.com','mytemp.email','burnermail.io','anonaddy.me','mail.tm','1secmail.com','1secmail.net','1secmail.org','instantemailaddress.com','nowmymail.com','tempr.email','discard.email','mailcatch.com','inboxkitten.com','moakt.com','tmpmail.org','tmpmail.net','linshiyouxiang.net','vomoto.com','mailpoof.com','email-fake.com','mail7.io'];
+  function isRealEmail(v) {
+    var e = String(v || '').trim().toLowerCase();
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e)) return false;
+    if (e.length > 254) return false;
+    var dom = e.split('@')[1] || '';
+    if (FAKE_MAIL_DOMAINS.indexOf(dom) !== -1) return false;
+    if (/(^|\.)(example|test|fake|mailinator|tempmail)(\.|$)/.test(dom)) return false;
+    if (/\.(test|invalid|localhost|local)$/.test(dom)) return false;
+    return true;
+  }
+
   const email = document.getElementById('sEmail').value.trim();
   const pass = document.getElementById('sPass').value;
   const phone = digitsOnly(document.getElementById('sPhone').value);
@@ -394,6 +428,10 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
 
   if (!name) { show(msg, 'اكتب الاسم.'); return; }
   if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { show(msg, 'اكتب إيميل صح.'); return; }
+  if (!isRealEmail(email)) {
+    show(msg, 'الإيميل ده مش إيميل حقيقي. اكتب إيميلك الشخصي (Gmail أو Yahoo أو أي بريد بتستخدمه فعلًا).');
+    return;
+  }
   if (pass.length < 6) { show(msg, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
   if (!/^01\d{9}$/.test(phone)) { show(msg, 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01.'); return; }
   if (!gov) { show(msg, 'اختار المحافظة.'); return; }
@@ -472,11 +510,7 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
 
   if (error) {
     btn.disabled = false;
-    if (String(error.message).indexOf('already') !== -1 || String(error.message).indexOf('registered') !== -1) {
-      show(msg, 'الإيميل ده متسجل قبل كده. ادخل من صفحة الدخول.');
-    } else {
-      show(msg, 'حصل خطأ: ' + devErr(error));
-    }
+    show(msg, authErr(error));
     return;
   }
 
@@ -523,7 +557,8 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
       if (existing) {
         return (await supabaseClient.from('technicians').update(obj).eq('id', existing.id)).error;
       }
-      return (await supabaseClient.from('technicians').insert([Object.assign({ user_id: uid, is_active: true }, obj)])).error;
+      // الفني بيبدأ مش ظاهر للعملاء (is_active=false) — الإدارة بتفعّله مع الموافقة
+      return (await supabaseClient.from('technicians').insert([Object.assign({ user_id: uid, is_active: false }, obj)])).error;
     }
 
     const techPayload = { full_name: name, phone: phone, governorate: gov, city: city, address: street, specialty: spec };

@@ -58,6 +58,7 @@ let OFFERED_REQS = [];   // طلبات المركز وجّهها للفني ده
 let bellTimer = null;
 
 const generalList = document.getElementById('listGeneral');
+const availableList = document.getElementById('listAvailable');
 const offeredList = document.getElementById('listOffered');
 const nearbyList = document.getElementById('listNearby');
 const mineList = document.getElementById('mineList');
@@ -448,6 +449,21 @@ function setCount(id, n) {
   if (e) e.textContent = n;
 }
 
+// فتح تاب بالكود (نفس اللي بيحصل لما المستخدم يدوس عليه)
+function openTab(id) {
+  const tab = document.getElementById(id);
+  if (tab && !tab.classList.contains('on')) tab.click();
+}
+
+// اللوحة بتفتح على تاب فيه شغل فعلي بدل تاب فاضي:
+// الموجّه ليّ ← طلباتي ← المتاحة
+var startTabPicked = false;
+function pickStartTab(offered, mine) {
+  if (offered && offered.length) openTab('tabOffered');
+  else if (mine && mine.length) openTab('tabMine');
+  else openTab('tabAvailable');
+}
+
 // الطلب قريب من الفني لو نفس المدينة أو نفس المحافظة
 function isNearMe(r) {
   if (!myGov && !myCity) return false;
@@ -467,7 +483,7 @@ async function loadRequests(userId) {
 
   if (error) {
     try { document.body.classList.remove('tech-boot'); } catch (e) {}
-    [generalList, offeredList, nearbyList].forEach(function (el) {
+    [generalList, availableList, offeredList, nearbyList].forEach(function (el) {
       if (el) el.textContent = 'حصل خطأ في تحميل الطلبات.';
     });
     return;
@@ -497,10 +513,13 @@ async function loadRequests(userId) {
   if (availableCount) availableCount.textContent = free.length;
   if (mineCount) mineCount.textContent = mine.length;
   setCount('tabGeneralCount', general.length);
+  setCount('tabAvailableCount', free.length);
   setCount('tabOfferedCount', offered.length);
   setCount('tabNearbyCount', nearby.length);
   setCount('tabMineCount', mine.length);
 
+  // تاب «متاحة»: كل الطلبات اللي لسه محدش قبله (نفس رقم كارت «طلبات متاحة»)
+  fillBox(availableList, sortForTech(free, mySpec, userId), true, userId, 'مفيش طلبات متاحة دلوقتي');
   fillBox(generalList, sortForTech(general, mySpec, userId), true, userId, 'مفيش طلبات عامة دلوقتي');
   fillBox(offeredList, sortForTech(offered, mySpec, userId), true, userId, 'مفيش طلبات موجّهة ليك');
   fillBox(nearbyList, sortForTech(nearby, mySpec, userId), true, userId, 'مفيش طلبات قريبة منك');
@@ -509,6 +528,12 @@ async function loadRequests(userId) {
   OFFERED_REQS = offered;
   markNewMessages(mine);
   refreshBell();
+
+  // أول تحميل بس: بنختار التاب اللي فيه طلبات (بعد كده لو المستخدم غيّر التاب بنسيبه)
+  if (!startTabPicked) {
+    startTabPicked = true;
+    pickStartTab(offered, mine);
+  }
   // أول تحميل: بنكشف القوايم بعد ما اتملت (مفيش وميض «جاري التحميل»)
   try { document.body.classList.remove('tech-boot'); } catch (e) {}
 }
@@ -769,6 +794,19 @@ document.addEventListener('click', function (e) {
   const pane = document.getElementById(tab.dataset.pane);
   if (pane) pane.classList.add('on');
 });
+
+// كارت «طلبات متاحة N» بيفتح تاب «متاحة» (كان رقم بلا زرار)
+(function () {
+  const card = document.getElementById('cardAvailable');
+  if (!card) return;
+  card.addEventListener('click', function () { openTab('tabAvailable'); });
+  card.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      openTab('tabAvailable');
+    }
+  });
+})();
 
 // ================== جرس الإشعارات ==================
 var BELL_ICONS = {

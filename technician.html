@@ -6,7 +6,7 @@
   /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
      لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
   html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
-  body.tech-boot #listGeneral, body.tech-boot #listOffered, body.tech-boot #listNearby, body.tech-boot #mineList { visibility:hidden; }
+  body.tech-boot #listGeneral, body.tech-boot #listAvailable, body.tech-boot #listOffered, body.tech-boot #listNearby, body.tech-boot #mineList { visibility:hidden; }
 </style>
 <script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
 
@@ -268,12 +268,16 @@
 
     @media (max-width: 560px) {
       .tech-tabs { flex-wrap: wrap; gap: 6px; padding: 6px; }
-      .tech-tab { flex: 1 1 30%; min-width: 0; font-size: 12.5px; padding: 9px 4px; }
+      .tech-tab { flex: 1 1 44%; min-width: 0; font-size: 12.5px; padding: 9px 4px; }
       .tech-tab .tab-count { font-size: 11px; padding: 1px 7px; min-width: 20px; }
     }
 
     .pane { display: none; }
     .pane.on { display: block; }
+
+    /* كارت «طلبات متاحة» بيفتح تاب المتاحة */
+    #cardAvailable { cursor: pointer; transition: .18s; }
+    #cardAvailable:hover, #cardAvailable:focus-visible { border-color: #C9B8F0; box-shadow: 0 6px 18px rgba(76,29,149,.12); outline: none; }
 
     /* ===== شكل كروت الطلبات ===== */
     .requests .request-card {
@@ -687,7 +691,7 @@
     <p id="techHello">اختار الطلب اللي يناسب شغلك واقبله</p>
 
     <div class="stats">
-      <div class="stat-card">
+      <div class="stat-card" id="cardAvailable" role="button" tabindex="0" aria-controls="paneAvailable" title="شوف الطلبات المتاحة">
         <h3>طلبات متاحة</h3>
         <strong id="availableCount">0</strong>
       </div>
@@ -698,6 +702,9 @@
     </div>
 
     <div class="tech-tabs">
+      <button type="button" class="tech-tab" id="tabAvailable" data-pane="paneAvailable">
+        متاحة <span class="tab-count" id="tabAvailableCount">0</span>
+      </button>
       <button type="button" class="tech-tab on" id="tabOffered" data-pane="paneOffered">
         موجّهة ليّ <span class="tab-count" id="tabOfferedCount">0</span>
       </button>
@@ -708,6 +715,10 @@
         طلباتي <span class="tab-count" id="tabMineCount">0</span>
       </button>
     </div>
+
+    <section class="requests pane" id="paneAvailable">
+      <div id="listAvailable">جاري التحميل...</div>
+    </section>
 
     <section class="requests pane on" id="paneOffered">
       <div id="listOffered">جاري التحميل...</div>
@@ -739,7 +750,7 @@
 /* قائمة الطلبات المضغوطة + مودال التفاصيل
    الكارت الأصلي بيتنقل زي ما هو جوه المودال، فكل الأزرار والوظائف القديمة بتفضل شغالة. */
 (function () {
-  var CFG = {boxes:['listOffered','listNearby','mineList'],cardSel:'.request-card',titleSel:'.card-name',badgeSel:'.status-badge',pairSel:'.card-row',kSel:'.k',vSel:'.v',dotSel:'.chat-dot',subLabels:['رقم الطلب','الجهاز']};
+  var CFG = {boxes:['listAvailable','listOffered','listNearby','mineList'],cardSel:'.request-card',titleSel:'.card-name',badgeSel:'.status-badge',pairSel:'.card-row',kSel:'.k',vSel:'.v',dotSel:'.chat-dot',subLabels:['رقم الطلب','الجهاز']};
 
   var ov = null, body = null, openCard = null;
 

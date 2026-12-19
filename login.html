@@ -299,7 +299,13 @@
         var res = await supabaseClient.auth.resetPasswordForEmail(addr, { redirectTo: redirect });
 
         if (res.error) {
-          alert('حصل خطأ: ' + res.error.message);
+          /* رسالة الخطأ بالإنجليزي من Supabase — بنوريها عربي مفهوم */
+          var em = String(res.error.message || '');
+          if (/rate limit|too many requests|for security purposes/i.test(em)) {
+            alert('جرّبت كتير في وقت قصير — استنى شوية وجرّب تاني.');
+          } else {
+            alert('مش قادرين نبعت لينك الاستعادة دلوقتي، جرّب تاني بعد شوية.');
+          }
           return;
         }
         alert('بعتنالك لينك على ' + addr + '. افتح الإيميل واضغط اللينك وغيّر كلمة السر.');

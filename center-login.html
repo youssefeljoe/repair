@@ -100,6 +100,20 @@
     msgEl.textContent = text;
   }
 
+/* أخطاء Supabase بتيجي بالإنجليزي («Invalid login credentials» / «Database error saving new user»)
+   — بنوري المستخدم عربي مفهوم */
+function authErr(e) {
+  var m = String((e && e.message) || '');
+  var c = String((e && e.code) || '');
+  if (/invalid login credentials/i.test(m) || c === 'invalid_credentials') return 'الإيميل أو الباسورد غلط.';
+  if (/database error saving new user/i.test(m)) return 'مش قادرين ننشئ الحساب دلوقتي، جرّب تاني.';
+  if (/already registered|already been registered|user already exists/i.test(m)) return 'الإيميل ده متسجل قبل كده — ادخل من صفحة الدخول.';
+  if (/email not confirmed/i.test(m)) return 'الإيميل ده لسه مش متأكد.';
+  if (/rate limit|too many requests|for security purposes/i.test(m)) return 'جرّبت كتير في وقت قصير — استنى شوية وجرّب تاني.';
+  if (/password should be|weak password|password is too short/i.test(m)) return 'الباسورد ضعيف — خليه 6 حروف أو أرقام على الأقل.';
+  return 'حصل خطأ مش متوقع، جرّب تاني.';
+}
+
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
 
@@ -116,7 +130,7 @@
 
     if (res.error) {
       btn.disabled = false;
-      show('خطأ في الدخول: ' + res.error.message);
+      show(authErr(res.error));
       return;
     }
 

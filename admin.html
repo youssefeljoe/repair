@@ -797,6 +797,15 @@ window.__codeLine = function (v, extraCss) {
 
     var shown = all.filter(function (t) {
       if (!term) return true;
+      if (/^[0-9]{2,}$/.test(term)) {
+        var cd = String(t.code == null ? '' : t.code).trim();
+        if (cd && (cd === term || cd.indexOf(term) === 0)) return true;
+        if (term.length >= 7) {
+          var ph = String(t.phone || '').replace(/\D/g, '');
+          if (ph && ph.indexOf(term) !== -1) return true;
+        }
+        return false;
+      }
       return [t.full_name, t.phone, t.address, t.specialty, t.email, t.code].some(function (f) {
         return f && String(f).toLowerCase().indexOf(term) !== -1;
       });
@@ -960,6 +969,15 @@ window.__codeLine = function (v, extraCss) {
 
     var shown = all.filter(function (c) {
       if (!term) return true;
+      if (/^[0-9]{2,}$/.test(term)) {
+        var cd = String(c.code == null ? '' : c.code).trim();
+        if (cd && (cd === term || cd.indexOf(term) === 0)) return true;
+        if (term.length >= 7) {
+          var ph = String(c.phone || '').replace(/\D/g, '');
+          if (ph && ph.indexOf(term) !== -1) return true;
+        }
+        return false;
+      }
       return [c.full_name, c.email, c.phone, c.address, c.code].some(function (f) {
         return f && String(f).toLowerCase().indexOf(term) !== -1;
       });
@@ -1429,6 +1447,19 @@ window.__codeLine = function (v, extraCss) {
       msgEl.style.color = '#b91c1c';
       msgEl.textContent = 'حصل خطأ: ' + res.error.message;
       return;
+    }
+    // الفني ما بيظهرش للعملاء غير بعد الموافقة: الموافقة بتفعّله، والرفض بيخفيه.
+    // (الفنيين اللي تحت مركز بيتفعّلوا من لوحة المركز مش من هنا.)
+    if (acc.role === 'technician' && !acc.center_id) {
+      try {
+        var tRes = await supabaseClient.from('technicians')
+          .update({ is_active: status === 'approved' })
+          .eq('user_id', acc.id);
+        if (tRes && tRes.error) {
+          msgEl.style.color = '#b45309';
+          msgEl.textContent = 'تم تغيير حالة الحساب، بس صف الفني ما اتعدّلش: ' + tRes.error.message;
+        }
+      } catch (e) {}
     }
     acc.status = status;
     render();
@@ -2115,6 +2146,8 @@ window.__codeLine = function (v, extraCss) {
           title: r.customer_name || 'طلب',
           meta: txt(r.device_type, r.customer_phone, r.order_no ? ('#' + r.order_no) : '', st),
           fields: [r.customer_name, r.customer_phone, r.device_type, r.status, r.order_no],
+          exact: [r.order_no ? String(r.order_no) : ''],
+          phones: [r.customer_phone],
           uids: [r.customer_id, r.technician_id, r.offered_to]
         };
       }
@@ -2129,7 +2162,9 @@ window.__codeLine = function (v, extraCss) {
           id: r.id,
           title: r.full_name || r.email || 'حساب',
           meta: txt(r.code, r.email, r.phone, role, st),
-          fields: [r.full_name, r.email, r.phone, r.role, r.status, r.governorate, r.city, r.code]
+          fields: [r.full_name, r.email, r.phone, r.role, r.status, r.governorate, r.city, r.code],
+          exact: [r.code],
+          phones: [r.phone]
         };
       }
     },
@@ -2141,7 +2176,9 @@ window.__codeLine = function (v, extraCss) {
           id: r.id,
           title: r.name || 'مركز',
           meta: txt(r.phone, [r.governorate, r.city].filter(Boolean).join(' - '), r.address),
-          fields: [r.name, r.phone, r.governorate, r.city, r.address]
+          fields: [r.name, r.phone, r.governorate, r.city, r.address],
+          exact: [],
+          phones: [r.phone]
         };
       }
     },
@@ -2157,7 +2194,9 @@ window.__codeLine = function (v, extraCss) {
           id: r.id,
           title: r.full_name || 'فني',
           meta: txt(r.code, r.email, r.phone, r.specialty, [r.governorate, r.city].filter(Boolean).join(' - '), r.is_active === false ? 'موقوف' : ''),
-          fields: [r.full_name, r.email, r.phone, r.specialty, r.address, r.governorate, r.city, r.code]
+          fields: [r.full_name, r.email, r.phone, r.specialty, r.address, r.governorate, r.city, r.code],
+          exact: [r.code],
+          phones: [r.phone]
         };
       }
     },
@@ -2171,8 +2210,10 @@ window.__codeLine = function (v, extraCss) {
         return {
           id: r.id,
           title: r.full_name || r.email || 'عميل',
-          meta: txt(r.email, r.phone, r.address),
-          fields: [r.full_name, r.email, r.phone, r.address]
+          meta: txt(r.code, r.email, r.phone, r.address),
+          fields: [r.full_name, r.email, r.phone, r.address, r.code],
+          exact: [r.code],
+          phones: [r.phone]
         };
       }
     },
@@ -2276,6 +2317,7 @@ window.__codeLine = function (v, extraCss) {
     clearBox();
     var secs = activeSections();
     var nq = norm(q), sq = squash(q);
+    var isNum = /^[0-9]{2,}$/.test(String(q || '').replace(/\s/g, ''));
     var total = 0, shown = 0, failed = [];
 
     secs.forEach(function (s) {
@@ -2284,6 +2326,17 @@ window.__codeLine = function (v, extraCss) {
       if (!rows.length) return;
       var hits = rows.filter(function (it) {
         if (__codeUids.length && it.uids && it.uids.some(function (u) { return u && __codeUids.indexOf(String(u)) !== -1; })) return true;
+        if (isNum) {
+          var hitExact = (it.exact || []).some(function (v) {
+            var sv = String(v == null ? '' : v).trim();
+            return sv && (sv === q || sv.indexOf(q) === 0);
+          });
+          if (hitExact) return true;
+          if (q.length >= 7 && (it.phones || []).some(function (v) {
+            return v && String(v).replace(/\D/g, '').indexOf(q) !== -1;
+          })) return true;
+          return false;
+        }
         return it.fields.some(function (f) {
           if (f === null || f === undefined || f === '') return false;
           var h = norm(f);

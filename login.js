@@ -3,6 +3,17 @@ const emailInput = document.getElementById('email');
 const passwordInput = document.getElementById('password');
 const authMessage = document.getElementById('authMessage');
 
+/* أخطاء Supabase بتيجي بالإنجليزي («Invalid login credentials») — بنوري المستخدم عربي مفهوم */
+function authErr(e) {
+  var m = String((e && e.message) || '');
+  var c = String((e && e.code) || '');
+  if (/invalid login credentials/i.test(m) || c === 'invalid_credentials') return 'الإيميل أو الباسورد غلط.';
+  if (/database error saving new user/i.test(m)) return 'مش قادرين ننشئ الحساب دلوقتي، جرّب تاني.';
+  if (/email not confirmed/i.test(m)) return 'الإيميل ده لسه مش متأكد.';
+  if (/rate limit|too many requests|for security purposes/i.test(m)) return 'جرّبت كتير في وقت قصير — استنى شوية وجرّب تاني.';
+  return 'حصل خطأ في الدخول، جرّب تاني.';
+}
+
 var ADMIN_EMAILS = ['yh1608171@gmail.com'];
 
 // بعد الدخول نرجع للصفحة اللي جاي منها — بس صفحات الموقع نفسها (مفيش تحويل لموقع تاني)
@@ -56,7 +67,7 @@ authForm.addEventListener('submit', async function (e) {
   });
 
   if (res.error) {
-    authMessage.textContent = 'خطأ في الدخول: ' + res.error.message;
+    authMessage.textContent = authErr(res.error);
     authMessage.style.color = 'red';
     return;
   }

@@ -430,6 +430,44 @@ async function loadTech() {
   }
 }
 
+/* ===== تحويل حسب الدور =====
+   الصفحة دي ملف الفني. العميل ملوش دعوة بنموذج الفني (ولو حفظ كان بيتعمل له صف فني)،
+   والمركز ملفه في center-profile.html. بنحدد الدور من الجداول مش من الميتاداتا وحدها. */
+async function routeByRole(user) {
+  if (!user || !user.id) return '';
+
+  // مركز؟ (جدول المراكز هو الحكم)
+  try {
+    var c = await supabaseClient.from('centers').select('id').eq('user_id', user.id).maybeSingle();
+    if (c && !c.error && c.data && c.data.id) return 'center-profile.html?id=' + encodeURIComponent(c.data.id);
+  } catch (e) {}
+
+  // أدمن/مشرف؟ يفضل على صفحته
+  try {
+    var adm = await supabaseClient.rpc('is_staff');
+    if (adm && !adm.error && adm.data === true) return 'admin.html';
+  } catch (e) {}
+
+  // الدور المسجّل وقت إنشاء الحساب
+  var role = '';
+  try {
+    var acc = await supabaseClient.from('accounts').select('role').eq('id', user.id).maybeSingle();
+    if (acc && !acc.error && acc.data && acc.data.role) role = String(acc.data.role).toLowerCase();
+  } catch (e) {}
+  if (!role) role = String((user.user_metadata && user.user_metadata.role) || '').toLowerCase();
+
+  if (role === 'technician') return '';
+  if (role === 'customer') return 'cust-profile.html';
+  if (role === 'center') return 'center.html';
+
+  // مفيش دور محفوظ (حساب قديم): لو له صف فني يبقى فني، غير كده عميل
+  try {
+    var t = await supabaseClient.from('technicians').select('id').eq('user_id', user.id).limit(1);
+    if (t && !t.error && t.data && t.data.length) return '';
+  } catch (e) {}
+  return 'cust-profile.html';
+}
+
 async function boot() {
   // بنستنى استرجاع الجلسة الأول (أول حدث من Supabase أو getSession)، وبعدها بنقرر.
   // كده مفيش تحويل لصفحة الدخول قبل ما الجلسة توصل، ومفيش رفة على الريفريش.
@@ -460,6 +498,11 @@ async function boot() {
   const session = await readySession();
   if (!session) { window.location.replace('login.html'); return; }
   ME = session.user;
+
+  // العميل والمركز ليهم صفحاتهم — الفني بس اللي يكمل هنا
+  var goTo = await routeByRole(ME);
+  if (goTo) { window.location.replace(goTo); return; }
+
   $('pEmail').value = ME.email || '';
   await loadTech();
 }

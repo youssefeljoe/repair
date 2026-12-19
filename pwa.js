@@ -55,10 +55,35 @@
     btn.hidden = false;
   }
 
+  /* شكل الزرار: نفس أزرار الهيدر (خلفية بيضا، حدود بنفسجية، نفس الارتفاع والزوايا).
+     قبل كده الزرار كان بيتعمل من غير أي CSS، فكان بيبان كزر HTML خام بإطار أسود. */
+  function ensureStyle() {
+    if (byId('pwaInstallStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'pwaInstallStyle';
+    st.textContent = [
+      '.pwa-install{',
+      'display:none;align-items:center;justify-content:center;gap:6px;',
+      'background:#fff;color:#4C1D95;border:2px solid #E4DBF7;border-radius:10px;',
+      'height:42px;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;',
+      'line-height:1;white-space:nowrap;cursor:pointer;',
+      'box-shadow:0 2px 10px rgba(76,29,149,.05);transition:.18s;',
+      '}',
+      '.pwa-install:not([hidden]){display:inline-flex;}',
+      '.pwa-install:hover{background:#F7F3FF;border-color:#4C1D95;}',
+      '.pwa-install:active{transform:translateY(1px);}',
+      '.pwa-install:focus-visible{outline:2px solid #4C1D95;outline-offset:2px;}',
+      '.pwa-install svg{flex:0 0 auto;}',
+      '@media (max-width:640px){.pwa-install{height:42px;padding:0 10px;font-size:12px;}}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(st);
+  }
+
   /* الزرار موجود في الهيدر، ولو مش موجود بنعمله بنفسنا */
   function ensureButton() {
     btn = byId('pwaInstall');
     if (btn) {
+      btn.classList.add('pwa-install');
       /* علامة على الهيدر بتخلي الزرار ينزل سطر لوحده على الموبايل */
       if (btn.parentNode && btn.parentNode.classList) btn.parentNode.classList.add('has-pwa');
       return btn;
@@ -174,6 +199,7 @@
   });
 
   function boot() {
+    ensureStyle();
     ensureButton();
     if (!btn) return;
 
