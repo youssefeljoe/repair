@@ -179,11 +179,15 @@ function fillCities(gov, keep) {
   function codeDigits(v) {
     return String(v == null ? '' : v).replace(/^\s*[A-Za-z\u0600-\u06FF]\s*[-\u2013\u2014]?\s*/, '').trim();
   }
+  var AC_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15H5A1.5 1.5 0 0 1 3.5 13.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/></svg>';
+  var AC_OK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg>';
   function codeCopy(btn, v) {
     var txt = codeDigits(v);
     function done(ok) {
-      btn.textContent = ok ? 'اتنسخ ✓' : '📋';
-      if (ok) setTimeout(function () { btn.textContent = '📋'; }, 1200);
+      if (!btn) return;
+      btn.innerHTML = ok ? AC_OK : AC_ICON;
+      btn.style.color = ok ? '#16a34a' : '#8A83A3';
+      if (ok) setTimeout(function () { btn.innerHTML = AC_ICON; btn.style.color = '#8A83A3'; }, 1300);
     }
     function fb() {
       try {
@@ -219,15 +223,32 @@ function fillCities(gov, keep) {
     if (!d) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     el.innerHTML = '';
-    el.appendChild(document.createTextNode('كود الحساب: ' + d + ' '));
+    el.style.display = 'inline-flex';
+    el.style.alignItems = 'center';
+    el.style.gap = '5px';
+    el.style.cursor = 'pointer';
+    el.style.userSelect = 'none';
+    el.setAttribute('data-code', d);
+    var t = document.createElement('span');
+    t.textContent = 'ID ' + d;
+    el.appendChild(t);
     var b = document.createElement('button');
     b.type = 'button';
-    b.textContent = '📋';
-    b.title = 'انسخ الكود';
-    b.setAttribute('aria-label', 'انسخ كود الحساب');
-    b.style.cssText = 'background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;padding:0 3px;line-height:1;color:#6D28D9;vertical-align:middle;';
-    b.addEventListener('click', function (e) { e.preventDefault(); codeCopy(b, v); });
+    b.className = 'acode-cp';
+    b.innerHTML = AC_ICON;
+    b.title = 'انسخ';
+    b.setAttribute('aria-label', 'انسخ الـ ID');
+    b.style.cssText = 'background:none;border:none;padding:0;margin:0;display:inline-flex;align-items:center;cursor:pointer;color:#8A83A3;';
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); codeCopy(b, v); });
     el.appendChild(b);
+    el.addEventListener('dblclick', function () { codeCopy(b, v); });
+    var tmr = null;
+    el.addEventListener('touchstart', function () {
+      tmr = setTimeout(function () { codeCopy(b, v); }, 550);
+    }, { passive: true });
+    ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) {
+      el.addEventListener(ev, function () { if (tmr) { clearTimeout(tmr); tmr = null; } }, { passive: true });
+    });
   }
 
 function fillForm() {
