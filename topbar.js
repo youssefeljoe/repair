@@ -461,13 +461,14 @@
     var accKey = '';
     function applyRecord(u, rec, role) {
       if (!rec || !String(rec.name || '').trim()) { hideRow(); return; }
-      var key = [rec.name, rec.photo || '', role || ''].join('|');
+      // الكود جزء من المفتاح — من غيره الصف المحفوظ في الكاش كان بيمنع رسم الـ ID
+      var key = [rec.name, rec.photo || '', role || '', rec.code || ''].join('|');
       if (key === accKey) return;
       accKey = key;
       paint(rec.name, rec.photo, role);
       paintCode(rec.code);
       setChipUid(row.querySelector('.tb-acc-tx b'), u && u.id);
-      writeCache({ id: u && u.id, name: rec.name, photo: rec.photo, role: role || '', verified: rec.verified === true });
+      writeCache({ id: u && u.id, name: rec.name, photo: rec.photo, role: role || '', verified: rec.verified === true, code: rec.code || '' });
       row.__tbPainted = true;
       row.style.display = '';
       row.style.visibility = '';
