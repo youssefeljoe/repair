@@ -479,6 +479,9 @@
     var lastPaint = { name: '', photo: '', role: '' };
     var STAFF = '';   // 'admin' لو الحساب مالك أو مشرف (الاتنين ليهم نفس العلامة)
 
+    var CP_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15H5A1.5 1.5 0 0 1 3.5 13.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/></svg>';
+    var CP_OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg>';
+
     function paintCode(code) {
       var el = row.querySelector('.tb-acc-id');
       if (!el) return;
@@ -492,15 +495,40 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'cp';
-      b.textContent = 'نسخ';
+      b.setAttribute('title', 'انسخ');
+      b.setAttribute('aria-label', 'انسخ الـ ID');
+      b.innerHTML = CP_ICON;
+      b.style.cssText = 'background:none;border:none;padding:0;margin:0;display:inline-flex;align-items:center;cursor:pointer;color:inherit;opacity:.85;font-family:inherit;';
       b.addEventListener('click', function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        copyText(val);
-        b.textContent = 'اتنسخ ✓';
-        setTimeout(function () { b.textContent = 'نسخ'; }, 1400);
+        copyCode(val, b);
       });
       el.appendChild(b);
+
+      // دبل كليك أو ضغطة مطولة على سطر الـ ID بينسخو
+      if (!el.__cpWired) {
+        el.__cpWired = true;
+        el.addEventListener('dblclick', function (ev) {
+          ev.preventDefault();
+          copyCode(val, el.querySelector('.cp'));
+        });
+        var tmr = null;
+        el.addEventListener('touchstart', function () {
+          tmr = setTimeout(function () { copyCode(val, el.querySelector('.cp')); }, 550);
+        }, { passive: true });
+        ['touchend', 'touchmove', 'touchcancel'].forEach(function (evn) {
+          el.addEventListener(evn, function () { if (tmr) { clearTimeout(tmr); tmr = null; } }, { passive: true });
+        });
+      }
+    }
+
+    function copyCode(val, btn) {
+      copyText(val);
+      if (!btn) return;
+      btn.innerHTML = CP_OK;
+      btn.style.color = '#7CE38B';
+      setTimeout(function () { btn.innerHTML = CP_ICON; btn.style.color = ''; }, 1300);
     }
 
     function copyText(v) {
@@ -1453,6 +1481,7 @@
   var BELL_CSS = [
     '.notif-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;border:2px solid #E4DBF7;background:#fff;color:#4C1D95;cursor:pointer;padding:0;flex:0 0 auto;}',
     '.notif-bell:hover{border-color:#4C1D95;background:#F7F3FF;}',
+    '.notif-bell svg{width:20px;height:20px;display:block;flex:0 0 auto;}',
     '.notif-bell .nc{position:absolute;top:-6px;inset-inline-start:-6px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;min-width:19px;height:19px;border-radius:999px;display:none;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;}',
     '.bell-panel{position:fixed;top:84px;left:12px;width:400px;max-width:calc(100vw - 24px);max-height:min(72vh,560px);background:#fff;border:1px solid #EAE4F7;border-radius:16px;box-shadow:0 18px 50px rgba(20,10,40,.22);z-index:9600;display:none;flex-direction:column;overflow:hidden;}',
     '.bell-panel.on{display:flex;}',
