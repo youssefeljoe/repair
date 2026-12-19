@@ -33,6 +33,33 @@ const FILTERS = [
 let allRequests = [];
 let currentFilter = 'all';
 let searchTerm = '';
+
+/* خريطة الـ ID: user_id → الكود، عشان البحث في الطلبات يشتغل بالـ ID كمان */
+let codeByUid = {};
+async function loadAccountCodes() {
+  try {
+    const [t, c] = await Promise.all([
+      supabaseClient.from('technicians').select('user_id, code').limit(1000),
+      supabaseClient.from('customers').select('user_id, code').limit(1000)
+    ]);
+    [t, c].forEach(function (res) {
+      ((res && res.data) || []).forEach(function (r) {
+        if (r && r.user_id && r.code !== null && r.code !== undefined) {
+          codeByUid[String(r.user_id)] = String(r.code);
+        }
+      });
+    });
+  } catch (e) {}
+}
+function codesOfRequest(req) {
+  const ids = [req.customer_id, req.technician_id, req.offered_to];
+  const out = [];
+  ids.forEach(function (id) {
+    const c = id ? codeByUid[String(id)] : null;
+    if (c) out.push(c);
+  });
+  return out;
+}
 let filterBar = null;
 let searchBox = null;
 
@@ -61,7 +88,8 @@ function matchesSearch(req, term) {
   const fields = [req.customer_name, req.customer_phone, req.device_type,
                   req.problem, req.problem_description, req.customer_address,
                   req.order_no ? String(req.order_no) : '',
-                  req.order_no ? ('#' + req.order_no) : ''];
+                  req.order_no ? ('#' + req.order_no) : '',
+                  codesOfRequest(req).join(' ')];
   return fields.some(function (f) {
     return f && String(f).toLowerCase().indexOf(t) !== -1;
   });
@@ -73,7 +101,7 @@ function buildSearchBox() {
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'search-input';
-  input.placeholder = 'ابحث بالاسم أو التليفون أو رقم الطلب أو الجهاز';
+  input.placeholder = 'ابحث بالاسم أو التليفون أو رقم الطلب أو الجهاز أو الـ ID';
   input.addEventListener('input', function () {
     searchTerm = input.value.trim();
     render();
@@ -292,6 +320,7 @@ async function loadRepairRequests() {
 (async function init() {
   const allowed = await checkAuth();
   if (!allowed) return;
+  await loadAccountCodes();
   await loadRepairRequests();
 })();
 

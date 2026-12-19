@@ -1559,6 +1559,17 @@
     } catch (e) {}
   }
 
+  function killOtherBells() {
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll('.notif-bell, #bellBtn, .bell-btn, .ad-bell'), function (n) {
+        if (!n || n === bellEl || n.id === 'notifBell') return;
+        if (n.closest && n.closest('#tbDrawer')) return;
+        n.style.display = 'none';
+        n.setAttribute('aria-hidden', 'true');
+      });
+    } catch (e) {}
+  }
+
   function buildBell(user) {
     if (document.getElementById('notifBell')) return;
     var holder = document.querySelector('.header-actions');
@@ -1582,14 +1593,13 @@
     else holder.insertBefore(bellEl, tg);
     bellCnt = bellEl.querySelector('.nc');
 
-    // نشيل أي جرس تاني في الصفحة (زي جرس لوحة الأدمن القديم) عشان مايبقاش فيه اتنين
-    try {
-      Array.prototype.forEach.call(document.querySelectorAll('.notif-bell, #bellBtn, .bell-btn'), function (n) {
-        if (!n || n === bellEl || n.id === 'notifBell') return;
-        if (n.closest && n.closest('#tbDrawer')) return;
-        n.style.display = 'none';
-      });
-    } catch (e) {}
+    // نشيل أي جرس تاني في الصفحة (زي جرس لوحة الأدمن القديم .ad-bell) عشان مايبقاش فيه اتنين
+    killOtherBells();
+    // جرس لوحة الأدمن بيتعمل بعد شوية (بعد ما الجلسة تتأكد)، فبنعيد المحاولة كام مرة
+    setTimeout(killOtherBells, 400);
+    setTimeout(killOtherBells, 1200);
+    setTimeout(killOtherBells, 2500);
+    setTimeout(killOtherBells, 4500);
 
     bellPanel = bellEl2('div', 'bell-panel');
     bellPanel.id = 'notifPanel';
