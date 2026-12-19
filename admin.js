@@ -45,7 +45,11 @@ async function loadAccountCodes() {
     [t, c].forEach(function (res) {
       ((res && res.data) || []).forEach(function (r) {
         if (r && r.user_id && r.code !== null && r.code !== undefined) {
-          codeByUid[String(r.user_id)] = String(r.code);
+          var uid = String(r.user_id);
+          var code = String(r.code);
+          // نفس الحساب ممكن يكون له كود كفني وكود كعميل — بنخلي الاتنين يشتغلوا في البحث
+          if (!codeByUid[uid]) codeByUid[uid] = code;
+          else if ((' ' + codeByUid[uid] + ' ').indexOf(' ' + code + ' ') === -1) codeByUid[uid] += ' ' + code;
         }
       });
     });
