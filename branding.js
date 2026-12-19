@@ -89,6 +89,7 @@
   /* أيقونة التطبيق المثبتة تتبع اللوجو المرفوع: بنبدّل المانيفست في الذاكرة
      على أيقونات التخزين المولّدة من اللوجو (نفس المقاسات اللي branding-admin بيعملها). */
   function swapManifest() {
+    return;   /* متعطّلة بالقصد — شوف التعليق عند النداء */
     if (!state.url) return;
     try {
       var mf = document.querySelector('link[rel="manifest"]');
@@ -189,7 +190,9 @@
     if (state.url) {
       setLink('icon', iconUrl('icon-192.png'), '192x192');
       setLink('apple-touch-icon', iconUrl('apple-touch-icon.png'), '180x180');
-      swapManifest();
+      /* مهم: مبنستبدلش المانيفست بأي Blob — كروم مش بيعرف يثبّت التطبيق
+         بمانيفست من نوع blob: والزرار بيختفي من غير ما يثبت حاجة.
+         المانيفست بقى ملف ثابت وبيشاور على أيقونات التخزين بنفسه. */
     }
     showSplash(state.url);
   }
