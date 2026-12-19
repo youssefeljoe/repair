@@ -6,6 +6,12 @@
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>REPAIR | لوحة التحكم</title>
 <link rel="stylesheet" href="style.css">
+<script id="admNumFn">/* أرقام عربية/فارسية → إنجليزية: البحث لازم يشتغل والكيبورد عربي */
+window.admNum = function (v) {
+  return String(v == null ? '' : v)
+    .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+};</script>
 <script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
 (function(){try{
  var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
@@ -792,7 +798,7 @@ window.__codeLine = function (v, extraCss) {
   }
 
   function render() {
-    var term = searchEl.value.trim().toLowerCase();
+    var term = (window.admNum ? window.admNum(searchEl.value) : searchEl.value).trim().toLowerCase();
     listEl.innerHTML = '';
 
     var shown = all.filter(function (t) {
@@ -964,7 +970,7 @@ window.__codeLine = function (v, extraCss) {
   }
 
   function render() {
-    var term = searchEl.value.trim().toLowerCase();
+    var term = (window.admNum ? window.admNum(searchEl.value) : searchEl.value).trim().toLowerCase();
     listEl.innerHTML = '';
 
     var shown = all.filter(function (c) {
@@ -2112,7 +2118,7 @@ window.__codeLine = function (v, extraCss) {
 
   /* ---------- تطبيع عربي: تشكيل، همزات، ى/ي، ة/ه، مسافات ---------- */
   function norm(v) {
-    var s = String(v == null ? '' : v).toLowerCase();
+    var s = (window.admNum ? window.admNum(v) : String(v == null ? '' : v)).toLowerCase();
     s = s.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
     s = s.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
     s = s.replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647');

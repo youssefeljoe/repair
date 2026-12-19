@@ -86,16 +86,24 @@ function matchesStatus(req, key) {
   return s === key;
 }
 
+/* أرقام عربية/فارسية → إنجليزية، عشان البحث يشتغل والكيبورد عربي */
+function admNum(v) {
+  return String(v == null ? '' : v)
+    .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+}
+
 function matchesSearch(req, term) {
   if (!term) return true;
-  const t = term.toLowerCase();
+  const t = admNum(term).toLowerCase();
   const fields = [req.customer_name, req.customer_phone, req.device_type,
                   req.problem, req.problem_description, req.customer_address,
                   req.order_no ? String(req.order_no) : '',
                   req.order_no ? ('#' + req.order_no) : '',
-                  codesOfRequest(req).join(' ')];
+                  req.id,
+                  codesOfRequest(req).join(' ')].map(admNum);
   return fields.some(function (f) {
-    return f && String(f).toLowerCase().indexOf(t) !== -1;
+    return f && f.toLowerCase().indexOf(t) !== -1;
   });
 }
 
@@ -259,9 +267,25 @@ function render() {
   if (!requestsList) return;
   requestsList.innerHTML = '';
 
-  const shown = allRequests.filter(function (r) {
+  let shown = allRequests.filter(function (r) {
     return matchesStatus(r, currentFilter) && matchesSearch(r, searchTerm);
   });
+
+  /* لو بتبحث ومفيش نتايج جوه الحالة المختارة، بندوّر في كل الحالات
+     عشان رقم الطلب يظهر مهما كانت حالته */
+  let relaxed = false;
+  if (!shown.length && searchTerm) {
+    const alt = allRequests.filter(function (r) { return matchesSearch(r, searchTerm); });
+    if (alt.length) { shown = alt; relaxed = true; }
+  }
+
+  if (relaxed) {
+    const note = document.createElement('div');
+    note.className = 'adm-sub';
+    note.style.cssText = 'margin:0 0 10px;font-size:13px;color:#8a6d3b';
+    note.textContent = 'مفيش نتايج جوه الحالة المختارة — دي النتايج في كل الحالات.';
+    requestsList.appendChild(note);
+  }
 
   if (shown.length === 0) {
     requestsList.textContent = 'لا توجد طلبات مطابقة';
