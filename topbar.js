@@ -11,7 +11,6 @@
 
   var SITE = [
     { text: 'الرئيسية',    href: 'index.html',           keys: ['index.html', 'index.html#home', '#home'] },
-    { text: 'خدماتنا',     href: 'index.html#services',   keys: ['index.html#services', '#services'] },
     { text: 'شركائنا',     href: 'index.html#technicians', keys: ['index.html#technicians', '#technicians'] },
     { text: 'فنيين',       href: 'technicians.html',      keys: ['technicians.html'] },
     { text: 'من نحن',      href: 'index.html#about',      keys: ['index.html#about', '#about'] },
@@ -21,6 +20,7 @@
   var menu = null;
   var LAST_ROLE = '';   // آخر دور معروف (tech / center_tech / customer / admin) — بيستخدمه بند «طلباتي»
   var DYN = [];   // بنود القائمة اللي بتتضاف من لوحة الأدمن (جدول nav_links)
+  var DRAWER_HIDE = { 'الرسائل': 1, 'الخدمات': 1, 'خدماتنا': 1 };   // دول في البار السفلي بس
   var NAV = null;  // كل بنود القائمة من الجدول (أساسي + مضاف). null = استخدم القائمة الثابتة
   var lastOrder = '';
   var toggle = null;
@@ -1203,6 +1203,8 @@
         var label = String(r.label || '').trim();
         var href = String(r.url || '').trim();
         if (!label || !href) return;
+        if (DRAWER_HIDE[label]) return;
+        if (/messages\.html|services\.html|index\.html#services|^#services/i.test(href)) return;
         var a = document.createElement('a');
         a.href = href;
         a.textContent = label;
@@ -1875,9 +1877,66 @@
     bellBusy = false;
   }
 
+
+  /* ===== البار السفلي: ٤ تابات (الرئيسية · الخدمات · الرسائل · العروض) =====
+     بيظهر في صفحات التابات الأربعة بس — مش في لوحة التحكم ولا صفحات الحسابات. */
+  var TABCSS = ".tb-tabs{position:fixed;inset-inline:0;bottom:0;z-index:9300;display:flex;align-items:stretch;justify-content:space-around;gap:2px;background:rgba(255,255,255,.97);border-top:1px solid #EDE7FB;box-shadow:0 -6px 22px rgba(76,29,149,.10);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}" +
+    ".tb-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-decoration:none !important;color:#8A83A3 !important;font-size:10.5px;font-weight:800;border-radius:12px;min-height:46px;-webkit-tap-highlight-color:transparent;background:none !important;border:none !important;}" +
+    ".tb-tab .ti{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;}" +
+    ".tb-tab .ti svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}" +
+    ".tb-tab b{font-size:10.5px;font-weight:800;line-height:1;}" +
+    ".tb-tab.on{color:#4C1D95 !important;}" +
+    ".tb-tab.on .ti{background:#F1EAFE;border-radius:10px;}" +
+    ".tb-tab.on::after{content:'';width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
+    "html.tb-has-tabs body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));}" +
+    "@media (min-width:861px){.tb-tabs{inset-inline:auto;left:50%;transform:translateX(-50%);bottom:18px;width:auto;max-width:460px;border:1px solid #E4D8FB;border-radius:999px;padding:7px 10px;gap:4px;box-shadow:0 12px 34px rgba(76,29,149,.18);}" +
+    ".tb-tab{flex:0 0 auto;flex-direction:row;gap:7px;padding:8px 16px;border-radius:999px;min-height:0;}" +
+    ".tb-tab b{font-size:12.5px;}.tb-tab.on{background:#F1EAFE !important;}.tb-tab.on::after{display:none;}" +
+    "html.tb-has-tabs body{padding-bottom:84px;}}";
+
+  var TABS = [
+    { t: 'الرئيسية', h: 'index.html',    p: ['', 'index.html'],    d: 'M3 10.6 12 3l9 7.6M5.5 9.6V21h13V9.6' },
+    { t: 'الخدمات',  h: 'services.html', p: ['services.html'],     d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
+    { t: 'الرسائل',  h: 'messages.html', p: ['messages.html'],     d: 'M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z' },
+    { t: 'العروض',   h: 'offers.html',   p: ['offers.html'],       d: 'M20.6 12.3 12.3 20.6a2 2 0 0 1-2.8 0L3.4 14.5a2 2 0 0 1-.6-1.4V4.6a1.2 1.2 0 0 1 1.2-1.2h8.5a2 2 0 0 1 1.4.6l6.7 6.7a1.2 1.2 0 0 1 0 1.6z' }
+  ];
+
+  function buildTabs() {
+    try {
+      if (!document.body || document.getElementById('tbTabs')) return;
+      var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      if (here === '') here = 'index.html';
+      var hit = null;
+      for (var i = 0; i < TABS.length; i++) { if (TABS[i].p.indexOf(here) !== -1) { hit = TABS[i]; break; } }
+      if (!hit) return;   // الصفحة مش من التابات → مفيش بار سفلي
+
+      if (!document.getElementById('tbTabsCss')) {
+        var st = document.createElement('style');
+        st.id = 'tbTabsCss';
+        st.textContent = TABCSS;
+        (document.head || document.documentElement).appendChild(st);
+      }
+      var nav = document.createElement('nav');
+      nav.id = 'tbTabs';
+      nav.className = 'tb-tabs';
+      nav.setAttribute('aria-label', 'تنقل سريع');
+      TABS.forEach(function (it) {
+        var a = document.createElement('a');
+        a.className = 'tb-tab' + (it === hit ? ' on' : '');
+        a.href = it.h;
+        if (it === hit) a.setAttribute('aria-current', 'page');
+        a.innerHTML = '<span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + it.d + '"/></svg></span><b>' + it.t + '</b>';
+        nav.appendChild(a);
+      });
+      document.body.appendChild(nav);
+      document.documentElement.className += ' tb-has-tabs';
+    } catch (e) {}
+  }
+
   function boot() {
     try { linkLogo(); } catch (e) {}
     try { stickyHeader(); } catch (e) {}
+    try { buildTabs(); } catch (e) {}
     if (build()) return;
     var tries = 0;
     var t = setInterval(function () {

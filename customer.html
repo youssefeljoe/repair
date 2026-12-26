@@ -589,6 +589,13 @@ async function boot() {
       card.appendChild(cbtn);
     }
 
+    if (!r.technician_id) {
+      /* قاعدة الشات: مفيش رسايل قبل ما فني يقبل الطلب */
+      const hint = el('div', 'tech-note');
+      hint.textContent = 'الشات مع الفني بيفتح بعد ما فني يقبل طلبك.';
+      card.appendChild(hint);
+    }
+
     if (st === 'done' || st === 'completed') {
       card.appendChild(buildRateBox(r));
     }
@@ -730,6 +737,15 @@ document.addEventListener('click', async function (e) {
   const btn = e.target;
   const text = (ta.value || '').trim();
   if (!text || !chatReqId) return;
+  /* الشات بين صاحب الطلب والفني اللي قبله بس — مفيش رسايل قبل القبول */
+  var chatRow = null;
+  for (var ci = 0; ci < (CUST_ROWS || []).length; ci++) {
+    if (String(CUST_ROWS[ci].id) === String(chatReqId)) { chatRow = CUST_ROWS[ci]; break; }
+  }
+  if (!chatRow || !chatRow.technician_id) {
+    alert('الشات بيفتح بعد ما فني يقبل طلبك.');
+    return;
+  }
 
   btn.disabled = true;
   const { error } = await supabaseClient.from('request_messages').insert([{
@@ -741,7 +757,13 @@ document.addEventListener('click', async function (e) {
   }]);
   btn.disabled = false;
 
-  if (error) { alert('الرسالة مبعتتش: ' + devErr(error)); return; }
+  if (error) {
+    const em = String(error.message || '');
+    if (em.indexOf('chat_not_accepted') !== -1) { alert('الشات بيفتح بعد ما فني يقبل طلبك.'); return; }
+    if (em.indexOf('chat_not_party') !== -1) { alert('الشات ده مش بتاعك.'); return; }
+    alert('الرسالة مبعتتش: ' + devErr(error));
+    return;
+  }
   if (window.repairPush) window.repairPush.notify(chatReqId, 'chat');
   ta.value = '';
   await loadChat();

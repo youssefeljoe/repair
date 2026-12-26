@@ -166,6 +166,10 @@ body.ofm-lock { overflow:hidden; }
 #ordersFeed.saha .of-row.is-both::before { background:#f49b36; }
 @media (max-width:359px) { #ordersFeed.saha .of-list { grid-template-columns:1fr; } }
 #ordersFeed.saha .of-row { border-radius:14px; }
+/* ===== تنبيه: عندك طلب انت صاحبه — مش بيظهر في الساحة ===== */
+.saha-note { display:none; background:#FFF7EC; border:1px solid #F7D9AE; color:#92400E; font-size:12.5px; font-weight:700; border-radius:12px; padding:10px 12px; margin:0 0 12px; line-height:1.8; }
+.saha-note.on { display:block; }
+.saha-note a { color:#92400E; text-decoration:underline; font-weight:800; }
 </style>
 </head>
 <body>
@@ -236,6 +240,7 @@ body.ofm-lock { overflow:hidden; }
       </select>
     </div>
 
+    <div class="saha-note" id="myOwnNote"></div>
     <div class="of-list" id="ofList"><div class="of-empty">جاري تحميل الطلبات…</div></div>
   </section>
 </main>
@@ -259,6 +264,8 @@ body.ofm-lock { overflow:hidden; }
      عشان الطلبات العامة بقت في الفيد ده بدل تاب «طلبات عامة». */
   var ME = null;        /* فني أو أدمن */
   var ME_CUST = null;   /* عميل مسجّل — بيشوف الطلبات بس، من غير أي أزرار */
+  var MY_UID = null;    /* أي حساب فاتح (حتى لو فني) — صاحب الطلب */
+  var MY_OPEN = 0;      /* عدد طلباته المفتوحة اللي اتشالت من الساحة */
   try {
     if (supabaseClient.auth && supabaseClient.auth.getSession) {
       supabaseClient.auth.getSession().then(async function (r) {
@@ -266,6 +273,7 @@ body.ofm-lock { overflow:hidden; }
         var u = (s && s.user) || null;
         var meta = (u && u.user_metadata) || {};
         var em = String((u && u.email) || '').toLowerCase();
+        MY_UID = u ? u.id : null;
         if (u && (meta.role === 'technician' || meta.role === 'admin' || em === 'yh1608171@gmail.com')) {
           ME = u.id;
           try {
@@ -280,6 +288,8 @@ body.ofm-lock { overflow:hidden; }
         } else if (u) {
           ME_CUST = u.id;
         }
+        /* عرفنا مين فاتح — نعيد التحميل عشان طلباته هو ما تظهرش في الساحة */
+        try { refresh(); } catch (e) {}
       }).catch(function () {});
     }
   } catch (e) {}
@@ -350,6 +360,14 @@ body.ofm-lock { overflow:hidden; }
      وحالته «new» (أو فاضية). الطلب الموجّه لفني معيّن يفضل متاح برضه زي ما الصفحة بتعامله. */
   function isOpen(r) {
     return !!r && !r.technician_id && (!r.status || r.status === 'new');
+  }
+
+  /* ===== صاحب الطلب =====
+     أي حساب بيعمل طلب بيبقى هو «العميل» على الطلب ده (customer_id).
+     فطلبه: مايظهرش في ساحة الطلبات، ومايشوفش زرار قبول عليه. */
+  function isMine(r) {
+    if (!MY_UID || !r || !r.customer_id) return false;
+    return String(r.customer_id) === String(MY_UID);
   }
 
   function byDate(a, b) {
@@ -424,14 +442,17 @@ body.ofm-lock { overflow:hidden; }
     var nmTxt = document.createElement('span');
     nmTxt.className = 'of-name-t';
     nm.appendChild(nmTxt);
-    nm.style.cursor = 'pointer';
-    nm.title = 'افتح بروفايل العميل';
-    nm.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var cid = nm.getAttribute('data-cid');
-      if (cid) location.href = 'user-profile.html?id=' + encodeURIComponent(cid);
-    });
+    /* بروفايل العميل للمسجّلين بس — الزائر بيشوف الاسم نص عادي: مفيش لينك ولا لمسة ولا تحويل */
+    if (MY_UID && r.customer_id) {
+      nm.style.cursor = 'pointer';
+      nm.title = 'افتح بروفايل العميل';
+      nm.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var cid = nm.getAttribute('data-cid');
+        if (cid) location.href = 'user-profile.html?id=' + encodeURIComponent(cid);
+      });
+    }
     head.appendChild(nm);
     btn.appendChild(head);
 
@@ -533,6 +554,7 @@ body.ofm-lock { overflow:hidden; }
   function render() {
     var view = rows.filter(matchQ);
     paintCount(view.length);
+    paintOwnNote();
     if (!view.length) {
       list.innerHTML = '<div class="of-empty">' + (rows.length
         ? 'مفيش طلبات مطابقة. جرّب محافظة تانية أو امسح البحث.'
@@ -542,6 +564,16 @@ body.ofm-lock { overflow:hidden; }
     list.innerHTML = '';
     view.forEach(function (r) { list.appendChild(rowEl(r)); });
     try { primeCustomers(view).then(paintRowNames); } catch (e) {}
+  }
+
+  /* تنبيه صغير فوق القايمة: عندك طلبات مفتوحة انت صاحبها — مش بتظهر هنا */
+  function paintOwnNote() {
+    var box = document.getElementById('myOwnNote');
+    if (!box) return;
+    if (!MY_OPEN) { box.className = 'saha-note'; box.textContent = ''; return; }
+    box.className = 'saha-note on';
+    var n = MY_OPEN === 1 ? 'طلب واحد مفتوح' : (MY_OPEN === 2 ? 'طلبين مفتوحين' : MY_OPEN + ' طلبات مفتوحة');
+    box.innerHTML = 'عندك ' + n + ' انت صاحبه — مش بيظهر في الساحة. تابع حالته من <a href="customer.html">طلباتي</a>.';
   }
 
   /* بيكتب اسم العميل وعلامة توثيقه في كل صف قايمة (بعد ما CUST_INFO يتعبّى) */
@@ -778,7 +810,7 @@ body.ofm-lock { overflow:hidden; }
       for (var i = 0; i < rows.length; i++) { if (String(rows[i].id) === id) { at = i; break; } }
       if (at >= 0) rows[at] = r; else rows.push(r);
     });
-    rows = rows.filter(isOpen).sort(rankRows).slice(0, MAX);
+    rows = rows.filter(function (r) { return isOpen(r) && !isMine(r); }).sort(rankRows).slice(0, MAX);
   }
 
   function drop(id) {
@@ -799,6 +831,7 @@ body.ofm-lock { overflow:hidden; }
         res = await supabaseClient.from(src).select(COLS_TABLE).eq('status', 'new').order('created_at', { ascending: false }).limit(MAX);
       }
       var data = (res && res.data) ? res.data : [];
+      MY_OPEN = (data || []).filter(function (r) { return isMine(r) && isOpen(r); }).length;
       rows = [];
       merge(data);
       render();
@@ -806,7 +839,7 @@ body.ofm-lock { overflow:hidden; }
   }
 
   function addLive(r) {
-    if (!r || !isOpen(r)) return;
+    if (!r || !isOpen(r) || isMine(r)) return;
     var id = String(r.id);
     var known = false;
     for (var i = 0; i < rows.length; i++) { if (String(rows[i].id) === id) { known = true; break; } }
@@ -879,6 +912,7 @@ body.ofm-lock { overflow:hidden; }
      فبيختفي من الفيد على طول ويروح في «طلباتي» في لوحة الفني. */
   function takeJob(r, btn) {
     if (!ME) return;
+    if (isMine(r)) { toast('ده طلبك انت — مينفعش تقبله.'); return; }
     btn.disabled = true;
     btn.textContent = 'جاري القبول…';
     Promise.resolve(supabaseClient.from('repair_requests')
@@ -890,6 +924,12 @@ body.ofm-lock { overflow:hidden; }
         if (res && res.error) {
           btn.disabled = false;
           btn.textContent = 'قبول الطلب';
+          if (String(res.error.message || '').indexOf('self_accept') !== -1) {
+            toast('ده طلبك انت — مينفعش تقبله.');
+            drop(r.id);
+            closeModal();
+            return;
+          }
           toast('مش عارفين نقبل الطلب دلوقتي — جرّب تاني.');
           return;
         }
@@ -936,7 +976,10 @@ body.ofm-lock { overflow:hidden; }
     lines.forEach(function (l) {
       html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>';
     });
-    if (ME) {
+    if (isMine(r)) {
+      /* صاحب الطلب: مفيش زرار قبول على طلبه — يتابعه من «طلباتي» */
+      html += '<div class="ofm-cta"><a class="a2" href="customer.html">تابع طلبك في «طلباتي»</a></div>';
+    } else if (ME) {
       html += '<div class="ofm-cta"><button type="button" class="a1" id="ofmAccept">قبول الطلب</button><a class="a2" href="technician.html">لوحة طلباتي</a></div>';
     } else if (ME_CUST) {
       /* عميل مسجّل: بيشوف الطلب وبياناته وبس — مفيش «أنا فني» ولا قبول طلب */
@@ -953,7 +996,7 @@ body.ofm-lock { overflow:hidden; }
       nk.textContent = 'العميل';
       var nv = document.createElement('b');
       nv.textContent = custName;
-      if (cid) {
+      if (cid && MY_UID) {
         nv.style.cursor = 'pointer';
         nv.style.fontWeight = '800';
         nv.style.color = '#3B1578';

@@ -284,12 +284,22 @@ function buildCard(req, withAccept, userId) {
   actions.className = 'card-actions';
 
   if (withAccept) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn-accept';
-    btn.textContent = 'قبول الطلب';
-    btn.addEventListener('click', function () { acceptRequest(req.id, userId, btn); });
-    actions.appendChild(btn);
+    if (String(req.customer_id || '') === String(userId)) {
+      /* طلبه هو — مفيش زرار قبول على طلبه */
+      const ownTag = document.createElement('span');
+      ownTag.className = 'mine-tag';
+      ownTag.textContent = 'ده طلبك انت — مينفعش تقبله';
+      ownTag.style.background = '#FFF7EC';
+      ownTag.style.color = '#92400E';
+      actions.appendChild(ownTag);
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-accept';
+      btn.textContent = 'قبول الطلب';
+      btn.addEventListener('click', function () { acceptRequest(req.id, userId, btn); });
+      actions.appendChild(btn);
+    }
   } else {
     // طلباتي: تحكم بسيط على الطلب
     if (st === 'accepted') {
@@ -345,6 +355,12 @@ function fillBox(box, items, withAccept, userId, emptyText) {
 }
 
 async function acceptRequest(id, userId, btn) {
+  /* صاحب الطلب مايقبلش طلبه — والسيرفر بيرفض كمان (تريجر self_accept) */
+  const cardEl = document.querySelector('.request-card[data-req-id="' + id + '"]');
+  if (cardEl && String(cardEl.getAttribute('data-cust-uid') || '') === String(userId)) {
+    alert('ده طلبك انت — مينفعش تقبله.');
+    return;
+  }
   btn.disabled = true;
   btn.textContent = 'جاري القبول...';
 
@@ -357,6 +373,11 @@ async function acceptRequest(id, userId, btn) {
     .select('id');
 
   if (error) {
+    if (String(error.message || '').indexOf('self_accept') !== -1) {
+      alert('ده طلبك انت — مينفعش تقبله.');
+      await loadRequests(userId);
+      return;
+    }
     alert('مش قادر أقبل الطلب: ' + devErr(error));
     btn.disabled = false;
     btn.textContent = 'قبول الطلب';
@@ -491,9 +512,12 @@ async function loadRequests(userId) {
 
   const rows = data || [];
 
-  // المتاح لأي فني (لسه محدش قبله)
+  // المتاح لأي فني (لسه محدش قبله) — ومن غير طلبات الفني نفسه
   const free = rows.filter(function (r) {
-    return !r.technician_id && (!r.status || r.status === 'new');
+    if (r.technician_id) return false;
+    if (r.status && r.status !== 'new') return false;
+    /* صاحب الطلب مش من حقه يقبل طلبه ولا يشوفه في المتاح */
+    return String(r.customer_id || '') !== String(userId);
   });
 
   // الموجّه ليّ: المركز وجّههولي (offered_to = أنا)
@@ -728,6 +752,11 @@ document.addEventListener('click', async function (e) {
   const btn = e.target;
   const text = (ta.value || '').trim();
   if (!text || !chatReq) return;
+  /* الشات بين صاحب الطلب والفني اللي قبله بس — مفيش رسايل قبل القبول */
+  if (!chatReq.technician_id || String(chatReq.technician_id) !== String(MYID)) {
+    alert('الشات بيفتح بعد ما تقبل الطلب.');
+    return;
+  }
 
   btn.disabled = true;
   const { error } = await supabaseClient.from('request_messages').insert([{
@@ -740,6 +769,9 @@ document.addEventListener('click', async function (e) {
   btn.disabled = false;
 
   if (error) {
+    const em = String(error.message || '');
+    if (em.indexOf('chat_not_accepted') !== -1) { alert('الشات بيفتح بعد ما تقبل الطلب.'); return; }
+    if (em.indexOf('chat_not_party') !== -1) { alert('الشات ده مش بتاعك.'); return; }
     alert('الرسالة مبعتتش: ' + devErr(error));
     return;
   }
@@ -911,7 +943,7 @@ async function refreshBell() {
         .limit(20);
       if (off && !off.error && off.data) {
         OFFERED_REQS = off.data.filter(function (r) {
-          return !r.technician_id && (!r.status || r.status === 'new');
+          return !r.technician_id && (!r.status || r.status === 'new') && String(r.customer_id || '') !== String(MYID);
         });
       }
     } catch (e) {}
