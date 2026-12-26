@@ -117,6 +117,29 @@
   .cmt-login a { color:#4C1D95; }
   .cmt-replying { background:#F5F1FF; border:1px solid #E4DBF7; border-radius:10px; padding:7px 10px; font-size:12px; color:#4C1D95; font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:8px; }
   .cmt-replying button { background:none; border:none; color:#6D28D9; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; margin-inline-start:auto; }
+
+/* ===== أعمالي (بورتفوليو الفني) ===== */
+  .chip .chip-y { color:#B45309; font-weight:800; }
+  .pf-card { margin-top:18px; }
+  .pf-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  .pf-head h2 { font-size:17px; color:#3B1578; }
+  .pf-count { background:#F5F1FF; color:#4C1D95; border:1px solid #E4DBF7; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; }
+  .pf-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .pf-item { position:relative; padding:0; border:1px solid #EFEAF9; border-radius:14px; overflow:hidden; background:#FBF9FF; cursor:pointer; aspect-ratio:1/1; display:block; font-family:inherit; }
+  .pf-item img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pf-tag { position:absolute; top:6px; inset-inline-start:6px; background:rgba(76,29,149,.9); color:#fff; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
+  .pf-cap { position:absolute; inset-inline:0; bottom:0; background:linear-gradient(transparent,rgba(20,10,40,.82)); color:#fff; font-size:11.5px; font-weight:700; line-height:1.5; padding:16px 8px 6px; text-align:start; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .pf-lb { position:fixed; inset:0; background:rgba(15,8,30,.97); z-index:12000; display:none; align-items:center; justify-content:center; padding:16px; }
+  .pf-lb.on { display:flex; }
+  .pf-lb-box { max-width:min(92vw,760px); max-height:92vh; display:flex; flex-direction:column; gap:10px; }
+  .pf-lb-img { max-width:100%; max-height:74vh; object-fit:contain; border-radius:14px; background:#000; }
+  .pf-lb-cap { color:#fff; font-size:13.5px; line-height:1.9; text-align:center; }
+  .pf-lb-cap small { display:block; color:#C4B5FD; font-size:11.5px; margin-top:4px; }
+  .pf-lb-close { position:absolute; top:14px; inset-inline-end:14px; width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; border:none; font-size:22px; line-height:1; cursor:pointer; }
+  .pf-lb-nav { position:absolute; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; border:none; font-size:20px; line-height:1; cursor:pointer; }
+  .pf-lb-prev { inset-inline-end:12px; }
+  .pf-lb-next { inset-inline-start:12px; }
+  @media (max-width:640px) { .pf-grid { grid-template-columns:repeat(2,1fr); } }
 </style>
 <style>
 /* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
@@ -173,6 +196,16 @@
     return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
+  }
+
+  /* سنين الخبرة بالعربي: 1 سنة · 2 سنتين · 3-10 سنين · 11+ سنة */
+  function yearsTxt(n) {
+    n = parseInt(n, 10);
+    if (!n || n < 1) return '';
+    if (n === 1) return 'سنة خبرة';
+    if (n === 2) return 'سنتين خبرة';
+    if (n <= 10) return n + ' سنين خبرة';
+    return n + ' سنة خبرة';
   }
 
   function starsText(avg, n) {
@@ -242,6 +275,54 @@
 
   function state(html) { view.innerHTML = '<div class="state">' + html + '</div>'; }
 
+  /* عارض صور الأعمال: صورة كبيرة + وصف + تنقّل بين الصور */
+  function initPortfolio(items) {
+    var lb = document.createElement('div');
+    lb.className = 'pf-lb';
+    lb.innerHTML = '<button type="button" class="pf-lb-close" aria-label="اقفل">&times;</button>' +
+      '<button type="button" class="pf-lb-nav pf-lb-prev" aria-label="اللي قبل">&#8250;</button>' +
+      '<button type="button" class="pf-lb-nav pf-lb-next" aria-label="اللي بعد">&#8249;</button>' +
+      '<div class="pf-lb-box"><img class="pf-lb-img" alt=""><div class="pf-lb-cap"></div></div>';
+    document.body.appendChild(lb);
+
+    var img = lb.querySelector('.pf-lb-img');
+    var cap = lb.querySelector('.pf-lb-cap');
+    var cur = 0;
+
+    function show(i) {
+      cur = (i + items.length) % items.length;
+      var it = items[cur] || {};
+      img.src = it.image_url || '';
+      var sub = [];
+      if (it.specialty) sub.push(it.specialty);
+      if (it.created_at) {
+        try { sub.push(new Date(it.created_at).toLocaleDateString('ar-EG', { day: '2-digit', month: 'long', year: 'numeric' })); } catch (e) {}
+      }
+      cap.innerHTML = esc(it.caption || 'صورة من أعمال الفني') + (sub.length ? '<small>' + esc(sub.join(' · ')) + '</small>' : '');
+    }
+
+    function close() { lb.classList.remove('on'); document.body.style.overflow = ''; }
+
+    lb.querySelector('.pf-lb-close').addEventListener('click', close);
+    lb.querySelector('.pf-lb-prev').addEventListener('click', function (e) { e.stopPropagation(); show(cur - 1); });
+    lb.querySelector('.pf-lb-next').addEventListener('click', function (e) { e.stopPropagation(); show(cur + 1); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('on')) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowLeft') show(cur + 1);
+      if (e.key === 'ArrowRight') show(cur - 1);
+    });
+
+    view.querySelectorAll('.pf-item').forEach(function (b) {
+      b.addEventListener('click', function () {
+        show(parseInt(b.getAttribute('data-pf'), 10) || 0);
+        lb.classList.add('on');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+  }
+
   async function boot() {
     var id = new URLSearchParams(location.search).get('id');
     if (!id) { state('اللينك ناقص. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
@@ -302,6 +383,34 @@
       } catch (e) { centerInfo = null; }
     }
 
+    /* سنين الخبرة لكل تخصص + صور الأعمال.
+       لو الـSQL لسه ما اتشغّلش، الاستعلام بيرجع خطأ وبنكمّل عادي من غيره. */
+    var expMap = {};
+    try {
+      var exR = await supabaseClient.from('public_tech_experience').select('specialty, years').eq('tech_id', t.id);
+      if (exR && !exR.error && exR.data) {
+        exR.data.forEach(function (x) {
+          if (x && x.specialty != null) expMap[String(x.specialty).trim()] = x.years;
+        });
+      }
+    } catch (e) {}
+
+    var pf = [];
+    try {
+      var pfR = await supabaseClient.from('public_tech_portfolio')
+        .select('id, image_url, caption, specialty, created_at')
+        .eq('tech_id', t.id)
+        .order('created_at', { ascending: false })
+        .limit(60);
+      if (pfR && !pfR.error && pfR.data) pf = pfR.data;
+    } catch (e) {}
+
+    var maxY = 0;
+    specs.forEach(function (s) {
+      var v = parseInt(expMap[s], 10);
+      if (v > maxY) maxY = v;
+    });
+
     var since = '';
     if (t.created_at) {
       try { since = new Date(t.created_at).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' }); } catch (e) {}
@@ -332,7 +441,10 @@
 
     if (specs.length) {
       html += '<div class="chips">';
-      specs.forEach(function (s) { html += '<span class="chip">' + esc(s) + '</span>'; });
+      specs.forEach(function (s) {
+        var y = yearsTxt(expMap[s]);
+        html += '<span class="chip">' + esc(s) + (y ? ' <b class="chip-y">· ' + esc(y) + '</b>' : '') + '</span>';
+      });
       html += '</div>';
     }
 
@@ -345,6 +457,7 @@
     html += '<div class="stat"><b>' + (done || '—') + '</b><span>طلب خلصه</span></div>';
     html += '<div class="stat"><b>' + (rows.length || '—') + '</b><span>تقييم</span></div>';
     html += '<div class="stat"><b>' + (rows.length ? avg.toFixed(1) : '—') + '</b><span>متوسط التقييم</span></div>';
+    if (maxY) html += '<div class="stat"><b>' + maxY + '</b><span>سنين خبرة</span></div>';
     if (since) html += '<div class="stat"><b style="font-size:14px">' + esc(since) + '</b><span>معانا من</span></div>';
     html += '</div>';
 
@@ -362,7 +475,23 @@
     }
     html += '</div>';
 
+    /* صور الأعمال — بتظهر بس لو فيها صور */
+    if (pf.length) {
+      html += '<div class="card pf-card">';
+      html += '<div class="pf-head"><h2>أعمالي</h2><span class="pf-count">' + pf.length + ' صورة</span></div>';
+      html += '<div class="pf-grid">';
+      pf.forEach(function (it, i) {
+        html += '<button type="button" class="pf-item" data-pf="' + i + '" aria-label="' + esc(it.caption || 'صورة من أعمال الفني') + '">';
+        html += '<img loading="lazy" src="' + esc(it.image_url) + '" alt="">';
+        if (it.specialty) html += '<span class="pf-tag">' + esc(it.specialty) + '</span>';
+        if (it.caption) html += '<span class="pf-cap">' + esc(it.caption) + '</span>';
+        html += '</button>';
+      });
+      html += '</div></div>';
+    }
+
     view.innerHTML = html;
+    if (pf.length) { try { initPortfolio(pf); } catch (e) {} }
     if (byUid) {
       setTimeout(function () {
         var cm = document.querySelector('.cmt-card');

@@ -39,6 +39,18 @@
   .tag { display:inline-flex; align-items:center; gap:6px; background:#EDE7FB; color:#4C1D95; border:1px solid #d9cdf5; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
   .tag button { border:none; background:transparent; color:#8b7ab8; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; min-width:28px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; }
   .tag button:hover { color:#b91c1c; }
+  .tag .tag-yrs { flex:0 0 52px; width:52px; min-width:52px; border:1px solid #d9cdf5; border-radius:8px; padding:2px 4px; margin:0; font-family:inherit; font-size:12.5px; text-align:center; background:#fff; color:#4C1D95; -moz-appearance:textfield; }
+  .tag .tag-yrs::-webkit-outer-spin-button, .tag .tag-yrs::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  .tag .tag-u { font-size:11.5px; color:#8b7ab8; font-weight:700; }
+
+  /* ===== أعمالي (صور الشغل) ===== */
+  .pf-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .pf-cell { position:relative; border-radius:12px; overflow:hidden; border:1px solid #E4DCF7; background:#FBF9FF; aspect-ratio:1/1; }
+  .pf-cell img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pf-cell .pf-del { position:absolute; top:5px; inset-inline-start:5px; width:26px; height:26px; border-radius:50%; border:none; background:rgba(185,28,28,.92); color:#fff; font-size:16px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; min-width:0; }
+  .pf-cell .pf-cap { position:absolute; inset-inline:0; bottom:0; background:linear-gradient(transparent,rgba(20,10,40,.82)); color:#fff; font-size:10.5px; line-height:1.45; padding:12px 6px 4px; }
+  .pf-empty { color:#94a3b8; font-size:12.5px; line-height:1.8; margin-top:10px; }
+  @media (max-width:640px) { .pf-grid { grid-template-columns:repeat(2,1fr); } }
 
 /* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
 @media (max-width: 640px) {
@@ -116,6 +128,21 @@
 
     <button class="main" id="saveBtn">حفظ البيانات</button>
     <div class="msg" id="saveMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>أعمالي</h2>
+    <p class="hint" style="margin:-8px 0 12px">ارفع صور شغل قديم أو جديد — أي حد يفتح بروفايلك هيشوفها.</p>
+    <label for="pfCaption">وصف الصور (اختياري)</label>
+    <input type="text" id="pfCaption" maxlength="120" placeholder="مثال: تركيب تكييف سبليت ٣ حصان">
+    <label for="pfSpec">التخصص (اختياري)</label>
+    <select id="pfSpec"><option value="">بدون تخصص</option></select>
+    <input type="file" id="pfFiles" accept="image/*" multiple style="display:none">
+    <label for="pfFiles" class="pickbtn">اختار صور من جهازك</label>
+    <p class="hint">تقدر تختار أكتر من صورة مرة واحدة — كل صورة لحد ٤ ميجا.</p>
+    <div class="msg" id="pfMsg"></div>
+    <div class="pf-grid" id="pfList"></div>
+    <div class="pf-empty" id="pfEmpty" hidden>لسه مفيش صور. أول ما ترفع صورة هتظهر هنا.</div>
   </div>
 
   <div class="card">
@@ -209,6 +236,7 @@ govSel.addEventListener('change', function () { fillCities(govSel.value); });
 var specTags = $('specTags');
 var specInput = $('pSpec');
 var specs = [];
+var expMap = {};   /* التخصص → سنين الخبرة */
 
 function renderSpecs() {
   specTags.innerHTML = '';
@@ -219,18 +247,54 @@ function renderSpecs() {
     var txt = document.createElement('span');
     txt.textContent = s;
 
+    var yrs = document.createElement('input');
+    yrs.type = 'number';
+    yrs.min = '0';
+    yrs.max = '60';
+    yrs.inputMode = 'numeric';
+    yrs.className = 'tag-yrs';
+    yrs.placeholder = 'سنين';
+    yrs.title = 'سنين الخبرة في ' + s;
+    if (expMap[s] !== '' && expMap[s] != null) yrs.value = String(expMap[s]);
+    yrs.addEventListener('input', function () {
+      var v = String(yrs.value || '').replace(/[^\d]/g, '');
+      if (v !== yrs.value) yrs.value = v;
+      if (v === '') { expMap[s] = ''; return; }
+      var n = parseInt(v, 10);
+      if (isNaN(n)) { expMap[s] = ''; return; }
+      expMap[s] = Math.min(60, n);
+    });
+    yrs.addEventListener('keydown', function (e) { e.stopPropagation(); });
+
     var x = document.createElement('button');
     x.type = 'button';
     x.innerHTML = '&times;';
     x.addEventListener('click', function () {
       specs.splice(i, 1);
+      delete expMap[s];
       renderSpecs();
     });
 
     chip.appendChild(txt);
+    chip.appendChild(yrs);
     chip.appendChild(x);
     specTags.appendChild(chip);
   });
+  fillPfSpec();
+}
+
+/* التخصصات في قايمة «أعمالي» */
+function fillPfSpec() {
+  var sel = $('pfSpec');
+  if (!sel) return;
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">بدون تخصص</option>';
+  specs.forEach(function (s) {
+    var o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sel.appendChild(o);
+  });
+  if (cur && specs.indexOf(cur) !== -1) sel.value = cur;
 }
 
 function addSpec(v) {
@@ -238,6 +302,7 @@ function addSpec(v) {
   if (!v) return;
   if (specs.indexOf(v) === -1) {
     specs.push(v);
+    if (!(v in expMap)) expMap[v] = '';
     renderSpecs();
   }
   specInput.value = '';
@@ -405,6 +470,8 @@ async function loadTech() {
     setSpecs(TECH.specialty || '');
     $('pBio').value = TECH.bio || '';
     fillPhoto(TECH.photo_url);
+    await loadExperience(TECH.id);
+    await pfLoad();
   } else {
     const meta = ME.user_metadata || {};
     $('pName').value = meta.full_name || '';
@@ -427,10 +494,117 @@ async function loadTech() {
     $('pAddress').value = maddr;
     setSpecs(meta.specialty || '');
     $('pBio').value = meta.bio || '';
+    await loadExperience('');
+    await pfLoad();
   }
 }
 
-/* ===== تحويل حسب الدور =====
+/* ===== سنين الخبرة لكل تخصص ===== */
+async function loadExperience(techId) {
+  expMap = {};
+  if (techId) {
+    try {
+      var r = await supabaseClient.from('tech_experience').select('specialty, years').eq('tech_id', techId);
+      if (r && !r.error && r.data) {
+        r.data.forEach(function (x) {
+          if (x && x.specialty != null) expMap[String(x.specialty).trim()] = x.years;
+        });
+      }
+    } catch (e) {}
+  }
+  renderSpecs();
+}
+
+async function saveExperience(techId) {
+  var rows = [];
+  specs.forEach(function (s) {
+    var v = expMap[s];
+    if (v === '' || v === null || typeof v === 'undefined') return;
+    var n = parseInt(v, 10);
+    if (isNaN(n) || n < 0) return;
+    rows.push({ tech_id: techId, specialty: s, years: Math.min(60, n) });
+  });
+
+  if (rows.length) {
+    var up = await supabaseClient.from('tech_experience').upsert(rows, { onConflict: 'tech_id,specialty' });
+    if (up.error) throw up.error;
+  }
+
+  /* أي تخصص قديم اتشال من القائمة بنمسح سنينه */
+  var cur = await supabaseClient.from('tech_experience').select('id, specialty').eq('tech_id', techId);
+  if (cur.error) throw cur.error;
+  var gone = (cur.data || []).filter(function (r) { return specs.indexOf(r.specialty) === -1; });
+  for (var i = 0; i < gone.length; i++) {
+    await supabaseClient.from('tech_experience').delete().eq('id', gone[i].id);
+  }
+}
+
+/* ===== أعمالي: صور الشغل ===== */
+var PF = [];
+
+function pfSay(text, color) {
+  var m = $('pfMsg');
+  m.style.color = color || '#b91c1c';
+  m.textContent = text || '';
+}
+
+async function pfLoad() {
+  if (!TECH || !TECH.id) { PF = []; pfRender(); return; }
+  var r = await supabaseClient
+    .from('tech_portfolio')
+    .select('id, image_url, caption, specialty, created_at')
+    .eq('tech_id', TECH.id)
+    .order('created_at', { ascending: false })
+    .limit(60);
+  PF = (!r.error && r.data) ? r.data : [];
+  pfRender();
+}
+
+function pfRender() {
+  var box = $('pfList');
+  box.innerHTML = '';
+  $('pfEmpty').hidden = PF.length > 0;
+  PF.forEach(function (it) {
+    var cell = document.createElement('div');
+    cell.className = 'pf-cell';
+
+    var im = document.createElement('img');
+    im.src = it.image_url;
+    im.alt = '';
+    im.loading = 'lazy';
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'pf-del';
+    del.innerHTML = '&times;';
+    del.title = 'امسح الصورة';
+    del.setAttribute('aria-label', 'امسح الصورة');
+    del.addEventListener('click', function () { pfDelete(it); });
+
+    cell.appendChild(im);
+    cell.appendChild(del);
+    if (it.caption) {
+      var c = document.createElement('span');
+      c.className = 'pf-cap';
+      c.textContent = it.caption;
+      cell.appendChild(c);
+    }
+    box.appendChild(cell);
+  });
+}
+
+async function pfDelete(it) {
+  if (!it || !it.id) return;
+  if (!confirm('تمسح الصورة دي من أعمالك؟')) return;
+  pfSay('جاري المسح...', '#697589');
+  var r = await supabaseClient.from('tech_portfolio').delete().eq('id', it.id).select('id');
+  if (r.error) { pfSay('مش قادر أمسح: ' + devErr(r.error)); return; }
+  if (!r.data || !r.data.length) { pfSay('مش قادر أمسح الصورة دي.', '#b91c1c'); return; }
+  pfSay('اتمسحت.', '#15803d');
+  await pfLoad();
+}
+
+/* ===== تحويل حسب الدور ======
    الصفحة دي ملف الفني. العميل ملوش دعوة بنموذج الفني (ولو حفظ كان بيتعمل له صف فني)،
    والمركز ملفه في center-profile.html. بنحدد الدور من الجداول مش من الميتاداتا وحدها. */
 async function routeByRole(user) {
@@ -536,10 +710,10 @@ $('saveBtn').addEventListener('click', async function () {
   async function save(obj) {
     if (TECH && TECH.id) {
       const r = await supabaseClient.from('technicians').update(obj).eq('id', TECH.id).select('id');
-      return { error: r.error || null, rows: (r.data || []).length };
+      return { error: r.error || null, rows: (r.data || []).length, id: (r.data && r.data[0] && r.data[0].id) || TECH.id };
     }
     const r = await supabaseClient.from('technicians').insert([Object.assign({ user_id: ME.id, is_active: true }, obj)]).select('id');
-    return { error: r.error || null, rows: (r.data || []).length };
+    return { error: r.error || null, rows: (r.data || []).length, id: (r.data && r.data[0] && r.data[0].id) || '' };
   }
 
   const wasVerified = !!(TECH && TECH.verified === true);
@@ -566,6 +740,17 @@ $('saveBtn').addEventListener('click', async function () {
   say(msg, wasVerified
     ? 'تم الحفظ — بياناتك اتغيرت، وعلامة التوثيق هتتراجع لحد ما الإدارة تراجعها.'
     : 'تم الحفظ.', wasVerified ? '#b45309' : '#15803d');
+
+  /* سنين الخبرة لكل تخصص — بعد ما صف الفني يتأكد إنه موجود */
+  var tid = (out && out.id) || (TECH && TECH.id) || '';
+  if (tid) {
+    try {
+      await saveExperience(tid);
+    } catch (e) {
+      say(msg, 'اتحفظت بياناتك، بس سنين الخبرة ما اتحفظتش — شغّل SQL بتاع البورتفوليو وبعدين احفظ تاني.', '#b45309');
+    }
+  }
+
   await loadTech();
 });
 
@@ -612,6 +797,58 @@ $('photoFile').addEventListener('change', async function () {
   fillPhoto(url);
   say(msg, 'تم تغيير الصورة.', '#15803d');
   await loadTech();
+});
+
+// ---------- رفع صور الأعمال ----------
+$('pfFiles').addEventListener('change', async function () {
+  var files = Array.prototype.slice.call(this.files || []);
+  this.value = '';
+  if (!files.length) return;
+
+  if (!TECH || !TECH.id) {
+    pfSay('احفظ بياناتك الأول (اضغط «حفظ البيانات»)، وبعدين ارفع صور شغلك.');
+    return;
+  }
+
+  var cap = $('pfCaption').value.trim();
+  var spec = $('pfSpec').value;
+  var done = 0;
+
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    if (f.size > 4 * 1024 * 1024) {
+      pfSay('صورة ' + (i + 1) + ' أكبر من ٤ ميجا — اتخطّت.', '#b91c1c');
+      continue;
+    }
+
+    pfSay('جاري رفع ' + (i + 1) + ' من ' + files.length + '...', '#697589');
+
+    var ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+    var path = 'tech/' + ME.id + '-p' + Date.now() + '-' + i + '.' + ext;
+
+    var up = await supabaseClient.storage.from('request-images').upload(path, f, { upsert: false });
+    if (up.error) { pfSay('مش قادر أرفع الصورة: ' + devErr(up.error)); continue; }
+
+    var pub = supabaseClient.storage.from('request-images').getPublicUrl(path);
+    var url = (pub && pub.data) ? pub.data.publicUrl : '';
+    if (!url) { pfSay('الصورة اترفعت بس مش قادر أجيب لينكها.'); continue; }
+
+    var ins = await supabaseClient.from('tech_portfolio').insert([{
+      tech_id: TECH.id,
+      image_url: url,
+      caption: cap || null,
+      specialty: spec || null
+    }]).select('id');
+
+    if (ins.error) { pfSay('الصورة اترفعت بس مش قادر أحفظها: ' + devErr(ins.error)); continue; }
+    done++;
+  }
+
+  if (done) {
+    pfSay('تم رفع ' + done + ' صورة.', '#15803d');
+    $('pfCaption').value = '';
+  }
+  await pfLoad();
 });
 
 // ---------- تغيير الإيميل ----------

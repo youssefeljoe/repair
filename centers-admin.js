@@ -12,8 +12,140 @@
 
   var CENTER_BUCKET = 'centers';
   var centers = [];
+
   var techs = [];
+
   var accs = [];
+
+
+  /* ---------- لوجوهات المراكز المعلّقة (موافقة المالك بس) ---------- */
+  var pendBox = null;
+  var pendItems = [];
+
+  (function pendingBox() {
+    var panel = document.getElementById('panel-centers');
+    if (!panel) return;
+    pendBox = document.createElement('div');
+    pendBox.className = 'cn-box';
+    pendBox.id = 'ctrLogoPending';
+    pendBox.style.display = 'none';
+    var first = panel.querySelector('.cn-box');
+    if (first && first.parentNode === panel) panel.insertBefore(pendBox, first);
+    else panel.appendChild(pendBox);
+  })();
+
+  async function loadPending() {
+    if (!pendBox) return;
+    var r = await supabaseClient.rpc('admin_logo_queue');
+    var out = (r && !r.error) ? r.data : null;
+    if (!out || typeof out !== 'object' || out.ok !== true) {
+      pendItems = [];
+      pendBox.style.display = 'none';
+      return;
+    }
+    pendItems = out.items || [];
+    paintPending();
+  }
+
+  function pendDecide(it, action, note, msg, okBtn, noBtn) {
+    return supabaseClient.rpc('admin_logo_decide', { p_id: it.id, p_action: action, p_note: note || null })
+      .then(function (r) {
+        var good = r && !r.error && r.data && r.data.ok === true;
+        if (!good) {
+          okBtn.disabled = false;
+          noBtn.disabled = false;
+          msg.textContent = 'مش اتحفظ: ' + ((r && r.data && r.data.error) || (r && r.error && r.error.message) || 'جرّب تاني');
+          msg.style.color = '#ef4444';
+          return;
+        }
+        flash(action === 'approve' ? 'اللوجو اتنشر ✓' : 'اللوجو اترفض — القديم زي ما هو ✓', true);
+        loadPending();
+        load();
+      });
+  }
+
+  function paintPending() {
+    if (!pendBox) return;
+    pendBox.innerHTML = '';
+    if (!pendItems.length) { pendBox.style.display = 'none'; return; }
+    pendBox.style.display = 'block';
+    pendBox.appendChild(el('h3', '', 'لوجوهات محتاجة موافقتك (' + pendItems.length + ')'));
+    pendBox.appendChild(el('p', 'cn-hint',
+      'دول مراكز رفعت لوجو جديد. لحد ما توافق، الموقع بيعرض اللوجو القديم (أو أول حرف من اسم المركز). ' +
+      '«موافقة» بتنشر الجديد على طول، و«رفض» بيسيب القديم وبيبلّغ المركز بالسبب.'));
+
+    pendItems.forEach(function (it) {
+      var row = el('div', 'pend-row');
+
+      var prevs = el('div', 'pend-prevs');
+      var c1 = el('div', 'pend-prev');
+      c1.appendChild(el('span', 'pend-lbl', 'الجديد'));
+      var boxNew = el('div', 'ctr-logo-prev');
+      var imNew = document.createElement('img');
+      imNew.src = it.logo_url + (it.logo_ver ? '?v=' + encodeURIComponent(it.logo_ver) : '');
+      imNew.alt = '';
+      imNew.onerror = function () { boxNew.innerHTML = ''; boxNew.textContent = '؟'; boxNew.classList.add('is-letter'); };
+      boxNew.appendChild(imNew);
+      c1.appendChild(boxNew);
+
+      var c2 = el('div', 'pend-prev');
+      c2.appendChild(el('span', 'pend-lbl', 'المعروض حاليًا'));
+      var boxOld = el('div', 'ctr-logo-prev');
+      if (it.current_url) {
+        var imOld = document.createElement('img');
+        imOld.src = it.current_url + (it.current_ver ? '?v=' + encodeURIComponent(it.current_ver) : '');
+        imOld.alt = '';
+        imOld.onerror = function () { boxOld.innerHTML = ''; boxOld.textContent = (it.center_name || '؟').trim().charAt(0); boxOld.classList.add('is-letter'); };
+        boxOld.appendChild(imOld);
+      } else {
+        boxOld.textContent = (it.center_name || '؟').trim().charAt(0);
+        boxOld.classList.add('is-letter');
+      }
+      c2.appendChild(boxOld);
+
+      prevs.appendChild(c1);
+      prevs.appendChild(c2);
+      row.appendChild(prevs);
+
+      var info = el('div', 'pend-info');
+      info.appendChild(el('div', 'pend-name', it.center_name || 'مركز'));
+      if (it.center_code) info.appendChild(el('div', 'meta', 'ID ' + it.center_code));
+      info.appendChild(el('div', 'meta', 'اترفع: ' + fmt(it.created_at)));
+
+      var acts = el('div', 'cn-add');
+      var okBtn = el('button', 'cn-mini ok', 'موافقة');
+      okBtn.type = 'button';
+      var noBtn = el('button', 'cn-mini danger', 'رفض');
+      noBtn.type = 'button';
+      acts.appendChild(okBtn);
+      acts.appendChild(noBtn);
+      info.appendChild(acts);
+
+      var m = el('span', 'cn-msg', '');
+      info.appendChild(m);
+      row.appendChild(info);
+      pendBox.appendChild(row);
+
+      okBtn.addEventListener('click', function () {
+        if (!confirm('توافق على لوجو «' + (it.center_name || '') + '»؟ هيظهر على الموقع فورًا.')) return;
+        okBtn.disabled = true;
+        noBtn.disabled = true;
+        m.textContent = 'جاري النشر...';
+        m.style.color = '#6B6480';
+        pendDecide(it, 'approve', '', m, okBtn, noBtn);
+      });
+
+      noBtn.addEventListener('click', function () {
+        var why = prompt('سبب الرفض (اختياري — المركز هيشوفه):', '');
+        if (why === null) return;
+        okBtn.disabled = true;
+        noBtn.disabled = true;
+        m.textContent = 'جاري الرفض...';
+        m.style.color = '#6B6480';
+        pendDecide(it, 'reject', why, m, okBtn, noBtn);
+      });
+    });
+  }
 
   (function logoCss() {
     if (document.getElementById('ctrLogoCss')) return;
@@ -24,7 +156,16 @@
       'display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto}' +
       '.ctr-logo-prev.is-letter{font-size:22px;font-weight:700;color:#4C1D95;background:#EDE7FB;border-style:solid}' +
       '.ctr-logo-prev img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}' +
-      '.ctr-logo-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}';
+      '.ctr-logo-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
+      '.pend-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;border-top:1px solid #F1ECFA;padding:14px 0}' +
+      '.pend-row:first-of-type{border-top:0}' +
+      '.pend-prevs{display:flex;gap:10px;flex:0 0 auto}' +
+      '.pend-prev{display:flex;flex-direction:column;gap:4px;align-items:center}' +
+      '.pend-lbl{font-size:10.5px;font-weight:700;color:#8A83A3}' +
+      '.pend-info{flex:1 1 220px;min-width:0}' +
+      '.pend-name{font-weight:700;color:#3B1578;font-size:15px;margin-bottom:2px}' +
+      '.pend-row .cn-add{margin-top:8px}' +
+      '.cn-mini.ok{border-color:#15803d;color:#15803d}';
     (document.head || document.documentElement).appendChild(st);
   })();
 
@@ -363,6 +504,7 @@
     accs = (!aRes.error && aRes.data) ? aRes.data : [];
 
     render();
+    loadPending();
   }
 
   var addBtn = document.getElementById('ctrAdd');

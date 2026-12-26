@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script>
+/* تفاصيل الخطأ التقنية للمطوّر بس — المستخدم بيشوف كلام عربي مفهوم */
+window.REPAIR_DEV = window.REPAIR_DEV || /[?&]dev=1/.test(location.search) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function devErr(e) {
+  if (!window.REPAIR_DEV) return '';
+  var m = (e && e.message) ? e.message : (e ? String(e) : '');
+  return m ? ' [' + m + ']' : '';
+}
+(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();
+</script>
+<style id="tb-boot">
+  /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل. */
+  html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+</style>
+<script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | الرسائل</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
+(function(){try{
+ var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
+ var w=c.r?('calc(1.12em * '+c.r+')'):'auto';
+ var s=document.createElement('style');s.id='brandCache';
+ s.textContent='html.brand-cached .logo{display:inline-block;height:1.12em;max-height:46px;width:'+w+';background:url("'+String(c.u).replace(/"/g,'%22')+'") center/contain no-repeat;color:transparent!important;text-shadow:none}'+
+ 'html.brand-cached .logo span{color:transparent!important}'+
+ 'html.brand-cached .logo[data-brand="1"]{background:none!important;width:auto;color:inherit!important}';
+ (document.head||document.documentElement).appendChild(s);
+ document.documentElement.className+=' brand-cached';
+ if(c.i){var l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=c.i;}
+}catch(e){}})();</script>
+<style>
+  /* ================= صفحة الرسائل ================= */
+  body.msg-boot .msg-shell { opacity: 0; }
+  .msg-wrap { max-width: 1040px; margin: 0 auto; padding: 22px 14px 40px; }
+  .msg-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .msg-top h1 { color: #3B1578; font-size: 24px; margin: 0; }
+  .msg-total { background: #f49b36; color: #fff; font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 3px 10px; line-height: 1.7; }
+  .msg-sub { color: #6B6480; font-size: 13.5px; margin: 6px 0 14px; line-height: 1.8; }
+
+  .msg-shell {
+    display: flex; align-items: stretch; gap: 0;
+    background: #fff; border: 1px solid #EAE4F7; border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(76,29,149,.07);
+    height: calc(100vh - 235px); min-height: 420px; max-height: 760px;
+    overflow: hidden; transition: opacity .18s ease;
+  }
+  .msg-listpane { width: 342px; flex: 0 0 342px; display: flex; flex-direction: column; border-inline-end: 1px solid #EFEAF9; min-width: 0; }
+  .msg-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .msg-note { flex: 0 0 auto; border-top: 1px solid #F4F0FC; padding: 9px 14px; font-size: 11.5px; color: #8A83A3; line-height: 1.7; text-align: center; }
+
+  .cv-row { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-bottom: 1px solid #F6F2FD; cursor: pointer; background: #fff; text-align: right; width: 100%; border-left: none; border-right: none; border-top: none; font-family: inherit; }
+  .cv-row:hover { background: #FAF7FF; }
+  .cv-row.on { background: #F3EDFF; }
+  .cv-av { width: 46px; height: 46px; border-radius: 50%; background: #EDE7FB; color: #4C1D95; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; flex: 0 0 auto; overflow: hidden; }
+  .cv-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cv-mid { flex: 1 1 auto; min-width: 0; }
+  .cv-nm { display: flex; align-items: center; gap: 5px; font-size: 14.5px; font-weight: 800; color: #3B1578; min-width: 0; }
+  .cv-nm span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cv-pv { font-size: 12.5px; color: #6B6480; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cv-pv.mine::before { content: 'أنت: '; color: #9A93B0; }
+  .cv-right { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .cv-tm { font-size: 11px; color: #8A83A3; white-space: nowrap; }
+  .cv-dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; display: none; }
+  .cv-row.unread .cv-dot { display: block; }
+  .cv-row.unread .cv-nm { color: #1F1147; }
+  .cv-role { font-size: 10.5px; font-weight: 800; color: #7C6BA8; background: #F3EDFF; border-radius: 6px; padding: 1px 6px; flex: 0 0 auto; }
+
+  .msg-threadpane { flex: 1 1 auto; min-width: 0; position: relative; display: flex; flex-direction: column; }
+  .msg-thread-empty { margin: auto; text-align: center; color: #8A83A3; padding: 30px 22px; line-height: 1.9; }
+  .msg-thread-empty svg { width: 54px; height: 54px; color: #C9BEE8; margin-bottom: 10px; }
+  .msg-thread-empty b { display: block; color: #3B1578; font-size: 16px; margin-bottom: 4px; }
+  .msg-thread-empty span { font-size: 13px; }
+
+  .msg-thread { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .msg-thread[hidden] { display: none; }
+  .th-head { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-bottom: 1px solid #EFEAF9; background: #fff; flex: 0 0 auto; }
+  .th-back { display: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #E4DBF7; background: #fff; color: #4C1D95; font-size: 17px; line-height: 1; cursor: pointer; font-family: inherit; flex: 0 0 auto; }
+  .th-av { width: 40px; height: 40px; border-radius: 50%; background: #EDE7FB; color: #4C1D95; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex: 0 0 auto; overflow: hidden; }
+  .th-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .th-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .th-name { font-size: 15px; font-weight: 800; color: #3B1578; text-decoration: none; display: flex; align-items: center; gap: 6px; }
+  .th-sub { font-size: 11.5px; color: #8A83A3; font-weight: 600; }
+
+  .th-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; background: #F8F6FE; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .ord-chip { align-self: center; background: #EFE9FB; color: #4C1D95; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 3px 11px; margin: 6px 0 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg { max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.7; word-break: break-word; white-space: pre-wrap; }
+  .msg.me { align-self: flex-start; background: #4C1D95; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.them { align-self: flex-end; background: #fff; color: #2E2545; border: 1px solid #E7E1F6; border-bottom-left-radius: 4px; }
+  .msg-time { display: block; font-size: 10.5px; opacity: .65; margin-top: 3px; }
+
+  .th-foot { flex: 0 0 auto; border-top: 1px solid #EFEAF9; background: #fff; }
+  .th-target { font-size: 11.5px; color: #8A83A3; padding: 7px 14px 0; line-height: 1.6; }
+  .th-target b { color: #4C1D95; font-weight: 800; }
+  .th-input { display: flex; gap: 8px; padding: 9px 12px 12px; }
+  .th-input textarea { flex: 1 1 auto; border: 1px solid #E4DBF7; border-radius: 12px; padding: 11px 13px; font-family: inherit; font-size: 14px; resize: none; max-height: 96px; color: #17243b; background: #fff; }
+  .th-input textarea:focus { outline: none; border-color: #4C1D95; }
+  .th-input button { background: #f49b36; color: #fff; border: none; border-radius: 12px; padding: 0 18px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; flex: 0 0 auto; }
+  .th-input button:disabled { opacity: .6; cursor: default; }
+
+  .msg-empty { text-align: center; color: #8A83A3; font-size: 13.5px; line-height: 1.9; padding: 26px 16px; margin: auto 0; }
+  .msg-err { background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 12.5px; font-weight: 700; border-radius: 10px; padding: 9px 12px; margin: 10px 14px; }
+
+  /* بوابة الزائر */
+  .gate-card { background: #fff; border: 1px solid #EAE4F7; border-radius: 18px; padding: 28px 20px 24px; text-align: center; box-shadow: 0 10px 30px rgba(76,29,149,.07); max-width: 520px; margin: 10px auto 0; }
+  .gate-ico { width: 56px; height: 56px; border-radius: 16px; background: #F3EDFF; color: #4C1D95; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+  .gate-ico svg { width: 26px; height: 26px; }
+  .gate-card h2 { font-size: 18px; color: #3B1578; margin: 0 0 8px; }
+  .gate-card p { font-size: 13.5px; color: #6B6480; line-height: 1.9; margin: 0 0 14px; }
+  .gate-acts { display: flex; gap: 8px; }
+  .gate-acts a { flex: 1; text-align: center; text-decoration: none; font-weight: 700; font-size: 14px; padding: 13px 10px; border-radius: 12px; }
+  .gate-acts .g-solid { background: #4C1D95; color: #fff; }
+  .gate-acts .g-line { border: 2px solid #4C1D95; color: #4C1D95; background: #fff; }
+
+  /* الموبايل: القايمة لوحدها، والمحادثة بتفتح فوقها */
+  @media (max-width: 760px) {
+    .msg-wrap { padding: 16px 12px 26px; }
+    .msg-top h1 { font-size: 21px; }
+    .msg-shell { height: calc(100vh - 190px); height: calc(100dvh - 190px); min-height: 380px; border-radius: 16px; }
+    .msg-listpane { width: 100%; flex: 1 1 auto; border-inline-end: none; }
+    .msg-threadpane { position: absolute; inset: 0; background: #fff; transform: translateX(-100%); visibility: hidden; transition: transform .22s ease, visibility .22s ease; z-index: 5; border-radius: 16px; }
+    .msg-shell.thread-open .msg-threadpane { transform: translateX(0); visibility: visible; }
+    .th-back { display: inline-flex; align-items: center; justify-content: center; }
+    .msg-shell { position: relative; }
+    /* لما محادثة تفتح على الموبايل: شيل عنوان الصفحة وكبّر المساحة */
+    body.msg-thr-open .msg-top, body.msg-thr-open .msg-sub { display: none; }
+    body.msg-thr-open .msg-shell { height: calc(100vh - 130px); height: calc(100dvh - 130px); }
+    .cv-av { width: 42px; height: 42px; font-size: 16px; }
+    .msg { max-width: 88%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .msg-threadpane, .msg-shell { transition: none !important; } }
+</style>
+</head>
+<body class="msg-boot">
+
+<header>
+  <div class="logo">REPAIR<span>.</span></div>
+  <nav id="siteMenu">
+    <a href="index.html">الرئيسية</a>
+    <a href="index.html#services">خدماتنا</a>
+    <a href="index.html#contact">اطلب صيانة</a>
+    <div class="tb-sep"></div>
+    <a href="#" id="logoutBtn" class="tb-logout">تسجيل خروج</a>
+  </nav>
+  <div class="header-actions">
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
+  </div>
+</header>
+
+<div class="msg-wrap">
+  <div class="msg-top">
+    <h1>الرسائل</h1>
+    <span class="msg-total" id="msgTotal" style="display:none">0 جديدة</span>
+  </div>
+  <p class="msg-sub">كل المحادثات اللي بينك وبين الفنيين أو العملاء في مكان واحد.</p>
+
+  <div class="msg-shell" id="msgShell">
+    <div class="msg-listpane">
+      <div class="msg-list" id="msgList"></div>
+      <div class="msg-note">الرسايل بتتمسح أوتوماتيك بعد ٧ أيام من آخر رسالة.</div>
+    </div>
+    <div class="msg-threadpane" id="threadPane">
+      <div class="msg-thread-empty" id="threadEmpty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+        <b>اختار محادثة</b>
+        <span>اضغط على أي محادثة من القايمة عشان تشوف الرسايل وترد.</span>
+      </div>
+      <div class="msg-thread" id="threadBox" hidden>
+        <div class="th-head">
+          <button type="button" class="th-back" id="thBack" aria-label="رجوع">&#8594;</button>
+          <div class="th-av" id="thAv"></div>
+          <div class="th-meta">
+            <a class="th-name" id="thName" href="#"></a>
+            <span class="th-sub" id="thSub"></span>
+          </div>
+        </div>
+        <div class="th-body" id="thBody"></div>
+        <div class="th-foot">
+          <div class="th-target" id="thTarget"></div>
+          <div class="th-input">
+            <textarea id="thText" rows="1" placeholder="اكتب رسالتك..."></textarea>
+            <button type="button" id="thSend">إرسال</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="verify-badge.js"></script>
+<script src="branding.js"></script>
+<script src="pwa.js"></script>
+<script>
+/* ============================================================
+   صفحة الرسائل — كل محادثة بين طرفين في مكان واحد
+   قراءة: repair_requests (طلباتي بس) + request_messages (صلاحيات الشات نفسه)
+   مفيش قراءة أدمن ولا فيد عام — كل واحد بيشوف محادثاته هو بس.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var sb = supabaseClient;
+  var ME = '', MYNAME = '', MYROLE = '';
+
+  var REQS = {};        /* request_id -> صف الطلب */
+  var CONVS = [];       /* المحادثات بعد التجميع */
+  var OPEN = null;      /* مفتاح المحادثة المفتوحة */
+  var listTimer = null, threadTimer = null;
+  var SENDING = false;
+
+  var STATUS = { new: 'مستني فني', accepted: 'فني قبله', in_progress: 'جاري التنفيذ', done: 'مكتمل', cancelled: 'ملغي' };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function seenKey(k) { return 'repair_msgseen_' + k; }
+  function getSeen(k) { try { return localStorage.getItem(seenKey(k)) || ''; } catch (e) { return ''; } }
+  function setSeen(k, ts) { try { localStorage.setItem(seenKey(k), ts || new Date().toISOString()); } catch (e) {} }
+  function initial(n) { n = String(n || '').trim(); return n ? n.charAt(0) : '؟'; }
+
+  function fmtTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var now = new Date();
+    var sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    if (sameDay) return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    var yest = new Date(now.getTime() - 86400000);
+    if (d.getFullYear() === yest.getFullYear() && d.getMonth() === yest.getMonth() && d.getDate() === yest.getDate()) return 'أمس';
+    var diff = (now.getTime() - d.getTime()) / 86400000;
+    if (diff < 7) return d.toLocaleDateString('ar-EG', { weekday: 'short' });
+    return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' });
+  }
+
+  function roleLabel(r) { return r === 'technician' ? 'فني' : (r === 'customer' ? 'عميل' : ''); }
+
+  /* دور علامة التوثيق: الأدوار في verify-badge اسمها tech / center_tech / customer */
+  function vrfRoleOf(c) {
+    if (!c || c.verified !== true) return '';
+    var base = c.role === 'customer' ? 'customer' : (c.center ? 'center_tech' : 'tech');
+    return window.vrfRoleFor ? window.vrfRoleFor(c.other, base) : base;
+  }
+
+  function fillAvatar(box, av, name) {
+    if (!box) return;
+    box.innerHTML = '';
+    if (av) {
+      var img = document.createElement('img');
+      img.alt = ''; img.loading = 'lazy'; img.src = av;
+      img.addEventListener('error', function () { box.innerHTML = ''; box.textContent = initial(name); });
+      box.appendChild(img);
+    } else {
+      box.textContent = initial(name);
+    }
+  }
+
+  function avatarNode(av, name, cls) {
+    var d = el('div', cls);
+    fillAvatar(d, av, name);
+    return d;
+  }
+
+  /* ---------- الجلسة ---------- */
+  function readySession() {
+    return new Promise(function (res) {
+      var done = false;
+      function fin(s) { if (!done) { done = true; res(s); } }
+      try {
+        sb.auth.onAuthStateChange(function (ev, s) {
+          if (ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') fin(s);
+        });
+      } catch (e) {}
+      try {
+        sb.auth.getSession().then(function (r) { fin(r && r.data ? r.data.session : null); }, function () { fin(null); });
+      } catch (e) { fin(null); }
+      setTimeout(function () {
+        try {
+          sb.auth.getSession().then(function (r2) { fin(r2 && r2.data ? r2.data.session : null); }, function () { fin(null); });
+        } catch (e2) { fin(null); }
+      }, 4000);
+    });
+  }
+
+  function gate() {
+    document.body.classList.remove('msg-boot');
+    var wrap = document.querySelector('.msg-wrap');
+    if (!wrap) return;
+    var next = 'messages.html';
+    var card = el('div', 'gate-card');
+    card.innerHTML =
+      '<div class="gate-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg></div>' +
+      '<h2>الرسائل محتاجة حساب</h2>' +
+      '<p>عشان تشوف محادثاتك مع الفنيين أو العملاء وترد عليهم، لازم تدخل بحسابك.</p>' +
+      '<div class="gate-acts">' +
+        '<a class="g-solid" href="login.html?next=' + encodeURIComponent(next) + '">تسجيل الدخول</a>' +
+        '<a class="g-line" href="signup.html?next=' + encodeURIComponent(next) + '">إنشاء حساب</a>' +
+      '</div>';
+    wrap.innerHTML = '';
+    wrap.appendChild(card);
+  }
+
+  /* ---------- قراءة البيانات ---------- */
+  async function fetchMyRequests() {
+    var q = sb.from('repair_requests')
+      .select('id,order_no,customer_id,technician_id,customer_name,device_type,status,created_at')
+      .or('customer_id.eq.' + ME + ',technician_id.eq.' + ME)
+      .order('created_at', { ascending: false })
+      .limit(300);
+    var r = await q;
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+
+  async function fetchMessages(ids) {
+    var out = [];
+    var i, part, r;
+    for (i = 0; i < ids.length; i += 25) {
+      part = ids.slice(i, i + 25);
+      r = await sb.from('request_messages')
+        .select('id,request_id,sender_id,sender_role,sender_name,body,created_at')
+        .in('request_id', part)
+        .order('created_at', { ascending: true })
+        .limit(1000);
+      if (r.error) throw r.error;
+      out = out.concat(r.data || []);
+    }
+    return out;
+  }
+
+  async function fetchProfiles(ids) {
+    var techs = [], custs = [], out = {}, r;
+    CONVS.forEach(function (c) { (c.role === 'technician' ? techs : custs).push(c.other); });
+    if (techs.length) {
+      r = await sb.from('public_techs').select('user_id,full_name,avatar_url,photo_url,verified,code,center_id').in('user_id', techs);
+      (r && !r.error ? (r.data || []) : []).forEach(function (x) {
+        out[x.user_id] = { name: x.full_name || '', av: x.avatar_url || x.photo_url || '', verified: x.verified === true, code: x.code || '', center: x.center_id || '' };
+      });
+    }
+    if (custs.length) {
+      r = await sb.from('public_customers').select('user_id,full_name,avatar_url,verified,code').in('user_id', custs);
+      (r && !r.error ? (r.data || []) : []).forEach(function (x) {
+        out[x.user_id] = { name: x.full_name || '', av: x.avatar_url || '', verified: x.verified === true, code: x.code || '' };
+      });
+    }
+    return out;
+  }
+
+  async function loadMyName(session) {
+    var meta = (session.user && session.user.user_metadata) || {};
+    MYNAME = meta.full_name || '';
+    if (MYNAME) return;
+    try {
+      var t = await sb.from('public_techs').select('full_name').eq('user_id', ME).limit(1);
+      if (t && !t.error && t.data && t.data[0] && t.data[0].full_name) { MYNAME = t.data[0].full_name; return; }
+      var c = await sb.from('public_customers').select('full_name').eq('user_id', ME).limit(1);
+      if (c && !c.error && c.data && c.data[0] && c.data[0].full_name) { MYNAME = c.data[0].full_name; }
+    } catch (e) {}
+  }
+
+  /* ---------- التجميع: محادثة واحدة لكل طرفين ---------- */
+  function build(msgs) {
+    var map = {}, list = [];
+    msgs.forEach(function (m) {
+      var req = REQS[String(m.request_id)];
+      if (!req) return;
+      var isCustomer = String(req.customer_id) === String(ME);
+      var other = isCustomer ? req.technician_id : req.customer_id;
+      if (!other) return;
+      var role = isCustomer ? 'technician' : 'customer';
+      var key = other + '|' + role;
+      var c = map[key];
+      if (!c) { c = map[key] = { key: key, other: other, role: role, msgs: [], reqs: {} }; }
+      c.reqs[String(req.id)] = req;
+      c.msgs.push(m);
+    });
+    list = Object.keys(map).map(function (k) { return map[k]; });
+    list.forEach(function (c) {
+      c.msgs.sort(function (a, b) { return String(a.created_at) < String(b.created_at) ? -1 : 1; });
+      var last = c.msgs[c.msgs.length - 1];
+      c.lastAt = last ? last.created_at : '';
+      c.lastBody = last ? (last.body || '') : '';
+      c.lastMine = last ? String(last.sender_id) === String(ME) : false;
+      c.lastName = '';
+      for (var i = c.msgs.length - 1; i >= 0; i--) {
+        if (String(c.msgs[i].sender_id) !== String(ME)) { c.lastName = c.msgs[i].sender_name || ''; break; }
+      }
+      c.unread = c.msgs.filter(function (m) {
+        return String(m.sender_id) !== String(ME) && String(m.created_at) > String(getSeen(c.key));
+      }).length;
+      c.name = c.lastName || '';
+      c.av = ''; c.verified = false; c.code = ''; c.center = '';
+    });
+    list.sort(function (a, b) { return String(b.lastAt) < String(a.lastAt) ? -1 : 1; });
+    CONVS = list;
+  }
+
+  function findConv(key) {
+    for (var i = 0; i < CONVS.length; i++) if (CONVS[i].key === key) return CONVS[i];
+    return null;
+  }
+
+  function convReqIds(c) {
+    var ids = [];
+    c.msgs.forEach(function (m) { var id = String(m.request_id); if (ids.indexOf(id) === -1) ids.push(id); });
+    return ids;
+  }
+
+  /* ---------- الرسم ---------- */
+  function renderList() {
+    var box = $('msgList');
+    box.innerHTML = '';
+    var unreadTotal = 0;
+
+    if (!CONVS.length) {
+      var e = el('div', 'msg-empty');
+      e.innerHTML = 'مفيش رسائل لسه.<br>لما تتكلم مع فني أو عميل على طلب، المحادثة هتظهر هنا.';
+      box.appendChild(e);
+      $('msgTotal').style.display = 'none';
+      return;
+    }
+
+    CONVS.forEach(function (c) {
+      if (c.unread) unreadTotal += c.unread;
+      var row = el('button', 'cv-row' + (c.unread ? ' unread' : '') + (OPEN === c.key ? ' on' : ''));
+      row.type = 'button';
+      row.setAttribute('data-key', c.key);
+      row.appendChild(avatarNode(c.av, c.name, 'cv-av'));
+
+      var mid = el('div', 'cv-mid');
+      var nm = el('div', 'cv-nm');
+      var t = el('span', 't', c.name || 'محادثة');
+      nm.appendChild(t);
+      mid.appendChild(nm);
+      var pv = el('div', 'cv-pv' + (c.lastMine ? ' mine' : ''), c.lastBody || '');
+      mid.appendChild(pv);
+      row.appendChild(mid);
+
+      var right = el('div', 'cv-right');
+      right.appendChild(el('span', 'cv-tm', fmtTime(c.lastAt)));
+      right.appendChild(el('span', 'cv-dot'));
+      row.appendChild(right);
+
+      row.addEventListener('click', function () { openThread(c.key); });
+      box.appendChild(row);
+
+      var vr = vrfRoleOf(c);
+      if (vr && window.vrfPaint) { try { window.vrfPaint(nm, vr, 'sm', false); } catch (e) {} }
+    });
+
+    var tot = $('msgTotal');
+    if (unreadTotal) { tot.textContent = unreadTotal + ' جديدة'; tot.style.display = ''; }
+    else { tot.style.display = 'none'; }
+  }
+
+  function pickTarget(c) {
+    var ids = convReqIds(c), open = [], all = [], i, r;
+    for (i = 0; i < ids.length; i++) {
+      r = REQS[ids[i]];
+      if (!r) continue;
+      all.push(r);
+      if (r.status !== 'done' && r.status !== 'cancelled') open.push(r);
+    }
+    var pool = open.length ? open : all;
+    if (!pool.length) return null;
+    /* آخر طلب اتبعتت فيه رسالة */
+    var lastReq = c.msgs[c.msgs.length - 1].request_id;
+    for (i = 0; i < pool.length; i++) if (String(pool[i].id) === String(lastReq)) return pool[i];
+    return pool[0];
+  }
+
+  function openThread(key) {
+    var c = findConv(key);
+    if (!c) return;
+    OPEN = key;
+    $('msgShell').classList.add('thread-open');
+    document.body.classList.add('msg-thr-open');
+    $('threadEmpty').hidden = true;
+    $('threadBox').hidden = false;
+    renderThread(c, true);
+    renderList();
+    if (threadTimer) clearInterval(threadTimer);
+    threadTimer = setInterval(refreshThread, 7000);
+  }
+
+  function closeThread() {
+    OPEN = null;
+    $('msgShell').classList.remove('thread-open');
+    document.body.classList.remove('msg-thr-open');
+    $('threadBox').hidden = true;
+    $('threadEmpty').hidden = false;
+    if (threadTimer) { clearInterval(threadTimer); threadTimer = null; }
+    renderList();
+  }
+
+  function renderThread(c, jump) {
+    if (!c) return;
+    var head = $('thName');
+    head.textContent = c.name || 'محادثة';
+    var rr = vrfRoleOf(c);
+    if (rr && window.vrfPaint) { try { window.vrfPaint(head, rr, 'sm', false); } catch (e) {} }
+    head.setAttribute('href', (c.role === 'technician' ? 'tech-profile.html?id=' : 'user-profile.html?id=') + encodeURIComponent(c.other));
+
+    var sub = roleLabel(c.role);
+    if (c.code) sub += ' · كود ' + c.code;
+    $('thSub').textContent = sub;
+
+    fillAvatar($('thAv'), c.av, c.name);
+
+    var body = $('thBody');
+    var nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
+    body.innerHTML = '';
+
+    var multi = convReqIds(c).length > 1;
+    var prevReq = null;
+    c.msgs.forEach(function (m) {
+      var rid = String(m.request_id);
+      if (multi && rid !== prevReq) {
+        var req = REQS[rid];
+        var label = req ? ('طلب رقم ' + (req.order_no != null ? req.order_no : '') + (req.device_type ? ' · ' + req.device_type : '')) : '';
+        if (label) body.appendChild(el('div', 'ord-chip', label));
+        prevReq = rid;
+      }
+      var mine = String(m.sender_id) === String(ME);
+      var d = el('div', 'msg ' + (mine ? 'me' : 'them'), m.body || '');
+      var tm = el('span', 'msg-time', fmtTime(m.created_at));
+      d.appendChild(tm);
+      body.appendChild(d);
+    });
+
+    if (!c.msgs.length) body.appendChild(el('div', 'msg-empty', 'مفيش رسائل لسه.'));
+
+    var tg = pickTarget(c);
+    var tl = $('thTarget');
+    tl.innerHTML = '';
+    if (tg) {
+      tl.appendChild(document.createTextNode('بترد على '));
+      var b = el('b', '', 'طلب رقم ' + (tg.order_no != null ? tg.order_no : '') + (tg.device_type ? ' · ' + tg.device_type : ''));
+      tl.appendChild(b);
+      var st = STATUS[tg.status] || '';
+      if (st) tl.appendChild(document.createTextNode(' · ' + st));
+    } else {
+      tl.textContent = 'مفيش طلب بينك وبين الطرف التاني.';
+    }
+    $('thSend').disabled = !tg;
+
+    var last = c.msgs[c.msgs.length - 1];
+    if (last) {
+      setSeen(c.key, last.created_at);
+      /* نعلّم نفس المفتاح اللي شات الطلب بيستخدمه، عشان النقطة الحمرا
+         على كارت الطلب في «طلباتي» و«لوحة الفني» تتشال كمان */
+      convReqIds(c).forEach(function (rid) {
+        try { localStorage.setItem('repair_chat_seen_' + rid, last.created_at); } catch (e) {}
+      });
+    }
+    c.unread = 0;
+
+    if (jump || nearBottom) body.scrollTop = body.scrollHeight;
+  }
+
+  /* ---------- الإرسال ---------- */
+  async function send() {
+    if (SENDING) return;
+    var c = findConv(OPEN);
+    if (!c) return;
+    var ta = $('thText');
+    var text = (ta.value || '').trim();
+    if (!text) return;
+    var tg = pickTarget(c);
+    if (!tg) { alert('مفيش طلب مفتوح بينك وبين الطرف التاني، فمش هينفع تبعت رسالة.'); return; }
+
+    SENDING = true;
+    $('thSend').disabled = true;
+    var role = String(tg.customer_id) === String(ME) ? 'customer' : 'technician';
+    var res = await sb.from('request_messages').insert([{
+      request_id: String(tg.id),
+      sender_id: ME,
+      sender_role: role,
+      sender_name: MYNAME || '—',
+      body: text
+    }]);
+    SENDING = false;
+    $('thSend').disabled = false;
+
+    if (res.error) {
+      alert('الرسالة مبعتتش' + devErr(res.error) + '\nحاول تاني بعد لحظة.');
+      return;
+    }
+    ta.value = '';
+    ta.style.height = 'auto';
+    await refreshThread();
+    var body = $('thBody');
+    body.scrollTop = body.scrollHeight;
+    refreshListSoon();
+  }
+
+  /* ---------- تحديث ---------- */
+  async function refreshThread() {
+    var c = findConv(OPEN);
+    if (!c) return;
+    try {
+      var msgs = await fetchMessages(convReqIds(c));
+      var fresh = msgs.filter(function (m) { return REQS[String(m.request_id)]; });
+      var changed = fresh.length !== c.msgs.length || (fresh.length && String(fresh[fresh.length - 1].id) !== String(c.msgs[c.msgs.length - 1].id));
+      if (!changed) return;
+      c.msgs = fresh.sort(function (a, b) { return String(a.created_at) < String(b.created_at) ? -1 : 1; });
+      var last = c.msgs[c.msgs.length - 1];
+      c.lastAt = last.created_at; c.lastBody = last.body || '';
+      c.lastMine = String(last.sender_id) === String(ME);
+      renderThread(c, true);
+      renderList();
+    } catch (e) {}
+  }
+
+  var soonTimer = null;
+  function refreshListSoon() {
+    if (soonTimer) clearTimeout(soonTimer);
+    soonTimer = setTimeout(function () { reload(false); }, 900);
+  }
+
+  async function reload(withThread) {
+    try {
+      var reqs = await fetchMyRequests();
+      REQS = {};
+      reqs.forEach(function (r) { REQS[String(r.id)] = r; });
+      var ids = [];
+      reqs.forEach(function (r) {
+        var other = String(r.customer_id) === String(ME) ? r.technician_id : r.customer_id;
+        if (other) ids.push(String(r.id));
+      });
+      var msgs = ids.length ? await fetchMessages(ids) : [];
+      build(msgs);
+      var prof = await fetchProfiles(CONVS);
+      CONVS.forEach(function (c) {
+        var p = prof[c.other];
+        if (p) { if (p.name) c.name = p.name; c.av = p.av || ''; c.verified = p.verified === true; c.code = p.code || ''; c.center = p.center || ''; }
+      });
+      var err = document.querySelector('.msg-err');
+      if (err) err.remove();
+      renderList();
+      if (OPEN) {
+        var c = findConv(OPEN);
+        if (c) renderThread(c, false); else closeThread();
+      }
+    } catch (e) {
+      var wrap = document.querySelector('.msg-listpane');
+      if (wrap && !document.querySelector('.msg-err')) {
+        var d = el('div', 'msg-err', 'مش قادر أحمّل الرسايل دلوقتي. جرّب تعمل ريفريش.' + devErr(e));
+        wrap.insertBefore(d, wrap.firstChild);
+      }
+    }
+  }
+
+  /* ---------- التشغيل ---------- */
+  async function boot() {
+    setTimeout(function () { try { document.body.classList.remove('msg-boot'); } catch (e) {} }, 8000);
+    var session = await readySession();
+    if (!session || !session.user) { gate(); return; }
+    ME = session.user.id;
+    await loadMyName(session);
+    await reload(true);
+    document.body.classList.remove('msg-boot');
+
+    /* لينك مباشر: messages.html?c=<user_id> أو ?order=<رقم الطلب> */
+    var qs = new URLSearchParams(location.search);
+    var want = qs.get('c') || '';
+    var ordNo = qs.get('order') || '';
+    var target = null;
+    if (want) {
+      for (var i = 0; i < CONVS.length; i++) if (String(CONVS[i].other) === String(want)) { target = CONVS[i]; break; }
+    } else if (ordNo) {
+      for (var j = 0; j < CONVS.length; j++) {
+        var ids = convReqIds(CONVS[j]);
+        for (var k = 0; k < ids.length; k++) {
+          if (String(REQS[ids[k]] && REQS[ids[k]].order_no) === String(ordNo)) { target = CONVS[j]; break; }
+        }
+        if (target) break;
+      }
+    }
+    if (target) openThread(target.key);
+
+    if (listTimer) clearInterval(listTimer);
+    listTimer = setInterval(function () { if (!document.hidden) reload(false); }, 30000);
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { reload(false); if (OPEN) refreshThread(); }
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t.id === 'thBack' || (t.closest && t.closest('#thBack'))) { closeThread(); return; }
+    if (t.id === 'thSend') { send(); return; }
+    if (t.id === 'logoutBtn') {
+      e.preventDefault();
+      sb.auth.signOut().then(function () { window.location.replace('login.html'); });
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'thText' && e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'thText') {
+      var ta = e.target;
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(ta.scrollHeight, 96) + 'px';
+    }
+  });
+
+  boot();
+})();
+</script>
+<script src="topbar.js" defer></script>
+</body>
+</html>

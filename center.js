@@ -809,66 +809,104 @@ if (meSave) {
   });
 }
 
-/* ---------------- لوجو المركز (من لوحة المركز) ---------------- */
+/* ---------------- لوجو المركز (من لوحة المركز) — بيروح للإدارة للموافقة ---------------- */
 var LOGO_BUCKET = 'centers';
-var CENTER_LOGO = { url: '', ver: '' };
+var CENTER_LOGO = { url: '', ver: '', pending: null, rejected: null };
 
 function centerLogoSrc() {
   if (!CENTER_LOGO.url) return '';
   return CENTER_LOGO.url + (CENTER_LOGO.ver ? '?v=' + encodeURIComponent(CENTER_LOGO.ver) : '');
 }
 
+/* الحالة تحت الصندوق: مستني موافقة / مرفوض */
+function paintCenterLogoState() {
+  var box = $('meLogoState');
+  if (!box) return;
+  if (CENTER_LOGO.pending) {
+    box.className = 'logo-state pend';
+    box.textContent = 'اللوجو الجديد اتبعت للإدارة ومستني الموافقة. لحد ما توافق، الموقع بيعرض ' +
+      (CENTER_LOGO.url ? 'اللوجو المعتمد الحالي.' : 'أول حرف من اسم المركز.');
+  } else if (CENTER_LOGO.rejected) {
+    box.className = 'logo-state rej';
+    box.textContent = 'الإدارة رفضت آخر لوجو رفعته. اللوجو المعتمد زي ما هو — جرّب صورة تانية.';
+    if (CENTER_LOGO.rejected.note) {
+      var w = document.createElement('span');
+      w.className = 'why';
+      w.textContent = 'السبب: ' + CENTER_LOGO.rejected.note;
+      box.appendChild(w);
+    }
+  } else {
+    box.className = 'logo-state';
+    box.textContent = '';
+  }
+}
+
 function paintCenterLogo() {
   var prev = $('meLogoPrev');
-  if (!prev) return;
-  prev.innerHTML = '';
-  prev.classList.remove('is-letter');
-  var letter = ((CENTER && CENTER.name) || '؟').trim().charAt(0);
-  if (CENTER_LOGO.url) {
-    var im = document.createElement('img');
-    im.alt = '';
-    im.src = centerLogoSrc();
-    im.onerror = function () { prev.innerHTML = ''; prev.textContent = letter; prev.classList.add('is-letter'); };
-    prev.appendChild(im);
-  } else {
-    prev.textContent = letter;
-    prev.classList.add('is-letter');
+  if (prev) {
+    prev.innerHTML = '';
+    prev.classList.remove('is-letter');
+    var letter = ((CENTER && CENTER.name) || '؟').trim().charAt(0);
+    if (CENTER_LOGO.url) {
+      var im = document.createElement('img');
+      im.alt = '';
+      im.src = centerLogoSrc();
+      im.onerror = function () { prev.innerHTML = ''; prev.textContent = letter; prev.classList.add('is-letter'); };
+      prev.appendChild(im);
+    } else {
+      prev.textContent = letter;
+      prev.classList.add('is-letter');
+    }
   }
   var up = $('meLogoUp');
   if (up) up.textContent = CENTER_LOGO.url ? 'غيّر اللوجو' : 'أضف لوجو';
   var del = $('meLogoDel');
   if (del) del.style.display = CENTER_LOGO.url ? 'inline-block' : 'none';
+  paintCenterLogoState();
 }
 
 async function loadCenterLogo() {
   if (!CENTER || !CENTER.id) return;
+  var got = false;
   try {
-    var r = await supabaseClient.from('public_center_cards').select('logo_url,logo_ver').eq('id', CENTER.id).limit(1);
-    if (r && !r.error && r.data && r.data[0]) {
-      CENTER_LOGO.url = r.data[0].logo_url || '';
-      CENTER_LOGO.ver = r.data[0].logo_ver || '';
+    var r = await supabaseClient.rpc('center_logo_state');
+    if (r && !r.error && r.data && r.data.ok === true) {
+      CENTER_LOGO.url = r.data.live_url || '';
+      CENTER_LOGO.ver = r.data.live_ver || '';
+      CENTER_LOGO.pending = r.data.pending || null;
+      CENTER_LOGO.rejected = r.data.pending ? null : (r.data.rejected || null);
+      got = true;
     }
   } catch (e) {}
+  if (!got) {
+    // قبل تشغيل ملف center-logo-approval-sql: بنعرض اللوجو الحالي من الفيو العام على الأقل
+    try {
+      var r2 = await supabaseClient.from('public_center_cards').select('logo_url,logo_ver').eq('id', CENTER.id).limit(1);
+      if (r2 && !r2.error && r2.data && r2.data[0]) {
+        CENTER_LOGO.url = r2.data[0].logo_url || '';
+        CENTER_LOGO.ver = r2.data[0].logo_ver || '';
+      }
+    } catch (e2) {}
+  }
   paintCenterLogo();
 }
 
-async function saveCenterLogo(url, ver) {
-  var r = await supabaseClient.rpc('center_set_logo', { p_url: url, p_ver: ver });
-  if (!r.error) {
+/* بتبعت اللوجو للإدارة. p_url فاضي = امسح اللوجو الحالي. */
+async function submitCenterLogo(url, ver) {
+  var r = await supabaseClient.rpc('center_submit_logo', { p_url: url, p_ver: ver });
+  if (r && !r.error) {
     var out = r.data;
-    var ok = (out === true) || (out && typeof out === 'object' && out.ok === true) || out === 'ok';
-    if (ok) return { ok: true };
-    var why = (out && typeof out === 'object' && out.error) ? String(out.error) : 'مش قادر أحفظ اللوجو.';
+    if (out && typeof out === 'object' && out.ok === true) return { ok: true, mode: out.mode || '' };
+    var why = (out && typeof out === 'object' && out.error) ? String(out.error) : 'مش قادر أبعت اللوجو.';
     return { ok: false, error: why };
   }
   var em = String((r.error && r.error.message) || '');
   var code = String((r.error && r.error.code) || '');
-  var missing = code === 'PGRST202' || /could not find the function|does not exist|schema cache/i.test(em);
-  if (!missing) return { ok: false, error: rpcError(r.error) };
-  // الدالة لسه مش متعملة في السوبابيز: بنحاول تحديث مباشر لو الصلاحيات بتسمح
-  var u = await supabaseClient.from('centers').update({ logo_url: url, logo_ver: ver }).eq('id', CENTER.id).select('id');
-  if (!u.error && u.data && u.data.length) return { ok: true };
-  return { ok: false, error: 'محتاج تشغيل ملف الصلاحيات centers-logo-center-sql في سوبابيز الأول.' };
+  if (code === 'PGRST202' || /could not find the function|does not exist|schema cache/i.test(em)) {
+    return { ok: false, error: 'خدمة اللوجو لسه مش متظبطة — كلم الإدارة.' };
+  }
+  if (/permission|denied/i.test(em)) return { ok: false, error: 'مش مسموح — اتأكد إنك داخل بحساب المركز.' };
+  return { ok: false, error: rpcError(r.error) };
 }
 
 (function centerLogoWire() {
@@ -892,9 +930,11 @@ async function saveCenterLogo(url, ver) {
     up.disabled = true;
     msg(box, 'جاري الرفع...', true);
     try {
-      var path = 'centers/' + CENTER.id + '.' + ext;
+      // مسار منفصل عن اللوجو المعروض: الرفع ما بيدوسش على اللوجو الحالي
+      var stamp = String(Date.now());
+      var path = 'centers/pending/' + CENTER.id + '-' + stamp + '.' + ext;
       var res = await supabaseClient.storage.from(LOGO_BUCKET).upload(path, f, {
-        upsert: true,
+        upsert: false,
         contentType: f.type || 'image/png',
         cacheControl: '300'
       });
@@ -904,21 +944,20 @@ async function saveCenterLogo(url, ver) {
       var url = (pub && pub.data ? pub.data.publicUrl : '') || '';
       if (!url) throw new Error('مفيش لينك للصورة');
 
-      var ver = String(Date.now());
-      var saved = await saveCenterLogo(url, ver);
-      if (!saved.ok) throw new Error(saved.error || 'مش قادر أحفظ اللوجو.');
+      var sent = await submitCenterLogo(url, stamp);
+      if (!sent.ok) throw new Error(sent.error || 'مش قادر أبعت اللوجو.');
 
-      CENTER_LOGO.url = url;
-      CENTER_LOGO.ver = ver;
+      CENTER_LOGO.pending = { url: url, ver: stamp };
+      CENTER_LOGO.rejected = null;
       paintCenterLogo();
-      msg(box, 'اتحفظ ✓', true);
+      msg(box, 'اتبعت للإدارة ✓', true);
     } catch (e) {
       var m = (e && e.message) ? e.message : String(e);
       var low = m.toLowerCase();
       if (low.indexOf('row-level security') !== -1 || low.indexOf('permission') !== -1 || low.indexOf('bucket') !== -1) {
-        m = 'مش مسموح — شغّل ملف الصلاحيات centers-logo-sql في سوبابيز.';
+        m = 'مش مسموح بالرفع — كلم الإدارة.';
       }
-      msg(box, 'مش اتحفظ: ' + m, false);
+      msg(box, 'مش اتبعت: ' + m, false);
     }
     up.disabled = false;
     pick.value = '';
@@ -927,14 +966,16 @@ async function saveCenterLogo(url, ver) {
   if (del) {
     del.addEventListener('click', async function () {
       if (!CENTER_LOGO.url) return;
+      if (!confirm('تمسح لوجو المركز؟ هيختفي من الموقع فورًا.')) return;
       var box = $('meLogoMsg');
       del.disabled = true;
       msg(box, 'جاري المسح...', true);
-      var saved = await saveCenterLogo(null, null);
+      var saved = await submitCenterLogo(null, null);
       del.disabled = false;
       if (!saved.ok) { msg(box, saved.error || 'مش قادر أمسح اللوجو.', false); return; }
       CENTER_LOGO.url = '';
       CENTER_LOGO.ver = '';
+      CENTER_LOGO.pending = null;
       paintCenterLogo();
       msg(box, 'اتمسح ✓', true);
     });

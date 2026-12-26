@@ -176,6 +176,38 @@ window.admNum = function (v) {
   .cn-mini { padding:9px 14px; border:1.5px solid #4C1D95; background:#fff; color:#4C1D95; border-radius:9px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; }
   .cn-mini.danger { border-color:#ef4444; color:#ef4444; }
 
+  /* ===== التنبيهات ===== */
+  .nt-sel { width:100%; padding:11px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:14px; background:#fff; color:#17243b; }
+  .nt-prev { margin-top:16px; border:1px dashed #C4B5FD; border-radius:14px; padding:14px; background:#FBF9FF; }
+  .nt-prev-h { font-size:13.5px; font-weight:700; color:#3B1578; margin-bottom:6px; line-height:1.8; }
+  .nt-prev-lbl { font-size:12px; font-weight:700; color:#8A83A3; margin:14px 0 6px; }
+  .nt-item { display:flex; align-items:flex-start; gap:10px; background:#fff; border:1px solid #EFEAF9; border-radius:12px; padding:11px 13px; }
+  .nt-ico { flex:0 0 auto; width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+  .nt-ico svg { width:17px; height:17px; }
+  .nt-ico-info { background:#EDE7FB; color:#4C1D95; }
+  .nt-ico-warning { background:#FEE2E2; color:#b91c1c; }
+  .nt-ico-update { background:#E0EAFF; color:#1d4ed8; }
+  .nt-txt { flex:1 1 auto; min-width:0; }
+  .nt-txt b { display:block; font-size:13.5px; color:#2B0F5C; line-height:1.5; }
+  .nt-txt span { display:block; font-size:12px; color:#6B6480; margin-top:2px; line-height:1.7; }
+  .nt-txt em { display:block; font-style:normal; font-size:11px; color:#9A93B0; margin-top:3px; }
+  .nt-open { background:#fff; border:1px solid #EFEAF9; border-radius:14px; padding:16px; }
+  .nt-open h4 { margin:8px 0 6px; font-size:16px; color:#2B0F5C; }
+  .nt-open p { margin:0 0 10px; font-size:13.5px; color:#4B5563; line-height:1.9; white-space:pre-wrap; }
+  .nt-open em { font-style:normal; font-size:11.5px; color:#9A93B0; }
+  .nt-tag { display:inline-block; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; }
+  .nt-tag-info { background:#EDE7FB; color:#4C1D95; }
+  .nt-tag-warning { background:#FEE2E2; color:#b91c1c; }
+  .nt-tag-update { background:#E0EAFF; color:#1d4ed8; }
+  .nt-acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .nt-acts .cn-save { margin-top:0; }
+  .nt-row { border:1px solid #EFEAF9; border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff; }
+  .nt-row-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .nt-row-head b { font-size:14px; color:#2B0F5C; }
+  .nt-row-body { margin:8px 0 6px; font-size:13px; color:#4B5563; line-height:1.8; white-space:pre-wrap; }
+  .nt-row-meta { font-size:11.5px; color:#9A93B0; line-height:1.8; }
+  .nt-row .cn-mini { margin-top:8px; }
+
   /* ===== قسم المراكز ===== */
   #ctrList { display:flex; flex-direction:column; gap:16px; }
   .ctr-links { display:flex; flex-direction:column; gap:10px; margin:14px 0 4px; }
@@ -277,6 +309,7 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-panel="accounts">الحسابات <span class="acc-badge" id="pendBadge"></span></button>
     <button type="button" class="adm-tab" data-panel="verify">التوثيق</button>
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
+    <button type="button" class="adm-tab" data-panel="notices">التنبيهات</button>
     <button type="button" class="adm-tab" data-panel="brand" data-owner="1">الهوية</button>
     <button type="button" class="adm-tab" data-panel="nav" data-owner="1">القائمة</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
@@ -574,6 +607,46 @@ window.admNum = function (v) {
       </div>
     </section>
 
+    <!-- ================= التنبيهات ================= -->
+    <section class="adm-panel" id="panel-notices">
+      <h2 class="adm-h">التنبيهات</h2>
+      <p class="adm-sub">رسالة توصل في جرس الإشعارات لحسابات معينة. بتكتبها، بتشوف معاينة بالشكل اللي هيشوفوه ومعاها عدد الحسابات، وبعدين تأكيد — مفيش إرسال تلقائي.</p>
+
+      <div class="cn-box" id="ntCompose" data-owner="1">
+        <h3>رسالة جديدة</h3>
+        <label for="ntLevel">نوع الرسالة</label>
+        <select id="ntLevel" class="nt-sel">
+          <option value="info">تنبيه</option>
+          <option value="warning">تحذير</option>
+          <option value="update">تحديث</option>
+        </select>
+
+        <label for="ntAudience">الجمهور</label>
+        <select id="ntAudience" class="nt-sel">
+          <option value="all">الكل</option>
+          <option value="customers">العملاء</option>
+          <option value="technicians">الفنيين</option>
+          <option value="centers">المراكز</option>
+        </select>
+
+        <label for="ntTitle">العنوان (هو اللي بيبان في الجرس)</label>
+        <input type="text" id="ntTitle" maxlength="120" placeholder="مثال: تحديث في مواعيد العمل">
+
+        <label for="ntBody">نص الرسالة</label>
+        <textarea id="ntBody" rows="4" maxlength="600" placeholder="اكتب الرسالة…"></textarea>
+
+        <button type="button" class="cn-save" id="ntPreview">معاينة قبل الإرسال</button>
+        <div class="msg" id="ntMsg"></div>
+        <div id="ntPreviewBox" hidden></div>
+      </div>
+
+      <div class="cn-box">
+        <h3>الرسائل اللي اتبعتت</h3>
+        <p class="cn-hint" id="ntListHint">جاري التحميل...</p>
+        <div id="ntList"></div>
+      </div>
+    </section>
+
     <section class="adm-panel" id="panel-account">
       <h2 class="adm-h">حسابي</h2>
       <p class="adm-sub">تغيير إيميل الأدمن أو الباسورد من هنا.</p>
@@ -629,7 +702,7 @@ window.admNum = function (v) {
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'accounts', 'verify', 'centers', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -2571,6 +2644,184 @@ window.__codeLine = function (v, extraCss) {
     lock();
   }, 150);
   setTimeout(function () { clearInterval(w); lock(); }, 8000);
+})();
+</script>
+<script>
+/* ================= التنبيهات: رسالة لفئة معينة ================= */
+(function () {
+  var LBL_AUD = { all: 'الكل', customers: 'العملاء', technicians: 'الفنيين', centers: 'المراكز' };
+  var LBL_LVL = { info: 'تنبيه', warning: 'تحذير', update: 'تحديث' };
+  var ICON = {
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>',
+    warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>',
+    update: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"></path><path d="M15 8a5 5 0 0 1 0 8"></path><path d="M18 5a9 9 0 0 1 0 14"></path></svg>'
+  };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  var msgEl = document.getElementById('ntMsg');
+  var titleEl = document.getElementById('ntTitle');
+  var bodyEl = document.getElementById('ntBody');
+  var levelEl = document.getElementById('ntLevel');
+  var audEl = document.getElementById('ntAudience');
+  var prevBtn = document.getElementById('ntPreview');
+  var prevBox = document.getElementById('ntPreviewBox');
+  var listEl = document.getElementById('ntList');
+  var hintEl = document.getElementById('ntListHint');
+  if (!listEl) return;
+
+  function say(t, ok) {
+    if (!msgEl) return;
+    msgEl.textContent = t || '';
+    msgEl.style.color = ok ? '#15803D' : '#B91C1C';
+  }
+  function when(iso) {
+    try { return new Date(iso).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); }
+    catch (e) { return ''; }
+  }
+  function sqlHint() {
+    return 'مش قادر أوصل للجدول — شغّل ملف notices-sql في سوبابيز (SQL Editor → Run) الأول.';
+  }
+  function clearPreview() {
+    if (prevBox) { prevBox.hidden = true; prevBox.innerHTML = ''; }
+  }
+
+  /* ---------- معاينة ثم تأكيد ---------- */
+  if (prevBtn) prevBtn.addEventListener('click', async function () {
+    var title = (titleEl.value || '').trim();
+    var body = (bodyEl.value || '').trim();
+    var level = levelEl.value;
+    var aud = audEl.value;
+    if (!title) { say('اكتب عنوان الرسالة الأول.', false); return; }
+    say('', true);
+    prevBtn.disabled = true;
+    var r = await supabaseClient.rpc('admin_notice_audience_count', { p_audience: aud });
+    prevBtn.disabled = false;
+    if (r.error) { say(sqlHint(), false); return; }
+    var n = Number(r.data || 0);
+    if (!n) { say('مفيش حسابات في الفئة دي — غيّر الجمهور.', false); return; }
+
+    var nowIso = new Date().toISOString();
+    prevBox.hidden = false;
+    prevBox.innerHTML = '';
+    var box = el('div', 'nt-prev');
+    box.appendChild(el('div', 'nt-prev-h', 'الجمهور: ' + (LBL_AUD[aud] || aud) + ' — عدد الحسابات في الفئة: ' + n));
+
+    box.appendChild(el('div', 'nt-prev-lbl', 'الشكل في الجرس'));
+    var item = el('div', 'nt-item');
+    var ico = el('span', 'nt-ico nt-ico-' + level);
+    ico.innerHTML = ICON[level] || ICON.info;
+    var txt = el('span', 'nt-txt');
+    txt.appendChild(el('b', '', title));
+    if (body) txt.appendChild(el('span', '', body.slice(0, 80)));
+    txt.appendChild(el('em', '', (LBL_LVL[level] || '') + ' — ' + when(nowIso)));
+    item.appendChild(ico);
+    item.appendChild(txt);
+    box.appendChild(item);
+
+    box.appendChild(el('div', 'nt-prev-lbl', 'لما الحساب يفتحها'));
+    var open = el('div', 'nt-open');
+    open.appendChild(el('span', 'nt-tag nt-tag-' + level, LBL_LVL[level] || 'تنبيه'));
+    open.appendChild(el('h4', '', title));
+    if (body) open.appendChild(el('p', '', body));
+    open.appendChild(el('em', '', 'إدارة REPAIR — ' + when(nowIso)));
+    box.appendChild(open);
+
+    var acts = el('div', 'nt-acts');
+    var sendBtn = el('button', 'cn-save', 'تأكيد الإرسال');
+    sendBtn.type = 'button';
+    var cancel = el('button', 'cn-mini', 'رجوع');
+    cancel.type = 'button';
+    cancel.addEventListener('click', clearPreview);
+    sendBtn.addEventListener('click', async function () {
+      sendBtn.disabled = true;
+      var out = await supabaseClient.rpc('admin_notice_send', { p_title: title, p_body: body, p_level: level, p_audience: aud });
+      sendBtn.disabled = false;
+      if (out.error) { say(sqlHint(), false); return; }
+      var j = out.data || {};
+      if (!j.ok) {
+        var map = {
+          not_owner: 'الحساب ده مش المالك.',
+          no_title: 'العنوان فاضي.',
+          title_long: 'العنوان أطول من 120 حرف.',
+          body_long: 'النص أطول من 600 حرف.',
+          bad_level: 'نوع الرسالة غلط.',
+          bad_audience: 'الجمهور غلط.',
+          no_session: 'الجلسة انتهت — سجّل دخول تاني.'
+        };
+        say(map[j.error] || 'ما اتبعتتش.', false);
+        return;
+      }
+      clearPreview();
+      titleEl.value = '';
+      bodyEl.value = '';
+      say('اتبعتت ✓ — الفئة: ' + (LBL_AUD[aud] || aud) + ' (' + (j.recipients || n) + ' حساب)', true);
+      load();
+    });
+    acts.appendChild(sendBtn);
+    acts.appendChild(cancel);
+    box.appendChild(acts);
+    prevBox.appendChild(box);
+  });
+
+  /* ---------- اللي اتبعت قبل كده ---------- */
+  async function load() {
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    if (hintEl) { hintEl.style.display = 'block'; hintEl.style.color = '#8A83A3'; hintEl.textContent = 'جاري التحميل...'; }
+    var r = await supabaseClient.rpc('admin_notices_list');
+    if (r.error) {
+      if (hintEl) { hintEl.style.color = '#B91C1C'; hintEl.textContent = sqlHint(); }
+      return;
+    }
+    if (hintEl) hintEl.style.display = 'none';
+    var rows = r.data || [];
+    if (!rows.length) { listEl.appendChild(el('p', 'cn-hint', 'مفيش رسايل اتبعتت لسه.')); return; }
+    rows.forEach(function (x) {
+      var row = el('div', 'nt-row');
+      var head = el('div', 'nt-row-head');
+      head.appendChild(el('span', 'nt-tag nt-tag-' + (x.level || 'info'), LBL_LVL[x.level] || 'تنبيه'));
+      head.appendChild(el('b', '', x.title || ''));
+      row.appendChild(head);
+      if (x.body) row.appendChild(el('p', 'nt-row-body', x.body));
+      var meta = el('div', 'nt-row-meta',
+        (LBL_AUD[x.audience] || x.audience) + ' · ' + (x.recipients || 0) + ' حساب · ' + when(x.created_at) + ' ');
+      row.appendChild(meta);
+      if (x.sent_by_email) {
+        var em = el('span', '', x.sent_by_email);
+        em.style.direction = 'ltr';
+        em.style.unicodeBidi = 'embed';
+        meta.appendChild(em);
+      }
+      if (window.ADM_ROLE === 'owner') {
+        var del = el('button', 'cn-mini danger', 'مسح');
+        del.type = 'button';
+        del.addEventListener('click', async function () {
+          if (!confirm('تشيل الرسالة دي من جرس كل اللي وصلتهم؟')) return;
+          del.disabled = true;
+          var out = await supabaseClient.rpc('admin_notice_delete', { p_id: x.id });
+          del.disabled = false;
+          if (out.error) { say(sqlHint(), false); return; }
+          if (String(out.data) === 'ok') { say('اتشالت ✓', true); load(); }
+          else { say('ما اتمسحتش.', false); }
+        });
+        row.appendChild(del);
+      }
+      listEl.appendChild(row);
+    });
+  }
+
+  var boot = setInterval(function () {
+    if (typeof window.ADM_ROLE === 'undefined') return;
+    clearInterval(boot);
+    load();
+  }, 150);
+  setTimeout(function () { clearInterval(boot); load(); }, 7000);
 })();
 </script>
 </body>

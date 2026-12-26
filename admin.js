@@ -217,6 +217,20 @@ function buildCard(req) {
   card.appendChild(row('العطل', req.problem || req.problem_description));
   card.appendChild(row('العنوان', req.customer_address));
 
+  if (req.image_url) {
+    const phWrap = document.createElement('a');
+    phWrap.href = req.image_url;
+    phWrap.target = '_blank';
+    phWrap.rel = 'noopener';
+    const phImg = document.createElement('img');
+    phImg.src = req.image_url;
+    phImg.alt = 'صورة العطل';
+    phImg.loading = 'lazy';
+    phImg.style.cssText = 'width:100%;max-width:220px;border-radius:10px;border:1px solid #e5e7eb;display:block;margin:8px 0';
+    phWrap.appendChild(phImg);
+    card.appendChild(phWrap);
+  }
+
   const actions = document.createElement('div');
   actions.className = 'card-actions';
 
@@ -458,9 +472,17 @@ async function loadRepairRequests() {
 
     lastData = res.data;
 
+    // لوجوهات مراكز مستنية موافقة المالك
+    var pendCount = 0;
+    try {
+      var pr = await supabaseClient.rpc('admin_logo_queue');
+      if (pr && !pr.error && pr.data && pr.data.ok === true && pr.data.items) pendCount = pr.data.items.length;
+    } catch (e) {}
+
     var unseen = res.data.filter(function (m) { return (m.created_at || '') > seenAll(); });
-    if (unseen.length) {
-      cnt.textContent = unseen.length > 9 ? '9+' : String(unseen.length);
+    if (unseen.length || pendCount) {
+      var totalNew = unseen.length + pendCount;
+      cnt.textContent = totalNew > 9 ? '9+' : String(totalNew);
       cnt.style.display = 'flex';
       if (!bell.dataset.rung) {
         bell.classList.add('ring');
@@ -472,8 +494,31 @@ async function loadRepairRequests() {
     }
 
     list.innerHTML = '';
+
+    if (pendCount > 0) {
+      var pbtn = document.createElement('button');
+      pbtn.type = 'button';
+      pbtn.className = 'ad-item';
+      var pb1 = document.createElement('b');
+      pb1.textContent = 'لوجوهات مراكز محتاجة موافقة (' + pendCount + ')';
+      var pb2 = document.createElement('span');
+      pb2.textContent = 'اضغط للمراجعة — موافقة أو رفض. اللوجو ما بيظهرش على الموقع غير بعد الموافقة.';
+      pbtn.appendChild(pb1);
+      pbtn.appendChild(pb2);
+      pbtn.addEventListener('click', function () {
+        panel.classList.remove('on');
+        var tb = document.querySelector('.adm-tab[data-panel="centers"]');
+        if (tb) tb.click();
+        setTimeout(function () {
+          var b = document.getElementById('ctrLogoPending');
+          if (b && b.style.display !== 'none' && b.scrollIntoView) b.scrollIntoView({ block: 'center' });
+        }, 900);
+      });
+      list.appendChild(pbtn);
+    }
+
     if (!res.data.length) {
-      list.innerHTML = '<div class="ad-empty">مفيش رسائل لسه</div>';
+      if (!pendCount) list.innerHTML = '<div class="ad-empty">مفيش رسائل لسه</div>';
       return;
     }
 

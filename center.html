@@ -83,6 +83,10 @@
   .ctr-logo-prev.is-letter { font-size:22px; font-weight:700; color:#4C1D95; background:#EDE7FB; border-style:solid; }
   .ctr-logo-prev img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block; }
   .ctr-logo-acts { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.logo-state { display:none; font-size:12.5px; line-height:1.9; border-radius:10px; padding:10px 12px; margin:12px 0 0; }
+.logo-state.pend { display:block; color:#B45309; background:#FFFBEB; border:1px solid #FDE68A; }
+.logo-state.rej { display:block; color:#B91C1C; background:#FEF2F2; border:1px solid #FECACA; }
+.logo-state .why { display:block; opacity:.85; margin-top:2px; }
   .cn-add { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; align-items:center; }
   .cn-add input[type=text] { flex:1; min-width:220px; width:auto; }
 
@@ -361,7 +365,7 @@
 
       <div class="cn-box">
         <h3>لوجو المركز</h3>
-        <p class="cn-hint">اللوجو ده بيظهر في بروفايل المركز العام وفي شريط «شركائنا» في الرئيسية. استخدم صورة عريضة شفافة PNG — أفضل مقاس 768×256 — وأقل من 2 ميجا، وخليها واضحة على خلفية فاتحة.</p>
+        <p class="cn-hint">اللوجو بيظهر في بروفايل المركز العام وفي شريط «شركائنا» في الرئيسية — بس بعد ما الإدارة توافق عليه. ارفع صورة مربّعة شفافة PNG (أفضل مقاس 512×512) وأقل من 2 ميجا، وخليها واضحة على خلفية فاتحة. لحد ما توافق الإدارة، الموقع بيعرض اللوجو المعتمد القديم.</p>
         <div class="ctr-logo">
           <div class="ctr-logo-prev is-letter" id="meLogoPrev"></div>
           <div class="ctr-logo-acts">
@@ -371,6 +375,7 @@
             <span class="cn-msg" id="meLogoMsg"></span>
           </div>
         </div>
+        <div class="logo-state" id="meLogoState"></div>
       </div>
 
       <div class="cn-box">

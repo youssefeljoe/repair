@@ -108,7 +108,18 @@ repairForm.addEventListener('submit', async (e) => {
     formMessage.textContent = 'جاري إرسال الطلب...';
 
     // 3. بنبعت البيانات لجدول repair_requests
-    const fullAddress = customer_gov + ' - ' + customer_city + ' - ' + customer_address;
+    // العنوان ممكن يكون متخزّن جاهز بـ«المحافظة - المدينة - ...» (من التسجيل أو من البروفايل)،
+    // فبنشيل البادئة الأول قبل ما نضيفها تاني — عشان العنوان ميتكررش مرتين.
+    var streetRaw = String(customer_address || '').trim();
+    var pfx1 = customer_gov + ' - ' + customer_city;
+    var pfx2 = customer_gov + ' — ' + customer_city;
+    if (streetRaw.indexOf(pfx1) === 0) {
+      streetRaw = streetRaw.slice(pfx1.length);
+    } else if (streetRaw.indexOf(pfx2) === 0) {
+      streetRaw = streetRaw.slice(pfx2.length);
+    }
+    streetRaw = streetRaw.replace(/^[\s\-—،,]+/, '').trim();
+    const fullAddress = customer_gov + ' - ' + customer_city + (streetRaw ? ' - ' + streetRaw : '');
 
     // لو اختار «حاجة تانية» — نضيف نوع الجهاز/العربية/الحرفة والماركة والموديل
     let deviceFinal = device_type;

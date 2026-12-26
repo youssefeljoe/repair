@@ -10,14 +10,22 @@
         '#techniciansList::-webkit-scrollbar{display:none;}',
         // شريك واحد بس: يتوسّط بدل ما يبان كأنه ناقص
         '#techniciansList.single{justify-content:center;overflow-x:hidden;}',
+        // صندوق واحد ثابت لكل مركز: نفس العرض ونفس الارتفاع لكل اللوجوهات.
+        // الحشو جوّه الصندوق بيمنع أي لوجو إنه يلزق في الحدود، فالشكل بيبقى منتظم.
         '.center-logo{flex:0 0 auto;width:176px;height:64px;display:flex;align-items:center;justify-content:center;' +
+            'padding:0 8px;box-sizing:border-box;' +
             'cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;' +
             'pointer-events:none;scroll-snap-align:center;}',
-        // اللوجو نفسه: شفاف، من غير كارت ولا حدود، وبيتحط جوه الصندوق من غير قص
-        '.center-logo .cl-img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;}',
-        // لو المركز لسه من غير لوجو: دايرة الحرف زي الأول
-        '.center-logo .cl-av{width:56px;height:56px;border-radius:50%;background:#EDE7FB;color:#4C1D95;' +
-            'border:2px solid #F3EDFF;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;overflow:hidden;}',
+        // اللوجو نفسه: شفاف، من غير كارت ولا حدود، وبيتحط جوه الصندوق بنفس الارتفاع لكل اللوجوهات
+        // (contain: بيتصغّر/يكبر من غير قص ومن غير تمديد، والاتجاه محفوظ).
+        '.center-logo .cl-img{height:40px;width:auto;max-width:100%;max-height:100%;object-fit:contain;object-position:center;display:block;}',
+        // لو المركز لسه من غير لوجو: دايرة الحرف بنفس ارتفاع اللوجوهات عشان الشريط يفضل متساوي
+        '.center-logo .cl-av{width:40px;height:40px;border-radius:50%;background:#EDE7FB;color:#4C1D95;' +
+            'border:2px solid #F3EDFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;overflow:hidden;}',
+        // الموبايل: نفس الصندوق بمقاس أصغر عشان اتنين يبانوا مع بعض، واللوجو بنفس الارتفاع
+        '@media (max-width:420px){' +
+            '.center-logo{width:150px;height:56px;padding:0 6px;}' +
+        '}',
         '.centers-empty{width:100%;text-align:center;color:#8A83A3;font-size:13px;}'
     ].join('\n');
 
@@ -89,7 +97,16 @@
                 img.className = 'cl-img';
                 img.alt = '';
                 img.src = c.logo_url + (c.logo_ver ? '?v=' + c.logo_ver : '');
-                img.onerror = letter;   // صورة بايظة = الحرف، مش أيقونة مكسورة
+                // لو الصورة فشلت مرة (شبكة بطيئة أو ?v= قديم) بنجرّبها تاني من غير ?v=
+                // قبل ما نرجع لحرف المركز — عشان المركز مايبانش «حرف صغير» جنب لوجو كبير.
+                img.onerror = function () {
+                    if (!img.getAttribute('data-retry')) {
+                        img.setAttribute('data-retry', '1');
+                        img.src = c.logo_url;
+                        return;
+                    }
+                    letter();
+                };
                 wrap.appendChild(img);
             } else {
                 letter();

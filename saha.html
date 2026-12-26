@@ -151,7 +151,9 @@ body.ofm-lock { overflow:hidden; }
 #ordersFeed.saha .of-cardhead { display:flex; align-items:center; gap:9px; width:100%; min-width:0; }
 #ordersFeed.saha .of-cardhead .of-av { width:38px; height:38px; flex:0 0 38px; font-size:14px; }
 #ordersFeed.saha .of-name { flex:1 1 auto; min-width:0; margin:0; font-size:13.5px; font-weight:700; color:#3B1578; line-height:1.4; }
-#ordersFeed.saha .of-name .of-name-t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#ordersFeed.saha .of-name { display:block; }
+#ordersFeed.saha .of-name .of-name-t { display:inline; white-space:normal; word-break:break-word; }
+#ordersFeed.saha .of-name .vrf { display:inline-flex; vertical-align:middle; margin-inline-start:4px; }
 #ordersFeed.saha .of-body { margin-top:2px; }
 /* تمييز طلبات تخصص الفني */
 #ordersFeed.saha .of-row.is-spec { border-color:#C9B6F5; background:linear-gradient(180deg,#FBF7FF 0%,#FFFFFF 60%); box-shadow:0 4px 16px rgba(76,29,149,.10); }
@@ -553,11 +555,11 @@ body.ofm-lock { overflow:hidden; }
       var t = el.querySelector('.of-name-t');
       if (!name || !t) { el.style.display = 'none'; continue; }
       t.textContent = name;
-      el.style.display = 'flex';
+      el.style.display = 'block';
       var avEl = el.parentNode ? el.parentNode.parentNode.querySelector('.of-av') : null;
       if (avEl && avEl.getAttribute('data-cid') === cid) paintAvatar(avEl, info && info.avatar, name);
       var role = (info && info.verified) ? ((window.vrfRoleFor ? window.vrfRoleFor(cid, 'customer') : 'customer')) : '';
-      try { if (window.vrfPaint) window.vrfPaint(t, role, 'sm'); } catch (e) {}
+      try { if (window.vrfPaint) window.vrfPaint(el, role, 'sm'); } catch (e) {}
     }
   }
 
@@ -603,10 +605,10 @@ body.ofm-lock { overflow:hidden; }
 
     var canWrite = !!(ME || ME_CUST);
 
-    function cmRow(c, depth) {
+    function cmRow(c, depth, parentName) {
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #F3EEFC' +
-        (depth ? ';margin-right:28px;padding-right:8px;border-right:2px solid #EFE9FB' : '');
+        (depth ? ';margin-right:36px;padding:8px 10px;background:#FAF7FF;border-right:3px solid #C9B4F2;border-radius:10px;margin-top:4px' : '');
       var sz = depth ? 26 : 30;
       var av = document.createElement('span');
       av.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;flex:0 0 ' + sz + 'px;background:#EDE7FB;color:#5B21B6;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;overflow:hidden;cursor:' + (c.is_tech ? 'pointer' : 'default');
@@ -640,6 +642,12 @@ body.ofm-lock { overflow:hidden; }
       bd.style.cssText = 'font-size:13px;color:#2C2540;line-height:1.55;margin-top:2px;white-space:pre-wrap;word-break:break-word';
       bd.textContent = c.body || '';
 
+      if (depth && parentName) {
+        var rl = document.createElement('div');
+        rl.style.cssText = 'font-size:10.5px;color:#8A83A3;font-weight:700;margin-bottom:1px';
+        rl.textContent = '↩ رد على ' + parentName;
+        box.appendChild(rl);
+      }
       box.appendChild(hd2);
       box.appendChild(bd);
 
@@ -717,7 +725,7 @@ body.ofm-lock { overflow:hidden; }
           });
           roots.forEach(function (c) {
             listEl.appendChild(cmRow(c, 0));
-            (kids[String(c.id)] || []).forEach(function (rep) { listEl.appendChild(cmRow(rep, 1)); });
+            (kids[String(c.id)] || []).forEach(function (rep) { listEl.appendChild(cmRow(rep, 1, c.name || 'التعليق')); });
           });
           listEl.scrollTop = listEl.scrollHeight;
         })
