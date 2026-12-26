@@ -179,14 +179,17 @@
     }
 
     // بنجرّب بالـ user_id الأول، وبعدين بالـ id
-    var COLS = 'id, user_id, full_name, address, created_at, verified, code, avatar_url, bio';
-    var res = await supabaseClient.from('customers').select(COLS).eq('user_id', id).maybeSingle();
-    if (res && res.error) {
-      COLS = 'id, user_id, full_name, address, created_at, verified, code, avatar_url';
-      res = await supabaseClient.from('customers').select(COLS).eq('user_id', id).maybeSingle();
+    /* العرض العام الآمن (من غير موبايل/عنوان) — ولو لسه مش موجود نرجع للجدول */
+    var COLS = 'id, user_id, full_name, area_hint, created_at, verified, code, avatar_url, bio';
+    var COLS_T = 'id, user_id, full_name, address, created_at, verified, code, avatar_url, bio';
+    async function custRow(byWhat, val) {
+      var r = await supabaseClient.from('public_customers').select(COLS).eq(byWhat, val).maybeSingle();
+      if (r && r.error) r = await supabaseClient.from('customers').select(COLS_T).eq(byWhat, val).maybeSingle();
+      return r;
     }
+    var res = await custRow('user_id', id);
     if ((!res || res.error || !res.data) && /^[0-9a-f]{8}-/i.test(String(id))) {
-      res = await supabaseClient.from('customers').select(COLS).eq('id', id).maybeSingle();
+      res = await custRow('id', id);
     }
     if (!res || res.error || !res.data) { state('مش لاقي العميل ده. <a href="saha.html">روح لساحة الطلبات</a>'); return; }
 
@@ -207,7 +210,7 @@
     var openCount = orders.filter(function (r) { return !r.status || r.status === 'new'; }).length;
     var doneCount = orders.filter(function (r) { return r.status === 'done'; }).length;
 
-    var gov = (orders[0] && orders[0].governorate) || govOf(c.address);
+    var gov = (orders[0] && orders[0].governorate) || c.area_hint || govOf(c.address);
     var since = monthYear(c.created_at);
 
     var html = '<div class="pcard">' +

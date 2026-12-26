@@ -35,6 +35,12 @@ async function detectRole(user) {
   var role = (meta.role || '').toLowerCase();
   if (role === 'technician' || role === 'customer' || role === 'center') return role;
 
+  // نوع الحساب من السيرفر الأول (المتصفح مبقاش بيقرا جدول المراكز/الفنيين)
+  try {
+    var rr = await supabaseClient.rpc('my_account_role');
+    if (rr && !rr.error && (rr.data === 'center' || rr.data === 'technician' || rr.data === 'customer')) return rr.data;
+  } catch (e) {}
+
   // حساب مركز؟ بنشوفه في جدول المراكز
   try {
     var byCenter = await supabaseClient.from('centers').select('id').eq('user_id', user.id).limit(1);

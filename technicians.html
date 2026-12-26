@@ -376,7 +376,7 @@ function render() {
     var firstSpec = String(t.specialty || '').split(/[،,]/)[0].trim();
     if (firstSpec) parts.push(firstSpec);
     // حساب الإدارة: بنكتب «كل المحافظات» بدل محافظة/مدينة/عنوان
-    var areaText = t.__admin ? 'كل المحافظات' : (t.city || String(t.address || '').split(/[-،,]/)[0].trim() || t.governorate || '');
+    var areaText = t.__admin ? 'كل المحافظات' : (t.city || t.governorate || '');
     if (areaText) parts.push(areaText);
 
     var sp = document.createElement('div');
@@ -404,24 +404,16 @@ function render() {
 async function load() {
   var grid = document.getElementById('grid');
 
-  var res = await supabaseClient
-    .from('technicians')
-    .select('id, user_id, full_name, specialty, photo_url, is_active, address, governorate, city, center_id, created_at, code')
-    .eq('is_active', true);
+  var TCOLS = 'id, user_id, full_name, specialty, photo_url, is_active, governorate, city, center_id, created_at, code';
+  /* العرض العام الآمن الأول (من غير موبايل/عنوان)، ولو لسه مش موجود نرجع للجدول */
+  var res = await supabaseClient.from('public_techs').select(TCOLS).eq('is_active', true);
+  if (res && res.error) res = await supabaseClient.from('technicians').select(TCOLS).eq('is_active', true);
 
-  var techs = res.data;
+  var techs = res ? res.data : null;
 
-  if (res.error) {
-    // لو أعمدة governorate/city لسه مش موجودة
-    var retry = await supabaseClient
-      .from('technicians')
-      .select('id, user_id, full_name, specialty, photo_url, is_active, address, center_id, created_at, code')
-      .eq('is_active', true);
-    techs = retry.data;
-    if (retry.error) {
-      grid.innerHTML = '<div class="empty">مش قادر أحمل قايمة الفنيين دلوقتي.</div>';
-      return;
-    }
+  if (!res || res.error) {
+    grid.innerHTML = '<div class="empty">مش قادر أحمل قايمة الفنيين دلوقتي.</div>';
+    return;
   }
 
   var r = await supabaseClient.from('technician_ratings').select('technician_id, stars');

@@ -475,8 +475,10 @@ async function boot() {
   const names = {};
   const roles = {};   // دور كل فني عشان علامة التوثيق في الشات
   if (techIds.length) {
-    const t = await supabaseClient.from('technicians').select('user_id, full_name, verified, center_id').in('user_id', techIds);
-    if (!t.error && t.data) t.data.forEach(function (x) {
+    /* العرض العام الآمن الأول، ولو لسه مش موجود نرجع للجدول */
+    var t = await supabaseClient.from('public_techs').select('user_id, full_name, verified, center_id').in('user_id', techIds);
+    if (t && t.error) t = await supabaseClient.from('technicians').select('user_id, full_name, verified, center_id').in('user_id', techIds);
+    if (t && !t.error && t.data) t.data.forEach(function (x) {
       names[x.user_id] = x.full_name;
       if (x.verified === true) roles[x.user_id] = x.center_id ? 'center_tech' : 'tech';
     });

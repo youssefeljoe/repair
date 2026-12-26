@@ -679,9 +679,19 @@
       ]).then(function (res) {
         var t = res[0] || null, c = res[1] || null, a = res[2] || null;
         if (t || c) return [t, c, a];
-        return byPhone(phoneVariants(u)).then(function (p) {
-          return [p[0], p[1], a];
-        });
+        /* صفوف قديمة مش مربوطة بحساب: السيرفر بيرجّع صف صاحب الحساب نفسه بالرقم */
+        try {
+          return sb.rpc('my_profile_row').then(function (rr) {
+            var d = (rr && !rr.error) ? rr.data : null;
+            var row = d && d.row ? d.row : null;
+            if (row) return [d.kind === 'technician' ? row : null, d.kind === 'customer' ? row : null, a];
+            return byPhone(phoneVariants(u)).then(function (p) { return [p[0], p[1], a]; });
+          }, function () {
+            return byPhone(phoneVariants(u)).then(function (p) { return [p[0], p[1], a]; });
+          });
+        } catch (e) {
+          return byPhone(phoneVariants(u)).then(function (p) { return [p[0], p[1], a]; });
+        }
       }).then(function (res) {
         var t = res[0] || null, c = res[1] || null, a = res[2] || null;
 
@@ -933,6 +943,11 @@
       } catch (e) { return Promise.resolve(null); }
     }
 
+    /* الجداول الأصلية مبقتش مقروءة للزائر — بنقرا من العرض العام، ولو مش موجود نرجع للجدول */
+    function oneSafe(view, table, col, val) {
+      return one(view, col, val).then(function (r) { return r || one(table, col, val); });
+    }
+
     function place(box, chip) {
       var r = chip.getBoundingClientRect();
       var w = box.offsetWidth, h = box.offsetHeight;
@@ -968,12 +983,12 @@
 
     function details(box, t, titleEl) {
       var p;
-      if (t.kind === 'center-profile' && t.id) p = one('centers', 'id', t.id).then(function (c) { return { kind: 'center', row: c }; });
-      else if (t.kind === 'tech-profile' && t.id) p = one('technicians', 'id', t.id).then(function (row) { return { kind: 'tech', row: row }; });
+      if (t.kind === 'center-profile' && t.id) p = oneSafe('public_center_cards', 'centers', 'id', t.id).then(function (c) { return { kind: 'center', row: c }; });
+      else if (t.kind === 'tech-profile' && t.id) p = oneSafe('public_techs', 'technicians', 'id', t.id).then(function (row) { return { kind: 'tech', row: row }; });
       else if (t.uid) {
-        p = one('technicians', 'user_id', t.uid).then(function (row) {
+        p = oneSafe('public_techs', 'technicians', 'user_id', t.uid).then(function (row) {
           if (row) return { kind: 'tech', row: row };
-          return one('customers', 'user_id', t.uid).then(function (c) { return { kind: 'customer', row: c }; });
+          return oneSafe('public_customers', 'customers', 'user_id', t.uid).then(function (c) { return { kind: 'customer', row: c }; });
         }).then(function (res) {
           if (res && res.row) return res;
           // نفس الحالة القديمة: الصف مش مربوط بالحساب — بندوّر بالرقم
@@ -1030,13 +1045,16 @@
             head.appendChild(nm);
             box.appendChild(head);
           }
-          var miss = missingFor(kind, row);
-          box.appendChild(miss.length
-            ? line('الملف مش مكتمل — ناقص: ' + miss.join('، '), 'warn')
-            : line('البيانات كاملة.', 'muted'));
+          /* سطر اكتمال الملف بيتحسب من الموبايل/العنوان — ودي بيانات مش بتظهر لحد غير صاحبها */
+          if (row && Object.prototype.hasOwnProperty.call(row, 'phone')) {
+            var miss = missingFor(kind, row);
+            box.appendChild(miss.length
+              ? line('الملف مش مكتمل — ناقص: ' + miss.join('، '), 'warn')
+              : line('البيانات كاملة.', 'muted'));
+          }
         }
 
-        if (centerId) one('centers', 'id', centerId).then(afterCenter, function () { afterCenter(null); });
+        if (centerId) oneSafe('public_center_cards', 'centers', 'id', centerId).then(afterCenter, function () { afterCenter(null); });
         else afterCenter(null);
       }, function () {});
     }

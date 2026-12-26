@@ -246,20 +246,19 @@
     var id = new URLSearchParams(location.search).get('id');
     if (!id) { state('اللينك ناقص. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
 
-    var res = await supabaseClient
-      .from('technicians')
-      .select('id, user_id, full_name, specialty, photo_url, address, governorate, city, bio, is_active, center_id, created_at, code')
-      .eq('id', id)
-      .maybeSingle();
+    var TCOLS = 'id, user_id, full_name, specialty, photo_url, governorate, city, bio, is_active, center_id, created_at, code';
+    /* العرض العام الآمن الأول (من غير موبايل/عنوان)، ولو لسه مش موجود نرجع للجدول */
+    async function techRow(byWhat, val) {
+      var r = await supabaseClient.from('public_techs').select(TCOLS).eq(byWhat, val).maybeSingle();
+      if (r && r.error) r = await supabaseClient.from('technicians').select(TCOLS).eq(byWhat, val).maybeSingle();
+      return r;
+    }
+    var res = await techRow('id', id);
 
     // لينكات الإشعارات بتيجي بـ user_id مش id — بنجرّب الاتنين
     var byUid = false;
     if ((res.error || !res.data) && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) {
-      res = await supabaseClient
-        .from('technicians')
-        .select('id, user_id, full_name, specialty, photo_url, address, governorate, city, bio, is_active, center_id, created_at, code')
-        .eq('user_id', id)
-        .maybeSingle();
+      res = await techRow('user_id', id);
       byUid = !!(res && res.data);
     }
 
@@ -290,15 +289,15 @@
     } catch (e) {}
 
     var specs = String(t.specialty || '').split(/[،,\/|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
-    var area = [t.governorate, t.city].filter(Boolean).join(' - ') ||
-               (t.address ? String(t.address).split(' - ')[0] : '');
+    var area = [t.governorate, t.city].filter(Boolean).join(' - ');
     if (isAdmin) area = 'كل المحافظات';   // حساب الإدارة: بنكتب «كل المحافظات» بدل محافظة/مدينة
 
     // المركز اللي الفني تابع له — اسمه بيظهر جوّه بروفايله
     var centerInfo = null;
     if (t.center_id) {
       try {
-        var ceRes = await supabaseClient.from('centers').select('id, name').eq('id', t.center_id).maybeSingle();
+        var ceRes = await supabaseClient.from('public_center_cards').select('id, name').eq('id', t.center_id).maybeSingle();
+        if (ceRes && ceRes.error) ceRes = await supabaseClient.from('centers').select('id, name').eq('id', t.center_id).maybeSingle();
         if (ceRes && !ceRes.error && ceRes.data) centerInfo = ceRes.data;
       } catch (e) { centerInfo = null; }
     }
@@ -695,10 +694,16 @@
       if (!ids.length) return;
 
       var staffP = (window.vrfStaffFetch ? window.vrfStaffFetch(ids) : Promise.resolve());
-      var techP = supabaseClient.from('technicians').select('id,user_id,verified,photo_url').in('user_id', ids)
-        .then(function (r) { return (r && !r.error && r.data) ? r.data : []; }, function () { return []; });
-      var custP = supabaseClient.from('customers').select('user_id,verified').in('user_id', ids)
-        .then(function (r) { return (r && !r.error && r.data) ? r.data : []; }, function () { return []; });
+      function pickRows(view, tbl, cols) {
+        return supabaseClient.from(view).select(cols).in('user_id', ids)
+          .then(function (r) {
+            if (r && r.error) return supabaseClient.from(tbl).select(cols).in('user_id', ids);
+            return r;
+          }, function () { return { data: [] }; })
+          .then(function (r) { return (r && !r.error && r.data) ? r.data : []; }, function () { return []; });
+      }
+      var techP = pickRows('public_techs', 'technicians', 'id,user_id,verified,photo_url');
+      var custP = pickRows('public_customers', 'customers', 'user_id,verified');
 
       Promise.all([staffP, techP, custP]).then(function (res) {
         var techMap = {}, custMap = {};

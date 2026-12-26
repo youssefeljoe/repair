@@ -379,14 +379,23 @@
   };
 
   // خريطة «id → متوثّق» من أي جدول فيه عمود verified
+  // الجداول الأصلية مبقتش مقروءة للزائر — بنقرا من العروض العامة، ولو لسه مش موجودة نرجع للجدول
+  var VRF_VIEW = { technicians: 'public_techs', customers: 'public_customers' };
   window.vrfMap = function (table, key) {
     key = key || 'id';
-    try {
-      return supabaseClient.from(table).select(key + ', verified').then(function (r) {
+    var view = VRF_VIEW[table] || table;
+    function read(src) {
+      return supabaseClient.from(src).select(key + ', verified').then(function (r) {
+        if (r && r.error) throw new Error('view-missing');
         var m = {};
         ((r && r.data) || []).forEach(function (x) { if (x && x.verified) m[String(x[key])] = true; });
         return m;
-      }, function () { return {}; });
+      });
+    }
+    try {
+      return read(view).catch(function () {
+        return (view === table) ? {} : read(table).catch(function () { return {}; });
+      });
     } catch (e) {
       return Promise.resolve({});
     }

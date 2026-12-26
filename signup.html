@@ -449,6 +449,20 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
   const phLast9 = phone.slice(-9);
   const phVariants = [phone, '+20' + phLast9, '20' + phLast9, '0020' + phLast9]
     .filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  // الفحص بقى في السيرفر (دالة public_signup) — الصفحة مبقتش تقرا جداول العملاء/الفنيين/المراكز.
+  var chkDone = false;
+  try {
+    var chk = await supabaseClient.rpc('public_signup', { p_phone: phone, p_email: email });
+    if (chk && !chk.error && chk.data && chk.data.status) {
+      chkDone = true;
+      var chkSt = String(chk.data.status);
+      if (chkSt === 'phone') { btn.disabled = false; show(msg, 'الرقم ده مستخدم بحساب تاني — جرّب رقم تاني أو سجّل دخول.'); return; }
+      if (chkSt === 'email') { btn.disabled = false; show(msg, 'الإيميل ده مستخدم بحساب تاني — سجّل دخول بدل ما تعمل حساب جديد.'); return; }
+    }
+  } catch (e) {}
+
+  // الدالة لسه مش موجودة على السيرفر (الـSQL ما اتشغّلش) — بنرجع للطريقة القديمة
+  if (!chkDone) {
   try {
     const [byPhoneC, byPhoneT, byPhoneCe, byEmail] = await Promise.all([
       supabaseClient.from('customers').select('id,phone').limit(200),
@@ -478,6 +492,7 @@ document.getElementById('signupBtn').addEventListener('click', async function ()
     btn.disabled = false;
     show(msg, 'مش قادر أتأكد إن الرقم والإيميل مش مستخدمين — جرّب تاني بعد شوية.', '#b45309');
     return;
+  }
   }
 
   show(msg, 'جاري إنشاء الحساب...', '#697589');

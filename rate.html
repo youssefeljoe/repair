@@ -110,7 +110,8 @@ async function loadMine() {
   const names = {};
   if (ids.length) {
     try {
-      const t = await supabaseClient.from('technicians').select('user_id, full_name').in('user_id', ids);
+      var t = await supabaseClient.from('public_techs').select('user_id, full_name').in('user_id', ids);
+      if (t && t.error) t = await supabaseClient.from('technicians').select('user_id, full_name').in('user_id', ids);
       (t && t.data || []).forEach(function (x) { names[x.user_id] = x.full_name; });
     } catch (e) {}
   }

@@ -265,19 +265,11 @@
 
   /* ---------- الفنيين ---------- */
   async function loadTeam() {
-    var res = await supabaseClient
-      .from('technicians')
-      .select('id, user_id, full_name, specialty, photo_url, governorate, city, address, verified, is_active, center_id, code')
-      .eq('center_id', CENTER.id);
-
-    if (res.error) {
-      var retry = await supabaseClient
-        .from('technicians')
-        .select('id, user_id, full_name, specialty, photo_url, is_active, center_id')
-        .eq('center_id', CENTER.id);
-      if (retry.error) return [];
-      res = retry;
-    }
+    var TCOLS = 'id, user_id, full_name, specialty, photo_url, governorate, city, verified, is_active, center_id, code';
+    /* العرض العام الآمن الأول (من غير موبايل/عنوان)، ولو لسه مش موجود نرجع للجدول */
+    var res = await supabaseClient.from('public_techs').select(TCOLS).eq('center_id', CENTER.id);
+    if (res && res.error) res = await supabaseClient.from('technicians').select(TCOLS).eq('center_id', CENTER.id);
+    if (!res || res.error) return [];
 
     var rows = (res.data || []).filter(function (t) { return t && t.is_active !== false; });
     try {
@@ -681,12 +673,10 @@
     var id = new URLSearchParams(location.search).get('id');
     if (!id) { state('اللينك ناقص. <a href="technicians.html">شوف كل الشركاء</a>'); return; }
 
-    var base = 'id, user_id, name, phone, governorate, city, address, about, status, verified, created_at, logo_url, logo_ver';
-    var res = await supabaseClient.from('centers').select(base + ', code').eq('id', id).maybeSingle();
-    if (res.error && /code/i.test(String(res.error.message || ''))) {
-      // عمود الكود لسه مش موجود (ملف الأكواد ما اتشغّلش)
-      res = await supabaseClient.from('centers').select(base).eq('id', id).maybeSingle();
-    }
+    var base = 'id, user_id, name, governorate, city, about, status, verified, created_at, logo_url, logo_ver, code';
+    /* العرض العام الآمن الأول (من غير موبايل/عنوان/أكواد الدعوة)، ولو لسه مش موجود نرجع للجدول */
+    var res = await supabaseClient.from('public_center_cards').select(base).eq('id', id).maybeSingle();
+    if (res && res.error) res = await supabaseClient.from('centers').select(base).eq('id', id).maybeSingle();
     if (res.error || !res.data) {
       state('مش لاقي المركز ده. <a href="technicians.html">شوف كل الشركاء</a>');
       return;
@@ -721,7 +711,7 @@
       html += '<div class="acode" data-code="' + esc(codeDigits(c.code)) + '" style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#8A83A3;font-weight:700;letter-spacing:.6px;margin:2px 0 4px;cursor:pointer;-webkit-user-select:none;user-select:none">ID ' + esc(codeDigits(c.code)) +
         '<button type="button" class="acode-cp" title="انسخ" aria-label="انسخ الـ ID" style="background:none;border:none;padding:0;margin:0;display:inline-flex;align-items:center;cursor:pointer;color:#8A83A3;">' + AC_ICON + '</button></div>';
     }
-    html += '<div class="spec">' + (area ? esc(area) : 'مركز خدمة') + (c.address ? ' — ' + esc(c.address) : '') + '</div>';
+    html += '<div class="spec">' + (area ? esc(area) : 'مركز خدمة') + '</div>';
     html += '<div class="stars">' + starsText(Number(st.rating_avg || 0), Number(st.rating_count || 0)) + '</div>';
     html += '</div></div>';
 

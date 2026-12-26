@@ -2378,9 +2378,12 @@
             var names = {};
             if (techIds.length) {
                 var t = await supabaseClient
-                    .from('technicians')
+                    .from('public_techs')
                     .select('user_id, full_name')
                     .in('user_id', techIds);
+                if (t && t.error) {
+                    t = await supabaseClient.from('technicians').select('user_id, full_name').in('user_id', techIds);
+                }
                 if (!t.error && t.data) {
                     t.data.forEach(function (x) { names[x.user_id] = x.full_name; });
                 }
@@ -2659,14 +2662,15 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
   var techs = [];
   function loadTechs(cols) {
-    supabaseClient.from('technicians').select(cols).eq('is_active', true).then(function (r) {
+    /* العرض العام الآمن الأول، ولو لسه مش موجود نرجع للجدول */
+    supabaseClient.from('public_techs').select(cols).eq('is_active', true).then(function (r) {
       if (r && r.error) {
-        // لو عمود الكود مش موجود لأي سبب، نرجع للبحث بالاسم بس
-        if (cols.indexOf('code') !== -1) loadTechs('id, user_id, full_name, specialty, verified, center_id');
-        return;
+        return supabaseClient.from('technicians').select(cols).eq('is_active', true).then(function (r2) {
+          if (r2 && !r2.error) techs = r2.data || [];
+        }, function () {});
       }
       techs = (r && r.data) || [];
-    });
+    }, function () {});
   }
   try {
     loadTechs('id, user_id, full_name, specialty, verified, center_id, code');
@@ -3049,11 +3053,13 @@ function pickOther() {
     }
   } catch (e) {}
 
-  var COLS_VIEW = 'id, customer_id, device_type, problem, governorate, status, created_at';
+  var COLS_VIEW = 'id, customer_id, device_type, problem, governorate, city, status, created_at, customer_name, customer_avatar, customer_verified';
+  var COLS_OLD  = 'id, customer_id, device_type, problem, governorate, status, created_at';
   var COLS_TABLE = 'id, device_type, problem, governorate, status, created_at, technician_id';
   var MAX = 8;
   var NEW_MS = 5 * 60 * 1000;
-  var src = 'public_orders';       // العرض العام الآمن، ولو مش موجود نرجع للجدول
+  /* العرض العام الآمن (من غير موبايل/عنوان). لو لسه مش موجود نرجع للعرض القديم وبعده للجدول */
+  var src = 'public_saha_orders';
   var rows = [];
   var newIds = {};
   var pollTimer = null;
@@ -3207,35 +3213,23 @@ function pickOther() {
       if (id && !(id in CUST_INFO) && !custPending[id]) { custPending[id] = 1; ids.push(id); }
     });
     if (!ids.length) return Promise.resolve();
-    function fill(res) {
-      ids.forEach(function (id) { delete custPending[id]; CUST_INFO[id] = CUST_INFO[id] || {}; });
-      var data = (res && !res.error && res.data) ? res.data : [];
-      data.forEach(function (x) {
-        if (!x || !x.user_id) return;
-        CUST_INFO[String(x.user_id)] = {
-          name: x.full_name || '',
-          address: x.address || '',
-          area: '',
-          avatar: x.avatar_url || '',
-          verified: x.verified === true
-        };
-      });
-      try { if (window.vrfStaffFetch) window.vrfStaffFetch(ids); } catch (e) {}
-      try { paintRowNames(); } catch (e) {}
-    }
-    /* لو عمود الصورة لسه مش موجود في الجدول، منكسرش الاسم — بنرجع نجيب من غيره */
-    return Promise.resolve(supabaseClient.from('customers')
-        .select('user_id,full_name,address,verified,avatar_url')
-        .in('user_id', ids))
-      .then(function (res) {
-        if (res && res.error) {
-          return Promise.resolve(supabaseClient.from('customers')
-              .select('user_id,full_name,address,verified')
-              .in('user_id', ids)).then(fill);
-        }
-        fill(res);
-      })
-      .catch(function () { ids.forEach(function (id) { delete custPending[id]; }); });
+    /* بيانات العميل بقت جوه العرض العام نفسه (اسم/صورة/توثيق) — مفيش عنوان ولا موبايل،
+       ومبقى فيه أي قراءة لجدول العملاء من المتصفح. */
+    (list || []).forEach(function (r) {
+      var id = r && r.customer_id ? String(r.customer_id) : '';
+      if (!id) return;
+      CUST_INFO[id] = {
+        name: r.customer_name || '',
+        address: '',
+        area: [r.governorate, r.city].filter(Boolean).join(' - '),
+        avatar: r.customer_avatar || '',
+        verified: r.customer_verified === true
+      };
+    });
+    ids.forEach(function (id) { delete custPending[id]; });
+    try { if (window.vrfStaffFetch) window.vrfStaffFetch(ids); } catch (e) {}
+    try { paintRowNames(); } catch (e) {}
+    return Promise.resolve();
   }
 
   function render() {
@@ -3486,7 +3480,12 @@ function pickOther() {
 
   async function refresh() {
     try {
-      var res = await supabaseClient.from(src).select(src === 'public_orders' ? COLS_VIEW : COLS_TABLE).order('created_at', { ascending: false }).limit(MAX);
+      var cols = src === 'public_saha_orders' ? COLS_VIEW : (src === 'public_orders' ? COLS_OLD : COLS_TABLE);
+      var res = await supabaseClient.from(src).select(cols).order('created_at', { ascending: false }).limit(MAX);
+      if (res && res.error && src === 'public_saha_orders') {
+        src = 'public_orders'; cols = COLS_OLD;
+        res = await supabaseClient.from(src).select(cols).order('created_at', { ascending: false }).limit(MAX);
+      }
       if (res && res.error && src === 'public_orders') {
         src = 'repair_requests';
         res = await supabaseClient.from(src).select(COLS_TABLE).eq('status', 'new').order('created_at', { ascending: false }).limit(MAX);
@@ -3621,7 +3620,7 @@ function pickOther() {
     var lines = [
       ['الجهاز', r.device_type || '—'],
       ['المشكلة', r.problem || r.problem_description || '—'],
-      ['العنوان', area],
+      ['المكان', area],
       ['وقت الطلب', ago(r.created_at) || '—'],
       ['الحالة', 'مفتوح ومستني فني']
     ];
