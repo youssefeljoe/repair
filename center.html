@@ -78,6 +78,11 @@
   .cn-mini { padding:9px 14px; border:1.5px solid #4C1D95; background:#fff; color:#4C1D95; border-radius:9px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; }
   .cn-mini.danger { border-color:#ef4444; color:#ef4444; }
   .cn-msg { display:inline-block; margin-inline-start:12px; font-size:13px; font-weight:700; }
+  .ctr-logo { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .ctr-logo-prev { width:176px; height:64px; border-radius:12px; background:#FBF9FF; border:1px dashed #E4DBF7; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
+  .ctr-logo-prev.is-letter { font-size:22px; font-weight:700; color:#4C1D95; background:#EDE7FB; border-style:solid; }
+  .ctr-logo-prev img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block; }
+  .ctr-logo-acts { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .cn-add { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; align-items:center; }
   .cn-add input[type=text] { flex:1; min-width:220px; width:auto; }
 
@@ -352,6 +357,20 @@
         <textarea id="meAbout" rows="3" placeholder="مثال: ورشة أجهزة منزلية في بنها، ٣ فنيين، شغل في القاهرة والقليوبية."></textarea>
         <button type="button" class="cn-save" id="meSave">حفظ البيانات</button>
         <span class="cn-msg" id="meMsg"></span>
+      </div>
+
+      <div class="cn-box">
+        <h3>لوجو المركز</h3>
+        <p class="cn-hint">اللوجو ده بيظهر في بروفايل المركز العام وفي شريط «شركائنا» في الرئيسية. استخدم صورة عريضة شفافة PNG — أفضل مقاس 768×256 — وأقل من 2 ميجا، وخليها واضحة على خلفية فاتحة.</p>
+        <div class="ctr-logo">
+          <div class="ctr-logo-prev is-letter" id="meLogoPrev"></div>
+          <div class="ctr-logo-acts">
+            <button type="button" class="cn-mini" id="meLogoUp">أضف لوجو</button>
+            <button type="button" class="cn-mini danger" id="meLogoDel" style="display:none">امسح اللوجو</button>
+            <input type="file" id="meLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none">
+            <span class="cn-msg" id="meLogoMsg"></span>
+          </div>
+        </div>
       </div>
 
       <div class="cn-box">

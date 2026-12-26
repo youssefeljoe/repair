@@ -616,6 +616,7 @@ async function loadAll() {
   await loadOrders();
   renderOverview();
   renderBell();
+  await loadCenterLogo();
 }
 
 /* ---------------- الجرس ---------------- */
@@ -807,6 +808,138 @@ if (meSave) {
     if ($('ovTitle')) $('ovTitle').textContent = 'نظرة عامة — ' + CENTER.name;
   });
 }
+
+/* ---------------- لوجو المركز (من لوحة المركز) ---------------- */
+var LOGO_BUCKET = 'centers';
+var CENTER_LOGO = { url: '', ver: '' };
+
+function centerLogoSrc() {
+  if (!CENTER_LOGO.url) return '';
+  return CENTER_LOGO.url + (CENTER_LOGO.ver ? '?v=' + encodeURIComponent(CENTER_LOGO.ver) : '');
+}
+
+function paintCenterLogo() {
+  var prev = $('meLogoPrev');
+  if (!prev) return;
+  prev.innerHTML = '';
+  prev.classList.remove('is-letter');
+  var letter = ((CENTER && CENTER.name) || '؟').trim().charAt(0);
+  if (CENTER_LOGO.url) {
+    var im = document.createElement('img');
+    im.alt = '';
+    im.src = centerLogoSrc();
+    im.onerror = function () { prev.innerHTML = ''; prev.textContent = letter; prev.classList.add('is-letter'); };
+    prev.appendChild(im);
+  } else {
+    prev.textContent = letter;
+    prev.classList.add('is-letter');
+  }
+  var up = $('meLogoUp');
+  if (up) up.textContent = CENTER_LOGO.url ? 'غيّر اللوجو' : 'أضف لوجو';
+  var del = $('meLogoDel');
+  if (del) del.style.display = CENTER_LOGO.url ? 'inline-block' : 'none';
+}
+
+async function loadCenterLogo() {
+  if (!CENTER || !CENTER.id) return;
+  try {
+    var r = await supabaseClient.from('public_center_cards').select('logo_url,logo_ver').eq('id', CENTER.id).limit(1);
+    if (r && !r.error && r.data && r.data[0]) {
+      CENTER_LOGO.url = r.data[0].logo_url || '';
+      CENTER_LOGO.ver = r.data[0].logo_ver || '';
+    }
+  } catch (e) {}
+  paintCenterLogo();
+}
+
+async function saveCenterLogo(url, ver) {
+  var r = await supabaseClient.rpc('center_set_logo', { p_url: url, p_ver: ver });
+  if (!r.error) {
+    var out = r.data;
+    var ok = (out === true) || (out && typeof out === 'object' && out.ok === true) || out === 'ok';
+    if (ok) return { ok: true };
+    var why = (out && typeof out === 'object' && out.error) ? String(out.error) : 'مش قادر أحفظ اللوجو.';
+    return { ok: false, error: why };
+  }
+  var em = String((r.error && r.error.message) || '');
+  var code = String((r.error && r.error.code) || '');
+  var missing = code === 'PGRST202' || /could not find the function|does not exist|schema cache/i.test(em);
+  if (!missing) return { ok: false, error: rpcError(r.error) };
+  // الدالة لسه مش متعملة في السوبابيز: بنحاول تحديث مباشر لو الصلاحيات بتسمح
+  var u = await supabaseClient.from('centers').update({ logo_url: url, logo_ver: ver }).eq('id', CENTER.id).select('id');
+  if (!u.error && u.data && u.data.length) return { ok: true };
+  return { ok: false, error: 'محتاج تشغيل ملف الصلاحيات centers-logo-center-sql في سوبابيز الأول.' };
+}
+
+(function centerLogoWire() {
+  var up = $('meLogoUp');
+  var del = $('meLogoDel');
+  var pick = $('meLogoFile');
+  if (!up || !pick) return;
+
+  up.addEventListener('click', function () { pick.click(); });
+
+  pick.addEventListener('change', async function () {
+    var f = pick.files && pick.files[0];
+    if (!f) return;
+    var box = $('meLogoMsg');
+    if (!CENTER || !CENTER.id) { msg(box, 'استنى تحميل بيانات المركز.', false); pick.value = ''; return; }
+    if (f.size > 2 * 1024 * 1024) { msg(box, 'اللوجو كبير — خليه أقل من 2 ميجا.', false); pick.value = ''; return; }
+
+    var ext = (String(f.name || '').split('.').pop() || 'png').toLowerCase();
+    if (['png', 'svg', 'webp', 'jpg', 'jpeg'].indexOf(ext) === -1) ext = 'png';
+
+    up.disabled = true;
+    msg(box, 'جاري الرفع...', true);
+    try {
+      var path = 'centers/' + CENTER.id + '.' + ext;
+      var res = await supabaseClient.storage.from(LOGO_BUCKET).upload(path, f, {
+        upsert: true,
+        contentType: f.type || 'image/png',
+        cacheControl: '300'
+      });
+      if (res.error) throw res.error;
+
+      var pub = supabaseClient.storage.from(LOGO_BUCKET).getPublicUrl(path);
+      var url = (pub && pub.data ? pub.data.publicUrl : '') || '';
+      if (!url) throw new Error('مفيش لينك للصورة');
+
+      var ver = String(Date.now());
+      var saved = await saveCenterLogo(url, ver);
+      if (!saved.ok) throw new Error(saved.error || 'مش قادر أحفظ اللوجو.');
+
+      CENTER_LOGO.url = url;
+      CENTER_LOGO.ver = ver;
+      paintCenterLogo();
+      msg(box, 'اتحفظ ✓', true);
+    } catch (e) {
+      var m = (e && e.message) ? e.message : String(e);
+      var low = m.toLowerCase();
+      if (low.indexOf('row-level security') !== -1 || low.indexOf('permission') !== -1 || low.indexOf('bucket') !== -1) {
+        m = 'مش مسموح — شغّل ملف الصلاحيات centers-logo-sql في سوبابيز.';
+      }
+      msg(box, 'مش اتحفظ: ' + m, false);
+    }
+    up.disabled = false;
+    pick.value = '';
+  });
+
+  if (del) {
+    del.addEventListener('click', async function () {
+      if (!CENTER_LOGO.url) return;
+      var box = $('meLogoMsg');
+      del.disabled = true;
+      msg(box, 'جاري المسح...', true);
+      var saved = await saveCenterLogo(null, null);
+      del.disabled = false;
+      if (!saved.ok) { msg(box, saved.error || 'مش قادر أمسح اللوجو.', false); return; }
+      CENTER_LOGO.url = '';
+      CENTER_LOGO.ver = '';
+      paintCenterLogo();
+      msg(box, 'اتمسح ✓', true);
+    });
+  }
+})();
 
 /* ---------------- حسابي ---------------- */
 var pwSave = $('pwSave');
