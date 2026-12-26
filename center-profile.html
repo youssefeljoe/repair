@@ -423,6 +423,13 @@
     view.appendChild(card);
 
     var me = await cmtUser();
+    /* صاحب المركز: user_id مش في العرض العام، فبنجيبه من الجدول لو المستخدم مسجّل */
+    if (me && !CENTER.user_id) {
+      try {
+        var own = await supabaseClient.from('centers').select('user_id').eq('id', CENTER.id).maybeSingle();
+        if (own && !own.error && own.data) CENTER.user_id = own.data.user_id;
+      } catch (e) {}
+    }
     var meStaff = false;
     if (me && supabaseClient.rpc) {
       try {
@@ -673,10 +680,11 @@
     var id = new URLSearchParams(location.search).get('id');
     if (!id) { state('اللينك ناقص. <a href="technicians.html">شوف كل الشركاء</a>'); return; }
 
-    var base = 'id, user_id, name, governorate, city, about, status, verified, created_at, logo_url, logo_ver, code';
+    /* public_center_cards مفيهاش user_id — بنطلبه من الجدول بس في الرجوع */
+    var base = 'id, name, governorate, city, about, status, verified, created_at, logo_url, logo_ver, code';
     /* العرض العام الآمن الأول (من غير موبايل/عنوان/أكواد الدعوة)، ولو لسه مش موجود نرجع للجدول */
     var res = await supabaseClient.from('public_center_cards').select(base).eq('id', id).maybeSingle();
-    if (res && res.error) res = await supabaseClient.from('centers').select(base).eq('id', id).maybeSingle();
+    if (res && res.error) res = await supabaseClient.from('centers').select(base + ', user_id').eq('id', id).maybeSingle();
     if (res.error || !res.data) {
       state('مش لاقي المركز ده. <a href="technicians.html">شوف كل الشركاء</a>');
       return;
