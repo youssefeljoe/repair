@@ -2921,12 +2921,11 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
   }
   /* مطابقة كود: من غير مسافات، ومن غير أصفار في الأول */
   function codeHit(codeStr, q) {
-    var c = digits(codeStr).replace(/\s+/g, '');
-    var t = digits(q).replace(/\s+/g, '');
+    /* مطابقة تامة: من غير مسافات، أرقام عربي → إنجليزي، ومن غير أصفار في الأول. مفيش substring */
+    var c = digits(codeStr).replace(/\s+/g, '').replace(/^0+/, '');
+    var t = digits(q).replace(/\s+/g, '').replace(/^0+/, '');
     if (!c || !t) return false;
-    if (c.indexOf(t) !== -1) return true;
-    var c2 = c.replace(/^0+/, ''), t2 = t.replace(/^0+/, '');
-    return !!(t2 && c2.indexOf(t2) !== -1);
+    return c === t;
   }
 
   function norm(s) {
@@ -3049,18 +3048,16 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
   function closeBox() { box.classList.remove('on'); box.innerHTML = ''; items = []; active = -1; }
 
   function goService(name) {
-    if (sel) sel.value = name;
     closeBox();
     input.value = '';
-    var c = document.getElementById('contact');
-    if (c) c.scrollIntoView({ behavior: 'smooth' });
+    window.location.href = 'services.html';
   }
 
   function open(it) {
     if (!it) return;
     if (it.kind === 'service') { goService(it.label); return; }
     if (it.kind === 'offer') { window.location.href = 'offers.html#o' + encodeURIComponent(it.oid); return; }
-    if (it.kind === 'customer') { window.location.href = 'cust-profile.html?id=' + encodeURIComponent(it.cid); return; }
+    if (it.kind === 'customer') { window.location.href = 'user-profile.html?id=' + encodeURIComponent(it.cid); return; }
     if (it.tid) { window.location.href = 'tech-profile.html?id=' + encodeURIComponent(it.tid); return; }
     window.location.href = 'technicians.html?q=' + encodeURIComponent(it.label);
   }
@@ -3120,9 +3117,9 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     customers.forEach(function (c2) {
       var codeStr = c2.code ? String(c2.code) : '';
       if (codeStr && codeHit(codeStr, q)) {
-        custs.push({ kind: 'customer', label: c2.name, sub: 'ID ' + codeStr, cid: c2.id });
+        custs.push({ kind: 'customer', label: c2.name, sub: 'ID ' + codeStr, cid: c2.uid || c2.id });
       } else if (hit(c2.name, q)) {
-        custs.push({ kind: 'customer', label: c2.name, sub: codeStr ? ('ID ' + codeStr) : 'عميل', cid: c2.id });
+        custs.push({ kind: 'customer', label: c2.name, sub: codeStr ? ('ID ' + codeStr) : 'عميل', cid: c2.uid || c2.id });
       }
     });
 
