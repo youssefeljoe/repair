@@ -1933,10 +1933,66 @@
     } catch (e) {}
   }
 
+
+  /* ==== لينك الهيدر: «تسجيل الدخول» → «طلباتي» / «لوحة الفني» ====
+     كان متكرر في كل صفحة لوحدها؛ بقى هنا مرة واحدة لكل الصفحات اللي بتستدعي topbar.js */
+  function syncAuthLinks() {
+    try {
+      var c = sbClientGlobal();
+      if (!c || !c.auth || !c.auth.getSession) return;
+      var done = false;
+
+      function unhide() {
+        try { document.documentElement.classList.remove('auth-wait'); } catch (e) {}
+      }
+
+      function paint(name, href) {
+        Array.prototype.forEach.call(
+          document.querySelectorAll('.header-actions .auth-link, header .auth-link, #mainNav .auth-link, #siteMenu .auth-link'),
+          function (a) {
+            if (!a) return;
+            a.textContent = name;
+            a.setAttribute('href', href);
+            a.classList.remove('logout-link');
+          }
+        );
+        Array.prototype.forEach.call(document.querySelectorAll('.tech-signup-link'), function (a) {
+          a.style.display = 'none';
+        });
+        unhide();
+      }
+
+      function apply(user) {
+        if (!user) { unhide(); return; }
+        if (done) return;
+        done = true;
+        paint('طلباتي', 'customer.html');
+        /* الفني عنده لوحة بدل «طلباتي» */
+        try {
+          c.from('technicians').select('id').eq('user_id', user.id).limit(1).then(function (r) {
+            if (r && !r.error && r.data && r.data.length) paint('لوحة الفني', 'technician.html');
+          }, function () {});
+        } catch (e) {}
+      }
+
+      c.auth.getSession().then(function (res) {
+        apply(res && res.data && res.data.session ? res.data.session.user : null);
+      }, unhide);
+
+      /* لو الـsession اتأخرت أو اتغيرت، الهيدر بيحدّث نفسه لما تخلص */
+      if (c.auth.onAuthStateChange) {
+        c.auth.onAuthStateChange(function (_evt, session) {
+          apply(session ? session.user : null);
+        });
+      }
+    } catch (e) {}
+  }
+
   function boot() {
     try { linkLogo(); } catch (e) {}
     try { stickyHeader(); } catch (e) {}
     try { buildTabs(); } catch (e) {}
+    try { syncAuthLinks(); } catch (e) {}
     if (build()) return;
     var tries = 0;
     var t = setInterval(function () {
