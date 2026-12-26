@@ -3117,9 +3117,9 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     customers.forEach(function (c2) {
       var codeStr = c2.code ? String(c2.code) : '';
       if (codeStr && codeHit(codeStr, q)) {
-        custs.push({ kind: 'customer', label: c2.name, sub: 'ID ' + codeStr, cid: c2.uid || c2.id });
+        custs.push({ kind: 'customer', label: c2.name, sub: 'ID ' + codeStr, cid: c2.uid || c2.id, uid: c2.uid });
       } else if (hit(c2.name, q)) {
-        custs.push({ kind: 'customer', label: c2.name, sub: codeStr ? ('ID ' + codeStr) : 'عميل', cid: c2.uid || c2.id });
+        custs.push({ kind: 'customer', label: c2.name, sub: codeStr ? ('ID ' + codeStr) : 'عميل', cid: c2.uid || c2.id, uid: c2.uid });
       }
     });
 
@@ -3131,6 +3131,13 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     });
 
     found.sort(function (a, b) { return a.score - b.score; });
+    /* نفس الشخص ممكن يكون ليه صف فني وصف عميل بنفس الكود — الفني هو اللي يظهر */
+    var techUids = {};
+    byCode.concat(byName).forEach(function (f) { if (f.uid) techUids[String(f.uid)] = 1; });
+    if (Object.keys(techUids).length) {
+      custs = custs.filter(function (c) { return !(c.uid && techUids[String(c.uid)]); });
+    }
+
     items = found.concat(byCode, byName, custs, offs).slice(0, 8);
     active = -1;
 
