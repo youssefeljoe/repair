@@ -378,6 +378,13 @@
       }
     } catch (e) {}
 
+    /* هل فيه حساب مسجّل؟ «خروج» يظهر للمسجل بس */
+    var hasSession = false;
+    try {
+      var ss = await supabaseClient.auth.getSession();
+      hasSession = !!(ss && ss.data && ss.data.session && ss.data.session.user);
+    } catch (e) {}
+
     var specs = String(t.specialty || '').split(/[،,\/|]+/).map(function (s) { return s.trim(); }).filter(Boolean);
     var area = [t.governorate, t.city].filter(Boolean).join(' - ');
     if (isAdmin) area = 'كل المحافظات';   // حساب الإدارة: بنكتب «كل المحافظات» بدل محافظة/مدينة
@@ -473,7 +480,11 @@
     html += '<div class="acts">';
     if (isAdmin) {
       // حساب الإدارة: مفيش زرار طلب خالص
-      html += '<a class="btn line" href="technicians.html" id="exitBtn" onclick="try{if(document.referrer&&document.referrer.indexOf(location.host)>=0){history.back();return false;}}catch(e){}">خروج</a>';
+      if (hasSession) {
+        html += '<a class="btn line" href="technicians.html" id="exitBtn" onclick="try{if(document.referrer&&document.referrer.indexOf(location.host)>=0){history.back();return false;}}catch(e){}">خروج</a>';
+      } else {
+        html += '<a class="btn line" href="technicians.html">فنيين تانيين</a>';
+      }
       html += '</div>';
       html += '<p class="note">الحساب ده تابع لإدارة الموقع.</p>';
     } else {

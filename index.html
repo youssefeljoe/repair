@@ -1375,6 +1375,17 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
 </style>
 </head>
 <body>
+<script>
+/* الصفحة تبدأ من فوق دايمًا — حتى لو كروم رجّع مكان السكرول بعد ريفريش أو رجوع من صفحة تانية */
+(function () {
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+  function toTop() { try { window.scrollTo(0, 0); } catch (e) {} }
+  toTop();
+  window.addEventListener('load', toTop);
+  window.addEventListener('pageshow', function (e) { toTop(); });
+  document.addEventListener('DOMContentLoaded', toTop);
+})();
+</script>
 <div id="refBanner" style="display:none;background:#f49b36;color:#fff;text-align:center;padding:11px 16px;font-weight:bold;font-size:14px;">
     انت جاي من طرف صديقك، وليه خصم 7% على أول طلب ليك.
 </div>
@@ -4219,7 +4230,7 @@ function pickOther() {
   }
 
   /* ================= ٣) أرقام سريعة + ٤) أفضل الفنيين ================= */
-  var TCOLS = 'id, user_id, full_name, specialty, photo_url, governorate, city, code, is_active';
+  var TCOLS = 'id, user_id, full_name, specialty, photo_url, governorate, city, code, is_active, created_at';
 
   async function loadTechs() {
     var c = sb();
@@ -4231,6 +4242,25 @@ function pickOther() {
       if (r2 && !r2.error && Array.isArray(r2.data)) return r2.data;
     } catch (e) {}
     return [];
+  }
+
+  /* مين من الفنيين حساب إدارة/ستاف؟ بنسأل الدالة الجاهزة في الموقع */
+  async function loadStaffIds(techs) {
+    var out = {};
+    var c = sb();
+    if (!c || !c.rpc) return out;
+    var uids = (techs || []).map(function (t) { return t.user_id; }).filter(Boolean);
+    if (!uids.length) return out;
+    try {
+      var r = await c.rpc('staff_ids_for', { p_ids: uids });
+      if (r && !r.error && Array.isArray(r.data)) {
+        r.data.forEach(function (x) {
+          var id = (typeof x === 'string') ? x : (x && (x.id || x.user_id || x.uid));
+          if (id) out[String(id)] = 1;
+        });
+      }
+    } catch (e) {}
+    return out;
   }
 
   async function loadRatings() {
@@ -4297,15 +4327,20 @@ function pickOther() {
     var ratings = await loadRatings();
     var map = avgMap(ratings);
 
-    /* أفضل ٦: الأعلى تقييم، وبعدين الأكتر تقييمات، وبعدين الأحدث */
+    /* حساب الإدارة مش فني شغال — مبيظهرش في «أفضل الفنيين» ولا في العدد */
+    var staff = await loadStaffIds(techs);
+    techs = techs.filter(function (t) { return !staff[String(t.user_id)]; });
+
+    /* أعلى ٧: الأعلى تقييم، وبعدين الأكتر تقييمات، وبعدين الأحدث */
     var scored = techs.slice().sort(function (a, b) {
       var ra = map[String(a.id)] || { avg: 0, n: 0 };
       var rb = map[String(b.id)] || { avg: 0, n: 0 };
       if (rb.avg !== ra.avg) return rb.avg - ra.avg;
       if (rb.n !== ra.n) return rb.n - ra.n;
-      return String(b.id || '').localeCompare(String(a.id || ''));
+      return String(b.created_at || '').localeCompare(String(a.created_at || '')) ||
+             String(b.id || '').localeCompare(String(a.id || ''));
     });
-    paintTopTechs(scored.slice(0, 6), map);
+    paintTopTechs(scored.slice(0, 7), map);
 
     /* الأرقام */
     setNum('numTechs', techs.length ? String(techs.length) : '—');

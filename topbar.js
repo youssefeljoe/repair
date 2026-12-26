@@ -1936,14 +1936,53 @@
 
   /* ==== لينك الهيدر: «تسجيل الدخول» → «طلباتي» / «لوحة الفني» ====
      كان متكرر في كل صفحة لوحدها؛ بقى هنا مرة واحدة لكل الصفحات اللي بتستدعي topbar.js */
+  /* ستايل لينك الدخول في الصفحات اللي مفيهاش لينك أصلاً */
+  function injectAuthCss() {
+    try {
+      if (document.getElementById('tbAuthCss')) return;
+      var st = document.createElement('style');
+      st.id = 'tbAuthCss';
+      st.textContent =
+        '.header-actions a.tb-auth{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;' +
+        'border:2px solid #E4DBF7;border-radius:8px;background:#fff;color:#4C1D95 !important;font-family:inherit;' +
+        'font-size:15px;font-weight:700;text-decoration:none !important;white-space:nowrap;line-height:1.2;}' +
+        '.header-actions a.tb-auth:hover{border-color:#4C1D95;background:#F7F3FF;}' +
+        '@media (max-width:760px){.header-actions a.tb-auth{padding:9px 12px;font-size:13px;border-radius:8px;}}';
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+
+  /* الصفحات اللي مفيهاش لينك دخول في الهيدر: نعمله هنا بنفس الشكل */
+  function ensureAuthLink() {
+    try {
+      var host = document.querySelector('.header-actions');
+      if (!host) return null;
+      var a = host.querySelector('a.auth-link');
+      if (a) return a;
+      a = document.createElement('a');
+      a.className = 'login-link auth-link tb-auth';
+      a.setAttribute('data-tb', '1');
+      a.href = 'login.html';
+      a.textContent = 'تسجيل الدخول';
+      a.style.visibility = 'hidden';
+      injectAuthCss();
+      try { host.insertBefore(a, host.firstChild); } catch (e) { host.appendChild(a); }
+      return a;
+    } catch (e) { return null; }
+  }
+
   function syncAuthLinks() {
     try {
       var c = sbClientGlobal();
       if (!c || !c.auth || !c.auth.getSession) return;
       var done = false;
+      ensureAuthLink();
 
       function unhide() {
         try { document.documentElement.classList.remove('auth-wait'); } catch (e) {}
+        Array.prototype.forEach.call(document.querySelectorAll('a.tb-auth'), function (a) {
+          a.style.visibility = 'visible';
+        });
       }
 
       function paint(name, href) {
