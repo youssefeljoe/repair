@@ -909,6 +909,14 @@ window.__codeLine = function (v, extraCss) {
       var head = el('div', 'head', '');
       var nameEl = el('div', '', t.full_name || 'فني');
       nameEl.style.cssText = 'font-weight:700;color:#3B1578;font-size:15px;';
+      if (window.vrfPaint) {
+        var tBase = t.verified === true ? (t.center_id ? 'center_tech' : 'tech') : '';
+        var tRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, tBase) : tBase;
+        var prevSc = window.VRF_SCOPE;
+        window.VRF_SCOPE = '';
+        try { window.vrfPaint(nameEl, tRole, 'sm'); } catch (e) {}
+        window.VRF_SCOPE = prevSc;
+      }
       head.appendChild(nameEl);
       if (t.code) {
         var tcd = window.__codeLine(t.code, 'font-size:11.5px;color:#8A83A3;font-weight:600;letter-spacing:.4px;margin-inline-start:8px;');
@@ -1006,6 +1014,7 @@ window.__codeLine = function (v, extraCss) {
     }
 
     all = res.data || [];
+    try { if (window.vrfStaffFetch) await window.vrfStaffFetch(all.map(function (t) { return t.user_id; })); } catch (e) {}
 
     var r = await supabaseClient.from('technician_ratings').select('technician_id, stars');
     ratingsAgg = {};
@@ -1499,21 +1508,50 @@ window.__codeLine = function (v, extraCss) {
       return;
     }
     all = res.data || [];
+    try { if (window.vrfStaffFetch) await window.vrfStaffFetch(all.map(function (a) { return a.id; })); } catch (e) {}
     render();
   }
 
   // مين عدّل بياناته بعد التوثيق (من technicians و customers)
   var editMap = {};
+  // مين متوثّق — عشان علامة ✓ تظهر جنب الاسم في تاب الحسابات كمان
+  var vMap = {};
   async function loadEdited() {
     editMap = {};
+    vMap = {};
     try {
       var t = await supabaseClient.from('technicians').select('user_id,verified,data_edited_at,verified_at');
-      ((t && !t.error && t.data) || []).forEach(function (r) { if (r.user_id && r.data_edited_at) editMap[String(r.user_id)] = r; });
+      ((t && !t.error && t.data) || []).forEach(function (r) {
+        if (!r.user_id) return;
+        if (r.verified === true) vMap[String(r.user_id)] = true;
+        else if (!(String(r.user_id) in vMap)) vMap[String(r.user_id)] = false;
+        if (r.data_edited_at) editMap[String(r.user_id)] = r;
+      });
     } catch (e) {}
     try {
       var c = await supabaseClient.from('customers').select('user_id,verified,data_edited_at,verified_at');
-      ((c && !c.error && c.data) || []).forEach(function (r) { if (r.user_id && r.data_edited_at) editMap[String(r.user_id)] = r; });
+      ((c && !c.error && c.data) || []).forEach(function (r) {
+        if (!r.user_id) return;
+        if (r.verified === true) vMap[String(r.user_id)] = true;
+        else if (!(String(r.user_id) in vMap)) vMap[String(r.user_id)] = false;
+        if (r.data_edited_at) editMap[String(r.user_id)] = r;
+      });
     } catch (e) {}
+  }
+
+  // علامة التوثيق جنب اسم الحساب — بنفس نظام vrfPaint بتاع الموقع
+  function paintAccBadge(node, acc) {
+    if (!node || !acc || !window.vrfPaint) return;
+    var uid = String(acc.id || '');
+    var role = acc.role === 'technician' ? (acc.center_id ? 'center_tech' : 'tech')
+             : (acc.role === 'owner' || acc.role === 'moderator') ? 'admin'
+             : 'customer';
+    var verified = vMap[uid] === true;
+    var use = window.vrfRoleFor ? window.vrfRoleFor(uid, verified ? role : '') : (verified ? role : '');
+    var prev = window.VRF_SCOPE;
+    window.VRF_SCOPE = '';
+    try { window.vrfPaint(node, use, 'sm'); } catch (e) {}
+    window.VRF_SCOPE = prev;
   }
 
   async function decide(acc, status, msgEl) {
@@ -1567,6 +1605,7 @@ window.__codeLine = function (v, extraCss) {
       }
       var vEdit = window.__editedChip(editMap[String(a.id)] || {});
       if (vEdit) nm.appendChild(vEdit);
+      paintAccBadge(nm, a);
       head.appendChild(nm);
       head.appendChild(el('span', 'state on', ROLE[a.role] || 'عميل'));
       card.appendChild(head);
@@ -1609,6 +1648,7 @@ window.__codeLine = function (v, extraCss) {
         var who = el('span', 'who', a.full_name || a.email || '—');
         var tg2 = tagFor(a);
         if (tg2) who.appendChild(tg2);
+        paintAccBadge(who, a);
         r.appendChild(who);
         r.appendChild(el('span', 'role', ROLE[a.role] || 'عميل'));
         var st = a.status || 'pending';
@@ -2729,7 +2769,7 @@ window.__codeLine = function (v, extraCss) {
     open.appendChild(el('span', 'nt-tag nt-tag-' + level, LBL_LVL[level] || 'تنبيه'));
     open.appendChild(el('h4', '', title));
     if (body) open.appendChild(el('p', '', body));
-    open.appendChild(el('em', '', 'إدارة REPAIR — ' + when(nowIso)));
+    open.appendChild(el('em', '', 'REPAIR — ' + when(nowIso)));
     box.appendChild(open);
 
     var acts = el('div', 'nt-acts');
