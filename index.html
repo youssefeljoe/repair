@@ -80,6 +80,11 @@
         .hero-search .res:hover { background: #F7F3FF; }
         .hero-search .res small { color: #94a3b8; font-size: 12px; }
         .hero-search .res .tag { font-size: 11px; color: #6D28D9; background: #F7F3FF; border-radius: 999px; padding: 3px 9px; }
+        /* «شوف الخدمات» جنب الزرار الأساسي — زرار بإطار، مش لينك أزرق */
+        .hero-ghost { display: inline-flex; align-items: center; justify-content: center; padding: 13px 22px; border-radius: 8px; border: 1.5px solid #4C1D95; color: #4C1D95; background: #fff; font-weight: bold; font-size: 15px; text-decoration: none; transition: .2s; }
+        .hero-ghost:hover { background: #F7F3FF; border-color: #6D28D9; color: #3B1578; }
+        .hero-search .res.act { background: #F7F3FF; }
+        .hero-search a.res { text-decoration: none; }
 
         /* ==== خدماتنا كأقسام قابلة للفتح ==== */
         #services {
@@ -2874,11 +2879,54 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
 // قائمة التلات شرط بقت من topbar.js (نفس القائمة في كل الصفحات)
 
-// ===== بحث الصفحة الرئيسية =====
+// ===== بحث الصفحة الرئيسية: خدمات + فنيين + عروض =====
 (function () {
   var input = document.getElementById('heroSearch');
   var box = document.getElementById('heroResults');
   if (!input || !box) return;
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  /* تطبيع عربي: تشكيل، أ/إ/آ، ى/ي، ة/ه، ومسافات — عشان «تكيف» تلاقي «تكييف» */
+  function norm(s) {
+    return String(s == null ? '' : s)
+      .toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  /* تطبيع الحروف المكرّرة: «تكييف» = «تكيف» */
+  function squash(s) {
+    return norm(s).replace(/(.)\1+/g, '$1');
+  }
+  /* جذر تقريبي: «غسالات» / «غسالة» → «غسال» */
+  function stem(w) {
+    return w.replace(/(ات|ون|ين|ها|ه)$/, '');
+  }
+  function stemAll(s) {
+    return norm(s).split(' ').map(stem).join(' ');
+  }
+  /* كل كلمة في البحث لازم تكون موجودة في النص، والترتيب مش مهم */
+  function hit(hay, q) {
+    var raw = String(hay == null ? '' : hay);
+    var hs = squash(raw), hst = stemAll(raw), hraw = norm(raw);
+    var ws = squash(q).split(' ').filter(Boolean);
+    if (!ws.length) return false;
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (hs.indexOf(w) !== -1 || hraw.indexOf(w) !== -1) continue;
+      var sw = stem(w);
+      if (sw.length >= 3 && hst.indexOf(sw) !== -1) continue;
+      return false;
+    }
+    return true;
+  }
 
   var services = [];
   var sel = document.getElementById('deviceType');
@@ -2900,14 +2948,50 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       techs = (r && r.data) || [];
     }, function () {});
   }
-  try {
-    loadTechs('id, user_id, full_name, specialty, verified, center_id, code');
-  } catch (e) {}
+  try { loadTechs('id, user_id, full_name, specialty, verified, center_id, code'); } catch (e) {}
 
-  function closeBox() {
-    box.classList.remove('on');
-    box.innerHTML = '';
-  }
+  /* العملاء — من العرض العام بس (اسم وكود)، ومفيش أي بيانات داخلية */
+  var customers = [];
+  (function loadCustomers() {
+    var c = window.supabaseClient;
+    if (!c || !c.from) return;
+    function take(rows) {
+      customers = (rows || []).map(function (r) {
+        return { id: r.id || r.customer_id || r.user_id, name: r.full_name || r.customer_name || '', code: r.code || '', uid: r.user_id };
+      }).filter(function (r) { return r.name && r.id; });
+    }
+    try {
+      c.from('public_customers').select('id, user_id, full_name, code').limit(300).then(function (r) {
+        if (r && !r.error && r.data && r.data.length) { take(r.data); return; }
+        /* لو مفيش عرض عام للعملاء: نستخدم اللي ظاهر في الساحة (اسم + آي دي) */
+        c.from('public_saha_orders').select('customer_id, customer_name').limit(200).then(function (r2) {
+          if (r2 && !r2.error && r2.data) take(r2.data);
+        }, function () {});
+      }, function () {});
+    } catch (e) {}
+  })();
+
+  /* العروض كمان بتتدوّر — المعتمد واللي مدته لسه ما خلصتش بس */
+  var offers = [];
+  (function loadOffers() {
+    var c = window.supabaseClient;
+    if (!c || !c.from) return;
+    function q(t, strict) {
+      var b = c.from(t).select('id,title,body,discount');
+      if (strict) b = b.eq('status', 'approved').gt('expires_at', new Date().toISOString());
+      return b.limit(40);
+    }
+    try {
+      q('offers_live', false).then(function (r) {
+        if (r && !r.error && r.data && r.data.length) { offers = r.data; return; }
+        q('offers', true).then(function (r2) { if (r2 && !r2.error) offers = r2.data || []; }, function () {});
+      }, function () {});
+    } catch (e) {}
+  })();
+
+  var items = [], active = -1;
+
+  function closeBox() { box.classList.remove('on'); box.innerHTML = ''; items = []; active = -1; }
 
   function goService(name) {
     if (sel) sel.value = name;
@@ -2917,112 +3001,117 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     if (c) c.scrollIntoView({ behavior: 'smooth' });
   }
 
-  function run() {
-    var q = input.value.trim().toLowerCase();
-    if (!q) { closeBox(); return; }
+  function open(it) {
+    if (!it) return;
+    if (it.kind === 'service') { goService(it.label); return; }
+    if (it.kind === 'offer') { window.location.href = 'offers.html#o' + encodeURIComponent(it.oid); return; }
+    if (it.kind === 'customer') { window.location.href = 'cust-profile.html?id=' + encodeURIComponent(it.cid); return; }
+    if (it.tid) { window.location.href = 'tech-profile.html?id=' + encodeURIComponent(it.tid); return; }
+    window.location.href = 'technicians.html?q=' + encodeURIComponent(it.label);
+  }
 
-    var found = [];
-
-    services.forEach(function (s) {
-      if (s.toLowerCase().indexOf(q) !== -1) found.push({ kind: 'service', label: s });
-    });
-
-    // بحث بالـ ID: بنجمع اللي اتطابق كوده الأول، وبعدين اللي اتطابق بالاسم
-    var byCodeList = [];
-    var byNameList = [];
-
-    techs.forEach(function (t) {
-      var hay = ((t.full_name || '') + ' ' + (t.specialty || '')).toLowerCase();
-      var codeStr = (t.code === null || t.code === undefined) ? '' : String(t.code);
-      var codeHit = !!codeStr && codeStr.indexOf(q) !== -1;
-
-      if (codeHit) {
-        byCodeList.push({
-          kind: 'tech',
-          label: t.full_name || 'فني',
-          sub: 'ID ' + codeStr,
-          tid: t.id,
-          role: (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '',
-          uid: t.user_id
-        });
-      } else if (hay.indexOf(q) !== -1) {
-        byNameList.push({
-          kind: 'tech',
-          label: t.full_name || 'فني',
-          sub: (codeStr ? ('ID ' + codeStr) : (t.specialty || '')),
-          tid: t.id,
-          // علامة التوثيق جنب الاسم — نفس خريطة verify-badge.js
-          role: (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '',
-          uid: t.user_id
-        });
-      }
-    });
-
-    found = found.concat(byCodeList, byNameList);
-
-    found = found.slice(0, 8);
-
-    if (!found.length) {
-      box.innerHTML = '<div class="res" style="cursor:default">مفيش نتائج</div>';
-      box.classList.add('on');
-      return;
-    }
-
+  function paint() {
     box.innerHTML = '';
-
-    function paintResults() {
-    found.forEach(function (f) {
+    items.forEach(function (f, i) {
       var row = document.createElement('div');
-      row.className = 'res';
+      row.className = 'res' + (i === active ? ' act' : '');
 
       var left = document.createElement('span');
       left.textContent = f.label;
-      var fRole = window.vrfRoleFor ? window.vrfRoleFor(f.uid, f.role || '') : (f.role || '');
-      if (fRole && window.vrfPaint) window.vrfPaint(left, fRole, 'sm');
+      if (f.kind === 'tech') {
+        var fRole = window.vrfRoleFor ? window.vrfRoleFor(f.uid, f.role || '') : (f.role || '');
+        if (fRole && window.vrfPaint) window.vrfPaint(left, fRole, 'sm');
+      }
 
       var right = document.createElement('small');
-      if (f.kind === 'service') {
-        right.className = 'tag';
-        right.textContent = 'خدمة';
-      } else {
-        right.textContent = f.sub || 'فني';
-      }
+      if (f.kind === 'service') { right.className = 'tag'; right.textContent = 'خدمة'; }
+      else if (f.kind === 'offer') { right.className = 'tag'; right.textContent = f.sub || 'عرض'; }
+      else if (f.kind === 'customer') { right.className = 'tag'; right.textContent = 'عميل'; }
+      else { right.textContent = f.sub || 'فني'; }
 
       row.appendChild(left);
       row.appendChild(right);
-
-      row.addEventListener('click', function () {
-        if (f.kind === 'service') {
-          goService(f.label);
-        } else if (f.tid) {
-          // الفني بيفتح على بروفايله على طول (نفس لينك technicians.html)
-          window.location.href = 'tech-profile.html?id=' + encodeURIComponent(f.tid);
-        } else {
-          window.location.href = 'technicians.html?q=' + encodeURIComponent(f.label);
-        }
-      });
-
+      row.addEventListener('mousedown', function (e) { e.preventDefault(); open(f); });
+      row.addEventListener('click', function () { open(f); });
       box.appendChild(row);
     });
-
     box.classList.add('on');
+  }
+
+  function run() {
+    var q = input.value.trim();
+    if (!q) { closeBox(); return; }
+
+    var found = [];
+    var nq = norm(q);
+
+    services.forEach(function (s) {
+      if (hit(s, q)) found.push({ kind: 'service', label: s, score: norm(s).indexOf(nq) === 0 ? 0 : 2 });
+    });
+
+    var byCode = [], byName = [];
+    techs.forEach(function (t) {
+      var name = t.full_name || 'فني';
+      var codeStr = (t.code === null || t.code === undefined) ? '' : String(t.code);
+      var role = (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '';
+      if (codeStr && codeStr.indexOf(q) !== -1) {
+        byCode.push({ kind: 'tech', label: name, sub: 'ID ' + codeStr, tid: t.id, role: role, uid: t.user_id });
+      } else if (hit(name + ' ' + (t.specialty || ''), q)) {
+        byName.push({ kind: 'tech', label: name, sub: (codeStr ? ('ID ' + codeStr) : (t.specialty || '')), tid: t.id, role: role, uid: t.user_id });
+      }
+    });
+
+    var custs = [];
+    customers.forEach(function (c2) {
+      var codeStr = c2.code ? String(c2.code) : '';
+      if (codeStr && codeStr.indexOf(q) !== -1) {
+        custs.push({ kind: 'customer', label: c2.name, sub: 'ID ' + codeStr, cid: c2.id });
+      } else if (hit(c2.name, q)) {
+        custs.push({ kind: 'customer', label: c2.name, sub: codeStr ? ('ID ' + codeStr) : 'عميل', cid: c2.id });
+      }
+    });
+
+    var offs = [];
+    offers.forEach(function (o) {
+      if (hit((o.title || '') + ' ' + (o.body || '') + ' ' + (o.discount || ''), q)) {
+        offs.push({ kind: 'offer', label: o.title || 'عرض', sub: o.discount || 'عرض', oid: o.id });
+      }
+    });
+
+    found.sort(function (a, b) { return a.score - b.score; });
+    items = found.concat(byCode, byName, custs, offs).slice(0, 8);
+    active = -1;
+
+    if (!items.length) {
+      box.innerHTML =
+        '<div class="res" style="cursor:default"><span>مفيش نتائج لـ«' + esc(q) + '»</span><small class="tag">جرّب كلمة تانية</small></div>' +
+        '<a class="res" href="services.html"><span>شوف كل الخدمات</span><small>›</small></a>';
+      box.classList.add('on');
+      return;
     }
+    paint();
 
-    paintResults();
-
-    // بنسأل عن أدوار اللي ظاهر بس، ولو فيه جديد نعيد الرسم
     try {
       if (window.vrfApplyStaff) {
-        window.vrfApplyStaff(found.map(function (f) { return f.uid; }), function () {
-          box.innerHTML = '';
-          paintResults();
-        });
+        window.vrfApplyStaff(items.map(function (f) { return f.uid; }), function () { paint(); });
       }
     } catch (e) {}
   }
 
   input.addEventListener('input', run);
   input.addEventListener('focus', run);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeBox(); input.blur(); return; }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (items.length) { open(items[active >= 0 ? active : 0]); }
+      else { window.location.href = 'services.html'; }
+      return;
+    }
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') { active = (active + 1) % items.length; paint(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { active = (active <= 0 ? items.length - 1 : active - 1); paint(); e.preventDefault(); }
+  });
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;

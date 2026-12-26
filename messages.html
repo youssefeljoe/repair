@@ -55,6 +55,14 @@ function devErr(e) {
   .msg-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .msg-note { flex: 0 0 auto; border-top: 1px solid #F4F0FC; padding: 9px 14px; font-size: 11.5px; color: #8A83A3; line-height: 1.7; text-align: center; }
 
+  .msg-search { position: relative; flex: 0 0 auto; padding: 10px 12px; border-bottom: 1px solid #F4F0FC; background: #fff; }
+  .msg-search .ms-ico { position: absolute; inset-inline-start: 24px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: #A79BC8; pointer-events: none; }
+  .msg-search input { width: 100%; border: 1px solid #E4DBF7; border-radius: 11px; padding-top: 10px; padding-bottom: 10px; padding-inline-start: 38px; padding-inline-end: 34px; font-family: inherit; font-size: 13.5px; color: #17243b; background: #FBF9FF; }
+  .msg-search input:focus { outline: none; border-color: #4C1D95; background: #fff; }
+  .msg-search input::-webkit-search-cancel-button, .msg-search input::-webkit-search-decoration { display: none; }
+  .ms-x { position: absolute; inset-inline-end: 22px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: none; background: #EDE7FB; color: #4C1D95; font-size: 15px; line-height: 1; cursor: pointer; font-family: inherit; padding: 0; }
+  .ms-x[hidden] { display: none; }
+
   .cv-row { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-bottom: 1px solid #F6F2FD; cursor: pointer; background: #fff; text-align: right; width: 100%; border-left: none; border-right: none; border-top: none; font-family: inherit; }
   .cv-row:hover { background: #FAF7FF; }
   .cv-row.on { background: #F3EDFF; }
@@ -164,6 +172,11 @@ function devErr(e) {
 
   <div class="msg-shell" id="msgShell">
     <div class="msg-listpane">
+      <div class="msg-search">
+        <svg class="ms-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.2-3.2"></path></svg>
+        <input id="msgSearch" type="text" inputmode="search" autocomplete="off" placeholder="ابحث في الرسايل أو بالاسم أو الكود" aria-label="بحث في الرسايل">
+        <button type="button" class="ms-x" id="msgSearchX" aria-label="مسح البحث" hidden>&times;</button>
+      </div>
       <div class="msg-list" id="msgList"></div>
       <div class="msg-note">الرسايل بتتمسح أوتوماتيك بعد ٧ أيام من آخر رسالة.</div>
     </div>
@@ -239,6 +252,45 @@ function devErr(e) {
     var diff = (now.getTime() - d.getTime()) / 86400000;
     if (diff < 7) return d.toLocaleDateString('ar-EG', { weekday: 'short' });
     return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' });
+  }
+
+  /* ---------- البحث ---------- */
+  var Q = '';
+  var AR_DIGITS = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+  var FA_DIGITS = '\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9';
+
+  /* توحيد النص: أرقام عربية → إنجليزية، همزات وألف مقصورة وتاء مربوطة، وشيل التشكيل */
+  function norm(v) {
+    var s = String(v == null ? '' : v);
+    s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(AR_DIGITS.indexOf(d)); });
+    s = s.replace(/[\u06F0-\u06F9]/g, function (d) { return String(FA_DIGITS.indexOf(d)); });
+    s = s.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
+    s = s.replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648').replace(/\u0629/g, '\u0647');
+    return s.toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  /* بيدوّر في: نص الرسالة · اسم الطرف التاني · كود الحساب · رقم الطلب */
+  function matchConv(c, q) {
+    if (!q) return { ok: true, msg: null };
+    if (norm(c.name).indexOf(q) !== -1) return { ok: true, msg: null };
+    if (c.code && norm(c.code).indexOf(q) !== -1) return { ok: true, msg: null };
+    var ids = convReqIds(c), i, r;
+    for (i = 0; i < ids.length; i++) {
+      r = REQS[ids[i]];
+      if (r && r.order_no != null && norm(String(r.order_no)).indexOf(q) !== -1) return { ok: true, msg: null };
+    }
+    for (i = c.msgs.length - 1; i >= 0; i--) {
+      if (norm(c.msgs[i].body).indexOf(q) !== -1) return { ok: true, msg: c.msgs[i] };
+    }
+    return { ok: false, msg: null };
+  }
+
+  function setQ(v) {
+    Q = v || '';
+    var inp = $('msgSearch'), x = $('msgSearchX');
+    if (inp && inp.value !== Q) inp.value = Q;
+    if (x) x.hidden = !Q;
+    renderList();
   }
 
   function roleLabel(r) { return r === 'technician' ? 'فني' : (r === 'customer' ? 'عميل' : ''); }
@@ -418,7 +470,10 @@ function devErr(e) {
   function renderList() {
     var box = $('msgList');
     box.innerHTML = '';
-    var unreadTotal = 0;
+    var unreadTotal = 0, shown = 0;
+    var q = norm(Q);
+
+    CONVS.forEach(function (c) { if (c.unread) unreadTotal += c.unread; });
 
     if (!CONVS.length) {
       var e = el('div', 'msg-empty');
@@ -429,7 +484,10 @@ function devErr(e) {
     }
 
     CONVS.forEach(function (c) {
-      if (c.unread) unreadTotal += c.unread;
+      var hit = matchConv(c, q);
+      if (!hit.ok) return;
+      shown++;
+
       var row = el('button', 'cv-row' + (c.unread ? ' unread' : '') + (OPEN === c.key ? ' on' : ''));
       row.type = 'button';
       row.setAttribute('data-key', c.key);
@@ -440,7 +498,12 @@ function devErr(e) {
       var t = el('span', 't', c.name || 'محادثة');
       nm.appendChild(t);
       mid.appendChild(nm);
-      var pv = el('div', 'cv-pv' + (c.lastMine ? ' mine' : ''), c.lastBody || '');
+
+      /* لو البحث لاقى كلمة جوه رسالة، بنعرض الرسالة دي نفسها بدل آخر رسالة */
+      var pvMsg = hit.msg;
+      var pvBody = pvMsg ? (pvMsg.body || '') : (c.lastBody || '');
+      var pvMine = pvMsg ? (String(pvMsg.sender_id) === String(ME)) : c.lastMine;
+      var pv = el('div', 'cv-pv' + (pvMine ? ' mine' : ''), pvBody);
       mid.appendChild(pv);
       row.appendChild(mid);
 
@@ -455,6 +518,14 @@ function devErr(e) {
       var vr = vrfRoleOf(c);
       if (vr && window.vrfPaint) { try { window.vrfPaint(nm, vr, 'sm', false); } catch (e) {} }
     });
+
+    if (!shown) {
+      var e2 = el('div', 'msg-empty');
+      e2.appendChild(document.createTextNode('مفيش محادثة فيها «' + Q + '».'));
+      e2.appendChild(document.createElement('br'));
+      e2.appendChild(document.createTextNode('جرّب اسم، أو كود الحساب، أو رقم الطلب، أو كلمة من الرسالة.'));
+      box.appendChild(e2);
+    }
 
     var tot = $('msgTotal');
     if (unreadTotal) { tot.textContent = unreadTotal + ' جديدة'; tot.style.display = ''; }
@@ -671,6 +742,8 @@ function devErr(e) {
 
     /* لينك مباشر: messages.html?c=<user_id> أو ?order=<رقم الطلب> */
     var qs = new URLSearchParams(location.search);
+    var q0 = qs.get('q') || '';
+    if (q0) setQ(q0);
     var want = qs.get('c') || '';
     var ordNo = qs.get('order') || '';
     var target = null;
@@ -700,6 +773,12 @@ function devErr(e) {
     if (!t) return;
     if (t.id === 'thBack' || (t.closest && t.closest('#thBack'))) { closeThread(); return; }
     if (t.id === 'thSend') { send(); return; }
+    if (t.id === 'msgSearchX') {
+      setQ('');
+      var si = $('msgSearch');
+      if (si) si.focus();
+      return;
+    }
     if (t.id === 'logoutBtn') {
       e.preventDefault();
       sb.auth.signOut().then(function () { window.location.replace('login.html'); });
@@ -707,6 +786,11 @@ function devErr(e) {
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'msgSearch' && e.key === 'Escape') {
+      e.preventDefault();
+      setQ('');
+      return;
+    }
     if (e.target && e.target.id === 'thText' && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       send();
@@ -714,6 +798,13 @@ function devErr(e) {
   });
 
   document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'msgSearch') {
+      Q = e.target.value || '';
+      var sx = $('msgSearchX');
+      if (sx) sx.hidden = !Q;
+      renderList();
+      return;
+    }
     if (e.target && e.target.id === 'thText') {
       var ta = e.target;
       ta.style.height = 'auto';
