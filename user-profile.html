@@ -159,22 +159,29 @@
     return a.length <= 25 ? a : '';
   }
 
-  function gate(html) {
-    state(html + '<br><a class="btn" href="login.html">سجّل دخول</a>');
+  /* الزائر مبيشوفش بروفايل العميل — بيتحوّل على صفحة الدخول على طول (قرار ٢٦ ديسمبر ٢٠٢٦)
+     من غير أي كارت ولا رسالة، وبعد الدخول بيرجع لنفس البروفايل. */
+  function toLogin() {
+    var back = 'user-profile.html' + (location.search || '');
+    window.location.replace('login.html?next=' + encodeURIComponent(back));
   }
 
   async function boot() {
     var id = new URLSearchParams(location.search).get('id');
-    if (!id) { state('اللينك ناقص. <a href="saha.html">روح لساحة الطلبات</a>'); return; }
 
-    // البروفايل عام للزوار كمان — بيانات عامة بس (اسم، صورة، علامة توثيق، محافظة، كود، نبذة).
-    // مفيش موبايل ولا إيميل ولا عنوان ولا طلبات ولا شات لحد ما تسجل دخول.
+    // القرار (٢٦ ديسمبر ٢٠٢٦): بروفايل العميل للمسجلين بس.
+    // الزائر بيتحوّل على صفحة الدخول قبل أي قراءة من الداتابيز.
     var session = null;
     try {
       var s = await supabaseClient.auth.getSession();
       session = s && s.data ? s.data.session : null;
-    } catch (e) {}
-    var isLogged = !!session;
+    } catch (e) {
+      state('حصلت مشكلة في التحميل. جرّب تحديث الصفحة.');
+      return;
+    }
+    if (!session) { toLogin(); return; }
+
+    if (!id) { state('اللينك ناقص. <a href="saha.html">روح لساحة الطلبات</a>'); return; }
 
     // بنجرّب بالـ user_id الأول، وبعدين بالـ id
     /* العرض العام الآمن (من غير موبايل/عنوان) — ولو لسه مش موجود نرجع للجدول */
@@ -207,7 +214,6 @@
 
     var openCount = orders.filter(function (r) { return !r.status || r.status === 'new'; }).length;
     var doneCount = orders.filter(function (r) { return r.status === 'done'; }).length;
-    if (!isLogged) orders = [];   /* الزائر مبيشوفش طلبات */
 
     var gov = (orders[0] && orders[0].governorate) || c.area_hint || govOf(c.address);
     var since = monthYear(c.created_at);
@@ -225,13 +231,11 @@
         '</div>' +
       '</div>' +
       '<div class="psec"><h3>نبذة</h3><div class="bio' + (c.bio ? '' : ' empty') + '">' + (c.bio ? esc(c.bio) : 'لسه مكتبش نبذة عن نفسه.') + '</div></div>' +
-      (isLogged
-        ? ('<div class="stats">' +
-            '<div class="stat"><b>' + orders.length + '</b><span>طلب</span></div>' +
-            '<div class="stat"><b>' + openCount + '</b><span>مفتوح</span></div>' +
-            '<div class="stat"><b>' + doneCount + '</b><span>خلص</span></div>' +
-          '</div>')
-        : '');
+      '<div class="stats">' +
+        '<div class="stat"><b>' + orders.length + '</b><span>طلب</span></div>' +
+        '<div class="stat"><b>' + openCount + '</b><span>مفتوح</span></div>' +
+        '<div class="stat"><b>' + doneCount + '</b><span>خلص</span></div>' +
+      '</div>';
 
     var open = orders.filter(function (r) { return !r.status || r.status === 'new'; }).slice(0, 6);
     if (open.length) {
