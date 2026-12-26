@@ -50,6 +50,7 @@
     'فعّل الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     '__link': '<path d="M10 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.3 6.5"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
     'طلباتي كعميل': '<path d="M8 6h11"/><path d="M8 12h11"/><path d="M8 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>',
+    'الرسائل': '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
     'ساحة الطلبات': '<path d="M3 10.5v3a1.2 1.2 0 0 0 1.2 1.2H6l6 4.3V5.9L6 10.2H4.2A1.2 1.2 0 0 0 3 11.4z"/><path d="M16.2 8.6a5 5 0 0 1 0 6.8"/><path d="M19 6a9 9 0 0 1 0 12"/>'
   };
 
@@ -759,7 +760,8 @@
         if (!ph.length || !sb || !sb.from) return '';
         function q(table) {
           try {
-            return sb.from(table).select('user_id, verified, center_id, phone').in('phone', ph).limit(1)
+            var cols = 'user_id, verified, phone' + (table === 'technicians' ? ', center_id' : '');
+            return sb.from(table).select(cols).in('phone', ph).limit(1)
               .then(function (r) {
                 var row = (r && !r.error && r.data && r.data[0]) ? r.data[0] : null;
                 return (row && !row.user_id && row.verified === true) ? row : null;

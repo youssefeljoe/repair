@@ -415,7 +415,7 @@ window.admNum = function (v) {
       </div>
 
       <div class="bar">
-        <input type="text" id="ctrSearch" placeholder="ابحث باسم المركز أو التليفون أو المنطقة">
+        <input type="text" id="ctrSearch" placeholder="ابحث بالاسم أو التليفون أو المنطقة أو كود المركز">
         <span class="count" id="ctrCount"></span>
       </div>
 
@@ -2254,9 +2254,9 @@ window.__codeLine = function (v, extraCss) {
         return {
           id: r.id,
           title: r.name || 'مركز',
-          meta: txt(r.phone, [r.governorate, r.city].filter(Boolean).join(' - '), r.address),
-          fields: [r.name, r.phone, r.governorate, r.city, r.address],
-          exact: [],
+          meta: txt(r.code, r.phone, [r.governorate, r.city].filter(Boolean).join(' - '), r.address),
+          fields: [r.name, r.phone, r.governorate, r.city, r.address, r.code],
+          exact: [r.code ? String(r.code) : ''],
           phones: [r.phone]
         };
       }
