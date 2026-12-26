@@ -101,7 +101,8 @@
 
     var shown = centers.filter(function (c) {
       if (!term) return true;
-      return [c.name, c.phone, c.city, c.governorate, c.address].some(function (f) {
+      if (/^[0-9]{2,}$/.test(term) && c.code && String(c.code).indexOf(term) === 0) return true;
+      return [c.name, c.phone, c.city, c.governorate, c.address, c.code].some(function (f) {
         return f && String(f).toLowerCase().indexOf(term) !== -1;
       });
     });
@@ -128,6 +129,12 @@
       head.appendChild(el('span', 'state ' + (c.user_id ? 'on' : 'off'),
         c.user_id ? 'مربوط بحساب ✓' : 'لسه محدش سجل'));
       card.appendChild(head);
+
+      if (c.code) {
+        var ccd = el('div', '', 'ID ' + c.code);
+        ccd.style.cssText = 'color:#8A83A3;font-size:11.5px;font-weight:700;letter-spacing:.5px;margin:2px 0 2px';
+        card.appendChild(ccd);
+      }
 
       card.appendChild(el('div', 'meta',
         'التليفون: ' + (c.phone || '—') + ' • ' + ([c.governorate, c.city].filter(Boolean).join(' - ') || 'من غير منطقة')));
@@ -233,6 +240,8 @@
         baseUrl() + 'signup.html?center=' + (c.tech_code || '')));
       links.appendChild(linkBox('لينك دخول المراكز (صفحة دخول المركز)',
         baseUrl() + 'center-login.html'));
+      links.appendChild(linkBox('لينك البروفايل العام للمركز (اللي العملاء بيشوفوه)',
+        baseUrl() + 'center-profile.html?id=' + (c.id || '')));
 
       var reBtn = el('button', 'cn-mini danger', 'لينك فنيين جديد');
       reBtn.type = 'button';

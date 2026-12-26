@@ -94,6 +94,20 @@ function show(node, text, color) {
 
 function digitsOnly(v) { return (v || '').replace(/\D/g, ''); }
 
+/* إيميل حقيقي مش أي كلام: شكل سليم + مش من دومينات مؤقتة/وهمية.
+   نفس الفلتر اللي في تسجيل الفنيين (signup.html) بالظبط. */
+var FAKE_MAIL_DOMAINS = ['example.com','example.org','example.net','test.com','test.test','mailinator.com','tempmail.com','temp-mail.org','10minutemail.com','guerrillamail.com','guerrillamail.net','sharklasers.com','yopmail.com','yopmail.fr','trashmail.com','getnada.com','dispostable.com','maildrop.cc','fakeinbox.com','throwawaymail.com','mailnesia.com','spam4.me','mohmal.com','tempail.com','emailondeck.com','mintemail.com','mytemp.email','burnermail.io','anonaddy.me','mail.tm','1secmail.com','1secmail.net','1secmail.org','instantemailaddress.com','nowmymail.com','tempr.email','discard.email','mailcatch.com','inboxkitten.com','moakt.com','tmpmail.org','tmpmail.net','linshiyouxiang.net','vomoto.com','mailpoof.com','email-fake.com','mail7.io'];
+function isRealEmail(v) {
+  var e = String(v || '').trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e)) return false;
+  if (e.length > 254) return false;
+  var dom = e.split('@')[1] || '';
+  if (FAKE_MAIL_DOMAINS.indexOf(dom) !== -1) return false;
+  if (/(^|\.)(example|test|fake|mailinator|tempmail)(\.|$)/.test(dom)) return false;
+  if (/\.(test|invalid|localhost|local)$/.test(dom)) return false;
+  return true;
+}
+
 /* أخطاء Supabase بتيجي بالإنجليزي («Invalid login credentials» / «Database error saving new user»)
    — بنوري المستخدم عربي مفهوم */
 function authErr(e) {
@@ -187,6 +201,7 @@ btn.addEventListener('click', async function () {
   if (!city) { show(msgEl, 'اكتب المدينة.'); return; }
   if (!addr) { show(msgEl, 'اكتب العنوان بالتفصيل.'); return; }
   if (email.indexOf('@') === -1 || email.indexOf('.') === -1) { show(msgEl, 'اكتب إيميل صح.'); return; }
+  if (!isRealEmail(email)) { show(msgEl, 'الإيميل ده مش إيميل حقيقي. اكتب إيميل المركز الحقيقي (Gmail أو Yahoo أو إيميل الدومين بتاعكم).'); return; }
   if (pass.length < 6) { show(msgEl, 'الباسورد لازم 6 حروف أو أرقام على الأقل.'); return; }
 
   btn.disabled = true;

@@ -117,7 +117,12 @@ function baseUrl() {
   if (out) {
     out.addEventListener('click', function (e) {
       e.preventDefault();
-      supabaseClient.auth.signOut().then(function () { window.location.replace('login.html'); });
+      out.disabled = true;
+      supabaseClient.auth.signOut().then(function () {
+        window.location.replace('center-login.html');
+      }, function () {
+        window.location.replace('center-login.html');
+      });
     });
   }
 })();
@@ -602,6 +607,9 @@ async function loadAll() {
   if ($('meCity')) $('meCity').value = CENTER.city || '';
   if ($('meAddress')) $('meAddress').value = CENTER.address || '';
   if ($('meAbout')) $('meAbout').value = CENTER.about || '';
+
+  var pub = $('myPublicLink');
+  if (pub) pub.setAttribute('href', 'center-profile.html?id=' + encodeURIComponent(CENTER.id));
 
   await loadTechs();
   await loadNewReqs();

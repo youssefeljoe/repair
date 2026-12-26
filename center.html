@@ -189,6 +189,7 @@
   #pushEnable { display: none !important; }
   #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
   #pwaInstall span { display: none !important; }
+  #centerLogout { padding: 9px 13px !important; font-size: 13px !important; }
 }
 </style>
 </head>
@@ -209,9 +210,11 @@
     </svg>
     <span class="bell-count" id="bellCount" style="display:none">0</span>
     </button>
+    <a href="#" class="top-btn quit" id="centerLogout">خروج</a>
     <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
     </button>
+    <nav id="mainNav" style="display:none"></nav>
   </div>
 </header>
 
@@ -349,6 +352,12 @@
         <textarea id="meAbout" rows="3" placeholder="مثال: ورشة أجهزة منزلية في بنها، ٣ فنيين، شغل في القاهرة والقليوبية."></textarea>
         <button type="button" class="cn-save" id="meSave">حفظ البيانات</button>
         <span class="cn-msg" id="meMsg"></span>
+      </div>
+
+      <div class="cn-box">
+        <h3>البروفايل العام</h3>
+        <p class="cn-hint">ده اللينك اللي العملاء بيشوفوه: لوجو المركز واسمه، فنيينه، إحصائياته، تقييمه وتعليقاتهم.</p>
+        <a class="cn-mini" id="myPublicLink" href="center-profile.html" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">شوف البروفايل العام</a>
       </div>
     </section>
 
