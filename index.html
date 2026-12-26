@@ -2981,10 +2981,16 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       if (r && r.error) {
         return supabaseClient.from('technicians').select(cols).eq('is_active', true).then(function (r2) {
           if (r2 && !r2.error) techs = r2.data || [];
+          rerunSearch();
         }, function () {});
       }
       techs = (r && r.data) || [];
+      rerunSearch();
     }, function () {});
+  }
+  /* لو المستخدم كتب قبل ما الداتا توصل: نعيد البحث لوحده */
+  function rerunSearch() {
+    try { if (input.value.trim()) run(); } catch (e) {}
   }
   try { loadTechs('id, user_id, full_name, specialty, verified, center_id, code'); } catch (e) {}
 
@@ -3003,11 +3009,13 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     }
     try {
       c.from('public_customers').select('id, user_id, full_name, code').limit(300).then(function (r) {
-        if (r && !r.error && r.data && r.data.length) { take(r.data); return; }
+        if (r && !r.error && r.data && r.data.length) { take(r.data); rerunSearch(); return; }
         /* لو مفيش عرض عام للعملاء: نستخدم اللي ظاهر في الساحة (اسم + آي دي) */
         c.from('public_saha_orders').select('customer_id, customer_name').limit(200).then(function (r2) {
           if (r2 && !r2.error && r2.data) take(r2.data);
+          rerunSearch();
         }, function () {});
+        rerunSearch();
       }, function () {});
     } catch (e) {}
   })();
@@ -3026,8 +3034,12 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     }
     try {
       q('offers_live', false).then(function (r) {
-        if (r && !r.error && r.data && r.data.length) { offers = r.data; return; }
-        q('offers', true).then(function (r2) { if (r2 && !r2.error) offers = r2.data || []; }, function () {});
+        if (r && !r.error && r.data && r.data.length) { offers = r.data; rerunSearch(); return; }
+        q('offers', true).then(function (r2) {
+          if (r2 && !r2.error) offers = r2.data || [];
+          rerunSearch();
+        }, function () { rerunSearch(); });
+        rerunSearch();
       }, function () {});
     } catch (e) {}
   })();
@@ -4374,17 +4386,28 @@ function pickOther() {
     all.forEach(function (x) { sum += x.avg * x.n; n += x.n; });
     setNum('numRating', n ? (sum / n).toFixed(1) : '—');
 
-    /* طلبات خلصت */
+    /* طلبات خلصت — الرقم متاح للمسجل بس؛ الزائر بنخفي الخانة بدل ما يشوف «—» */
     var c = sb();
+    var doneShown = false;
     if (c && c.from) {
       try {
         var r = await c.from('repair_requests').select('id', { count: 'exact', head: true }).eq('status', 'done');
-        var total = (r && !r.error && typeof r.count === 'number') ? r.count : 0;
-        setNum('numDone', total ? String(total) : '—');
-      } catch (e) { setNum('numDone', '—'); }
-    } else {
-      setNum('numDone', '—');
+        if (r && !r.error && typeof r.count === 'number') {
+          setNum('numDone', String(r.count));
+          doneShown = true;
+        }
+      } catch (e) {}
     }
+    if (!doneShown) hideDone();
+  }
+
+  function hideDone() {
+    try {
+      var el = $('numDone');
+      if (!el) return;
+      var box = el.closest('.num') || el.parentNode;
+      if (box && box.style) box.style.display = 'none';
+    } catch (e) {}
   }
 
   /* ================= ٥) الجهاز من اللينك ================= */
