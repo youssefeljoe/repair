@@ -198,6 +198,15 @@
     });
   }
 
+  /* عدد الصور بالعربي */
+  function pfCountTxt(n) {
+    n = parseInt(n, 10) || 0;
+    if (n === 1) return 'صورة واحدة';
+    if (n === 2) return 'صورتين';
+    if (n >= 3 && n <= 10) return n + ' صور';
+    return n + ' صورة';
+  }
+
   /* سنين الخبرة بالعربي: 1 سنة · 2 سنتين · 3-10 سنين · 11+ سنة */
   function yearsTxt(n) {
     n = parseInt(n, 10);
@@ -478,7 +487,7 @@
     /* صور الأعمال — بتظهر بس لو فيها صور */
     if (pf.length) {
       html += '<div class="card pf-card">';
-      html += '<div class="pf-head"><h2>أعمالي</h2><span class="pf-count">' + pf.length + ' صورة</span></div>';
+      html += '<div class="pf-head"><h2>أعمالي</h2><span class="pf-count">' + pfCountTxt(pf.length) + '</span></div>';
       html += '<div class="pf-grid">';
       pf.forEach(function (it, i) {
         html += '<button type="button" class="pf-item" data-pf="' + i + '" aria-label="' + esc(it.caption || 'صورة من أعمال الفني') + '">';

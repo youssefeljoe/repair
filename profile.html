@@ -48,6 +48,7 @@
   .pf-cell { position:relative; border-radius:12px; overflow:hidden; border:1px solid #E4DCF7; background:#FBF9FF; aspect-ratio:1/1; }
   .pf-cell img { width:100%; height:100%; object-fit:cover; display:block; }
   .pf-cell .pf-del { position:absolute; top:5px; inset-inline-start:5px; width:26px; height:26px; border-radius:50%; border:none; background:rgba(185,28,28,.92); color:#fff; font-size:16px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; min-width:0; }
+  .pf-cell .pf-del.arm { width:auto; min-width:56px; padding:0 8px; border-radius:999px; font-size:11.5px; font-weight:800; }
   .pf-cell .pf-cap { position:absolute; inset-inline:0; bottom:0; background:linear-gradient(transparent,rgba(20,10,40,.82)); color:#fff; font-size:10.5px; line-height:1.45; padding:12px 6px 4px; }
   .pf-empty { color:#94a3b8; font-size:12.5px; line-height:1.8; margin-top:10px; }
   @media (max-width:640px) { .pf-grid { grid-template-columns:repeat(2,1fr); } }
@@ -530,10 +531,11 @@ async function saveExperience(techId) {
     if (up.error) throw up.error;
   }
 
-  /* أي تخصص قديم اتشال من القائمة بنمسح سنينه */
+  /* أي تخصص اتشال من القائمة، أو سنينه اتفضّت، بنمسح صفه */
+  var keep = rows.map(function (r) { return r.specialty; });
   var cur = await supabaseClient.from('tech_experience').select('id, specialty').eq('tech_id', techId);
   if (cur.error) throw cur.error;
-  var gone = (cur.data || []).filter(function (r) { return specs.indexOf(r.specialty) === -1; });
+  var gone = (cur.data || []).filter(function (r) { return keep.indexOf(r.specialty) === -1; });
   for (var i = 0; i < gone.length; i++) {
     await supabaseClient.from('tech_experience').delete().eq('id', gone[i].id);
   }
@@ -579,7 +581,7 @@ function pfRender() {
     del.innerHTML = '&times;';
     del.title = 'امسح الصورة';
     del.setAttribute('aria-label', 'امسح الصورة');
-    del.addEventListener('click', function () { pfDelete(it); });
+    del.addEventListener('click', function () { pfDelete(it, del); });
 
     cell.appendChild(im);
     cell.appendChild(del);
@@ -593,9 +595,28 @@ function pfRender() {
   });
 }
 
-async function pfDelete(it) {
+/* المسح بضغطتين: الأولى بتحوّل الزرار لـ«متأكد؟»، والتانية بتمسح — من غير رسالة المتصفح */
+async function pfDelete(it, btn) {
   if (!it || !it.id) return;
-  if (!confirm('تمسح الصورة دي من أعمالك؟')) return;
+
+  if (!btn || btn.getAttribute('data-arm') !== '1') {
+    if (btn) {
+      btn.setAttribute('data-arm', '1');
+      btn.classList.add('arm');
+      btn.textContent = 'متأكد؟';
+      btn.title = 'اضغط تاني عشان تمسح';
+      setTimeout(function () {
+        if (btn.getAttribute('data-arm') === '1') {
+          btn.removeAttribute('data-arm');
+          btn.classList.remove('arm');
+          btn.innerHTML = '&times;';
+          btn.title = 'امسح الصورة';
+        }
+      }, 3000);
+    }
+    return;
+  }
+
   pfSay('جاري المسح...', '#697589');
   var r = await supabaseClient.from('tech_portfolio').delete().eq('id', it.id).select('id');
   if (r.error) { pfSay('مش قادر أمسح: ' + devErr(r.error)); return; }
