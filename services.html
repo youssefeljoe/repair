@@ -1687,5 +1687,32 @@
   });
 })();
 </script>
+<script>
+/* حالة الدخول في هيدر الصفحة — نفس سلوك الرئيسية (طلباتي / لوحة الفني) */
+(function () {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient.auth || !supabaseClient.auth.getSession) return;
+  function ready() { try { document.documentElement.classList.remove('auth-wait'); } catch (e) {} }
+  function paint(name, href) {
+    Array.prototype.forEach.call(document.querySelectorAll('.auth-link'), function (a) {
+      a.textContent = name;
+      a.setAttribute('href', href);
+      a.classList.remove('logout-link');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tech-signup-link'), function (a) { a.style.display = 'none'; });
+    ready();
+  }
+  supabaseClient.auth.getSession().then(function (res) {
+    var s = res && res.data && res.data.session;
+    if (!s || !s.user) { ready(); return; }
+    var uid = s.user.id;
+    paint('طلباتي', 'customer.html');
+    try {
+      supabaseClient.from('technicians').select('id').eq('user_id', uid).limit(1).then(function (r) {
+        if (r && !r.error && r.data && r.data.length) paint('لوحة الفني', 'technician.html');
+      }, function () {});
+    } catch (e) {}
+  }, function () { ready(); });
+})();
+</script>
 </body>
 </html>
