@@ -198,7 +198,7 @@ function buildCard(r, phone) {
     if (error) {
       send.disabled = false;
       msg.style.color = '#b91c1c';
-      msg.textContent = 'حصل خطأ: ' + error.message;
+      msg.textContent = 'مش قادر أحفظ التقييم دلوقتي — جرّب تاني بعد شوية.';
       return;
     }
 
@@ -212,7 +212,7 @@ function buildCard(r, phone) {
       msg.textContent = 'الطلب ده اتقيّم قبل كده.';
     } else if (data === 'not_found') {
       msg.style.color = '#b91c1c';
-      msg.textContent = 'مش لاقي الطلب ده على الرقم ده.';
+      msg.textContent = 'الطلب ده مش بتاع حسابك.';
     } else {
       msg.style.color = '#b91c1c';
       msg.textContent = 'التقييم لازم يكون من 1 لـ 5 نجوم.';

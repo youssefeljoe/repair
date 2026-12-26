@@ -62,8 +62,8 @@ function devErr(e) {
   .gate-acts .g-line { background: #F3EDFF; color: #4C1D95; }
   .gate-small { font-size: 11.5px; color: #9A93B0; margin: 12px 0 0; }
   /* ===== ربط طلب قديم ===== */
-  .cust-stat { flex: 1 1 96px; background: #F7F3FF; border-radius: 10px; padding: 7px 10px; text-align: center; white-space: nowrap; }
-  .cust-stat strong { display: inline-block; font-size: 16px; color: #f49b36; margin-inline-end: 5px; }
+  .cust-stat { flex: 1 1 96px; background: #F7F3FF; border-radius: 10px; padding: 7px 10px; text-align: center; white-space: nowrap; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+  .cust-stat strong { font-size: 16px; color: #f49b36; margin: 0; }
   .cust-stat span { font-size: 11.5px; color: #6B6480; }
 
   .cust-card { background: #fff; border: 1px solid #E4DCF7; border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(76,29,149,.05); }
@@ -366,7 +366,7 @@ function buildRateBox(r) {
       if (res.error) {
         send.disabled = false;
         msg.style.color = '#b91c1c';
-        msg.textContent = 'حصل خطأ: ' + devErr(res.error);
+        msg.textContent = 'مش قادر أحفظ التقييم دلوقتي — جرّب تاني بعد شوية.' + devErr(res.error);
         return;
       }
       if (res.data === 'ok') {
@@ -539,6 +539,18 @@ async function boot() {
     var place = [r.governorate, r.city].filter(Boolean).join(' — ');
     if (place) card.appendChild(line('المحافظة', place));
     card.appendChild(line('العنوان', r.customer_address));
+    if (r.image_url) {
+      var phWrap = el('div');
+      phWrap.style.cssText = 'margin-top:10px';
+      var phImg = document.createElement('img');
+      phImg.src = r.image_url;
+      phImg.alt = 'صورة العطل';
+      phImg.loading = 'lazy';
+      phImg.style.cssText = 'width:100%;max-width:230px;border-radius:12px;border:1px solid #E9E1FB;display:block;cursor:zoom-in';
+      phImg.addEventListener('click', function () { window.open(r.image_url, '_blank', 'noopener'); });
+      phWrap.appendChild(phImg);
+      card.appendChild(phWrap);
+    }
     if (r.created_at) {
       card.appendChild(line('التاريخ', new Date(r.created_at).toLocaleDateString('ar-EG')));
     }
