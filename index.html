@@ -2913,8 +2913,24 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     });
   }
   /* تطبيع عربي: تشكيل، أ/إ/آ، ى/ي، ة/ه، ومسافات — عشان «تكيف» تلاقي «تكييف» */
-  function norm(s) {
+  /* ٠-٩ و ۰-۹ → 0-9 عشان الكود يتكتب بأي لوحة مفاتيح */
+  function digits(s) {
     return String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+  /* مطابقة كود: من غير مسافات، ومن غير أصفار في الأول */
+  function codeHit(codeStr, q) {
+    var c = digits(codeStr).replace(/\s+/g, '');
+    var t = digits(q).replace(/\s+/g, '');
+    if (!c || !t) return false;
+    if (c.indexOf(t) !== -1) return true;
+    var c2 = c.replace(/^0+/, ''), t2 = t.replace(/^0+/, '');
+    return !!(t2 && c2.indexOf(t2) !== -1);
+  }
+
+  function norm(s) {
+    return digits(String(s == null ? '' : s))
       .toLowerCase()
       .replace(/[\u064B-\u0652\u0640]/g, '')
       .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
@@ -2975,7 +2991,10 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
   /* العملاء — من العرض العام بس (اسم وكود)، ومفيش أي بيانات داخلية */
   var customers = [];
   (function loadCustomers() {
-    var c = window.supabaseClient;
+    /* مهم: supabaseClient معرّف بـ const في سوبابيز-كونفيج، فمش موجود على window */
+    var c = null;
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) c = supabaseClient; } catch (e) {}
+    if (!c) c = window.supabaseClient || null;
     if (!c || !c.from) return;
     function take(rows) {
       customers = (rows || []).map(function (r) {
@@ -2996,7 +3015,9 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
   /* العروض كمان بتتدوّر — المعتمد واللي مدته لسه ما خلصتش بس */
   var offers = [];
   (function loadOffers() {
-    var c = window.supabaseClient;
+    var c = null;
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) c = supabaseClient; } catch (e) {}
+    if (!c) c = window.supabaseClient || null;
     if (!c || !c.from) return;
     function q(t, strict) {
       var b = c.from(t).select('id,title,body,discount');
@@ -3048,7 +3069,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       var right = document.createElement('small');
       if (f.kind === 'service') { right.className = 'tag'; right.textContent = 'خدمة'; }
       else if (f.kind === 'offer') { right.className = 'tag'; right.textContent = f.sub || 'عرض'; }
-      else if (f.kind === 'customer') { right.className = 'tag'; right.textContent = 'عميل'; }
+      else if (f.kind === 'customer') { right.className = 'tag'; right.textContent = f.sub || 'عميل'; }
       else { right.textContent = f.sub || 'فني'; }
 
       row.appendChild(left);
@@ -3076,7 +3097,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       var name = t.full_name || 'فني';
       var codeStr = (t.code === null || t.code === undefined) ? '' : String(t.code);
       var role = (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '';
-      if (codeStr && codeStr.indexOf(q) !== -1) {
+      if (codeStr && codeHit(codeStr, q)) {
         byCode.push({ kind: 'tech', label: name, sub: 'ID ' + codeStr, tid: t.id, role: role, uid: t.user_id });
       } else if (hit(name + ' ' + (t.specialty || ''), q)) {
         byName.push({ kind: 'tech', label: name, sub: (codeStr ? ('ID ' + codeStr) : (t.specialty || '')), tid: t.id, role: role, uid: t.user_id });
@@ -3086,7 +3107,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     var custs = [];
     customers.forEach(function (c2) {
       var codeStr = c2.code ? String(c2.code) : '';
-      if (codeStr && codeStr.indexOf(q) !== -1) {
+      if (codeStr && codeHit(codeStr, q)) {
         custs.push({ kind: 'customer', label: c2.name, sub: 'ID ' + codeStr, cid: c2.id });
       } else if (hit(c2.name, q)) {
         custs.push({ kind: 'customer', label: c2.name, sub: codeStr ? ('ID ' + codeStr) : 'عميل', cid: c2.id });
