@@ -10,7 +10,7 @@
         '#techniciansList::-webkit-scrollbar{display:none;}',
         // شريك واحد بس: يتوسّط بدل ما يبان كأنه ناقص
         '#techniciansList.single{justify-content:center;overflow-x:hidden;}',
-        '.center-logo{flex:0 0 auto;width:96px;height:64px;display:flex;align-items:center;justify-content:center;' +
+        '.center-logo{flex:0 0 auto;width:176px;height:64px;display:flex;align-items:center;justify-content:center;' +
             'cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;' +
             'pointer-events:none;scroll-snap-align:center;}',
         // اللوجو نفسه: شفاف، من غير كارت ولا حدود، وبيتحط جوه الصندوق من غير قص

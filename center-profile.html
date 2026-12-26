@@ -55,6 +55,7 @@
     font-size:32px; font-weight:700; border:3px solid #F3EDFF;
   }
   .avatar img { width:100%; height:100%; object-fit:contain; background:#fff; display:block; }
+  .avatar.has-logo { width:176px; height:84px; }
   .who { flex:1; min-width:180px; }
   .who h1 { font-size:21px; color:#3B1578; margin-bottom:4px; display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
   .who .spec { color:#6B6480; font-size:13.5px; line-height:1.9; }
@@ -156,6 +157,7 @@
   #pwaInstall span { display: none !important; }
   .card { padding:18px; }
   .avatar { width:70px; height:70px; }
+  .avatar.has-logo { width:150px; height:70px; }
 }
 </style>
 </head>
@@ -709,7 +711,7 @@
     var html = '';
     html += '<div class="card">';
     html += '<div class="top">';
-    html += '<div class="avatar" id="cLogo">' +
+    html += '<div class="avatar' + (c.logo_url ? ' has-logo' : '') + '" id="cLogo">' +
       (c.logo_url
         ? '<img src="' + esc(c.logo_url) + (c.logo_ver ? '?v=' + esc(c.logo_ver) : '') + '" alt="">'
         : esc(ini)) + '</div>';
