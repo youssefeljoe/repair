@@ -18,7 +18,8 @@
   ];
 
   var menu = null;
-  var IS_ADMIN = false; // الحساب إداري؟ (بيتحدد من لينك الهيدر: admin.html)
+  var IS_ADMIN = false;
+  var SIGNED_IN = false; // فيه مستخدم مسجل دلوقتي // الحساب إداري؟ (بيتحدد من لينك الهيدر: admin.html)
   var LAST_ROLE = '';   // آخر دور معروف (tech / center_tech / customer / admin) — بيستخدمه بند «طلباتي»
   var DYN = [];   // بنود القائمة اللي بتتضاف من لوحة الأدمن (جدول nav_links)
   var DRAWER_HIDE = { 'الرسائل': 1, 'الخدمات': 1, 'خدماتنا': 1 };   // دول في البار السفلي بس
@@ -390,6 +391,7 @@
     var role = LAST_ROLE || '';
     var isTech = (role === 'tech' || role === 'center_tech');
     var isAdmin = IS_ADMIN || role === 'admin';
+    var isUser = SIGNED_IN || isTech || isAdmin;   /* طلباتي لكل مستخدم مسجل */
 
     function drop(sel) {
       var ex = menu.querySelector(sel);
@@ -412,7 +414,7 @@
       return a;
     }
 
-    if (!isTech) drop('a[data-tb-myorders]');
+    if (!isUser) drop('a[data-tb-myorders]');
     else if (!menu.querySelector('a[data-tb-myorders]')) add('data-tb-myorders', 'customer.html', 'طلباتي', 'طلباتي كعميل');
 
     if (!isAdmin) drop('a[data-tb-admindash]');
@@ -1974,6 +1976,7 @@
     ".tb-tab .ti svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}" +
     ".tb-tab .ti img.tb-av{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;background:#F1EAFE;border:1.5px solid #EFE7FB;}" +
     ".tb-tab .ti .tb-av-ph{width:24px;height:24px;border-radius:50%;display:block;background:#F1EAFE;border:1.5px solid #EFE7FB;}" +
+    ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:#F1EAFE!important;color:#3F1676!important;}" +
     ".tb-tab b{position:relative;z-index:2;font-size:10.5px;font-weight:800;line-height:1;transition:color .18s;}" +
     ".tb-tab.on{color:#3F1676 !important;}" +
     ".tb-tab.on::after{content:'';position:relative;z-index:2;width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
@@ -1981,14 +1984,15 @@
     ".tb-tab{padding:6px 2px;}.tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
     ".tb-tab .ti img.tb-av{width:100%;height:100%;border-radius:50%;object-fit:cover;border:none;}" +
     ".tb-tab .ti .tb-av-ph{width:100%;height:100%;border-radius:50%;border:none;}" +
+    ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:#F1EAFE!important;}" +
     ".tb-tab.tb-up .ti{background:linear-gradient(150deg,#5A18F2 0%,#481A8F 55%,#3F1676 100%);color:#fff;transform:translateY(-14px);box-shadow:0 8px 18px rgba(76,29,149,.42),inset 0 1px 0 rgba(255,255,255,.35);}" +
     ".tb-tab.tb-up b{color:#3F1676;}.tb-tab.on::after{display:none;}" +
-    "html.tb-has-tabs body{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));}" + "}" +
+    "html.tb-has-tabs body{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))!important;}" + "}" +
     "@media (min-width:861px){.tb-tabs{inset-inline:auto;left:50%;transform:translateX(-50%);bottom:18px;width:auto;max-width:520px;border:1px solid #E4D8FB;border-radius:999px;padding:7px 10px;gap:4px;box-shadow:0 12px 34px rgba(76,29,149,.18);}" +
     ".tb-tab{flex:0 0 auto;flex-direction:row;gap:7px;padding:8px 16px;border-radius:999px;min-height:0;}" +
     ".tb-tab b{font-size:12.5px;}.tb-tab.on{background:#F1EAFE !important;}.tb-tab.on::after{display:none;}" +
     ".tb-tab.tb-up .ti{transform:none;color:inherit;}" +
-    "html.tb-has-tabs body{padding-bottom:84px;}}";
+    "html.tb-has-tabs body{padding-bottom:104px!important;}}";
 
   var TABS = [
     { t: 'العروض',    h: 'offers.html',   p: ['offers.html'],   d: 'M20.9 12.1 12.2 20.8a2.1 2.1 0 0 1-2.9 0L3.3 14.8a2.1 2.1 0 0 1-.6-1.5V4.4c0-.7.6-1.3 1.3-1.3h8.9c.6 0 1.1.2 1.5.6l6.5 6.5c.4.4.4 1 0 1.4ZM7.6 8.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z' },
@@ -2021,6 +2025,7 @@
       if (!tab) return;
       var ti = tab.querySelector('.ti');
       if (!ti) return;
+      tab.classList.add('tb-av-tab');   /* صورة في التاب: مفيش رفع ولا scale */
       var def = ti.innerHTML;   /* أيقونة البروفايل الافتراضية */
       var shown = '';           /* اللي معروض دلوقتي: رابط الصورة، أو '#ph' للـ placeholder */
       var uid = '';
@@ -2174,12 +2179,74 @@
       var done = false;
       ensureAuthLink();
 
+      /* آخر حالة معروفة للينك (طلباتي / لوحة الفني / لوحة التحكم) — تترسم فورًا
+         من غير ما نستنى الشبكة، زي صورة البروفايل بالظبط */
+      var AUTH_KEY = 'repair_auth_link';
+      function authCacheRead() {
+        try {
+          var o = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+          if (o && o.name && o.href) return o;
+        } catch (e) {}
+        return null;
+      }
+      function authCacheSave(name, href) {
+        try { localStorage.setItem(AUTH_KEY, JSON.stringify({ name: name, href: href, t: Date.now() })); } catch (e) {}
+      }
+      function authCacheClear() {
+        try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+      }
+      /* فيه session محفوظ على الجهاز؟ (قراءة متزامنة، من غير شبكة) */
+      function hasLocalSession() {
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i) || '';
+            if (/^sb-.*-auth-token/.test(k)) {
+              var v = JSON.parse(localStorage.getItem(k) || 'null');
+              if (v && (v.access_token || v.user || v.currentSession)) return true;
+            }
+          }
+        } catch (e) {}
+        return false;
+      }
+      /* لينك الحساب في الهيدر: يظهر باسم (لوحة الفني / لوحة التحكم) أو يتشال خالص */
+      function showAuthLink(on) {
+        Array.prototype.forEach.call(
+          document.querySelectorAll('.header-actions .auth-link, header .auth-link'),
+          function (a) {
+            if (!a) return;
+            if (on) { a.style.removeProperty('display'); a.removeAttribute('aria-hidden'); }
+            else { a.style.setProperty('display', 'none', 'important'); a.setAttribute('aria-hidden', 'true'); }
+          }
+        );
+      }
+
+      function setLink(name, href) {
+        Array.prototype.forEach.call(
+          document.querySelectorAll('.header-actions .auth-link, header .auth-link, #mainNav .auth-link, #siteMenu .auth-link'),
+          function (a) {
+            if (!a) return;
+            a.textContent = name;
+            a.setAttribute('href', href);
+            a.classList.remove('logout-link');
+          }
+        );
+        showAuthLink(true);
+        unhide();
+      }
+
       function unhide() {
         try { document.documentElement.classList.remove('auth-wait'); } catch (e) {}
         Array.prototype.forEach.call(document.querySelectorAll('a.tb-auth'), function (a) {
           a.style.visibility = 'visible';
         });
       }
+
+      /* ١) من الكاش فورًا — لو فيه session محفوظ على الجهاز */
+      try {
+        var cachedLink = authCacheRead();
+        if (cachedLink && cachedLink.name && cachedLink.name !== 'طلباتي' && hasLocalSession()) setLink(cachedLink.name, cachedLink.href);
+        else if (hasLocalSession()) showAuthLink(false);
+      } catch (e) {}
 
       function paint(name, href) {
         Array.prototype.forEach.call(
@@ -2195,34 +2262,39 @@
           a.style.display = 'none';
         });
         IS_ADMIN = /admin\.html/i.test(String(href || ''));
+        try { authCacheSave(name, href); } catch (e) {}
         try { ensureMyOrders(); } catch (e) {}
+        showAuthLink(true);
         unhide();
       }
 
       /* الترتيب: إدارة → فني → عميل
          حساب الإدارة عنده صف فني (100100)، فبياخد «لوحة التحكم» الأول ومابيكملش */
       function apply(user) {
-        if (!user) { unhide(); return; }
+        if (!user) { SIGNED_IN = false; authCacheClear(); setLink('تسجيل الدخول', 'login.html'); try { ensureMyOrders(); } catch (e) {} return; }
         if (done) return;
         done = true;
-
-        /* الافتراضي: عميل */
-        paint('طلباتي', 'customer.html');
+        SIGNED_IN = true;
+        var c0 = authCacheRead();
+        if (c0 && c0.name && c0.name !== 'طلباتي') setLink(c0.name, c0.href);
+        else showAuthLink(false);
+        try { ensureMyOrders(); } catch (e) {}
 
         function asTech() {
           /* العرض العام الأول (بيشتغل للزائر)، وبعدين الجدول */
           function q(t) { return c.from(t).select('id').eq('user_id', user.id).limit(1); }
           function ok(r) { return !!(r && !r.error && r.data && r.data.length); }
+          function notTech() { showAuthLink(false); unhide(); }
           try {
             q('public_techs').then(function (r) {
               if (ok(r)) { paint('لوحة الفني', 'technician.html'); return; }
               q('technicians').then(function (r2) {
-                if (ok(r2)) paint('لوحة الفني', 'technician.html');
-              }, function () {});
+                if (ok(r2)) paint('لوحة الفني', 'technician.html'); else notTech();
+              }, function () { notTech(); });
             }, function () {
               q('technicians').then(function (r2) {
-                if (ok(r2)) paint('لوحة الفني', 'technician.html');
-              }, function () {});
+                if (ok(r2)) paint('لوحة الفني', 'technician.html'); else notTech();
+              }, function () { notTech(); });
             });
           } catch (e) {}
         }
@@ -2443,7 +2515,123 @@
     } catch (e) {}
   }
 
+  /* ==== انتقال ناعم بين الصفحات (نفس كتلة style.css — للصفحات اللي مش حاملاه) ==== */
+  function smoothNav() {
+    try {
+      if (!document.getElementById('tbSmoothCss')) {
+        var st = document.createElement('style');
+        st.id = 'tbSmoothCss';
+        st.textContent =
+          '@view-transition{navigation:auto;}' +
+          '::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:ease;}' +
+          '@keyframes tbPageIn{from{opacity:0}to{opacity:1}}' +
+          'body{animation:tbPageIn .16s ease-out both;}' +
+          '@supports (view-transition-name: none){body{animation:none;}}' +
+          '@media (prefers-reduced-motion:reduce){body{animation:none!important;}::view-transition-old(root),::view-transition-new(root){animation:none!important;}}';
+        (document.head || document.documentElement).appendChild(st);
+      }
+
+      /* تحميل مسبق هادي للصفحة اللي المستخدم رايحها — التنقل يبقى فوري */
+      var seen = {};
+      function prefetch(href) {
+        try {
+          if (!href || href.charAt(0) === '#') return;
+          var u = new URL(href, location.href);
+          if (u.origin !== location.origin) return;
+          if (u.pathname === location.pathname && u.search === location.search) return;
+          if (!/(\.html?|\/)$/.test(u.pathname)) return;
+          var k = u.pathname + u.search;
+          if (seen[k]) return;
+          seen[k] = 1;
+          var l = document.createElement('link');
+          l.rel = 'prefetch';
+          l.href = u.href;
+          (document.head || document.documentElement).appendChild(l);
+        } catch (e) {}
+      }
+      function onIntent(ev) {
+        var t = ev.target;
+        while (t && t.nodeType === 1 && t.tagName !== 'A') t = t.parentNode;
+        if (!t || t.tagName !== 'A') return;
+        if (t.target && t.target !== '_self') return;
+        if (t.hasAttribute('download')) return;
+        prefetch(t.getAttribute('href'));
+      }
+      ['pointerover', 'pointerdown', 'focusin', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, onIntent, { passive: true, capture: true });
+      });
+
+      /* التابات الخمسة: تحميل مسبق بعد ما الصفحة تخلص */
+      var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
+      idle(function () {
+        ['index.html', 'services.html', 'offers.html', 'messages.html', 'profile-posts.html'].forEach(prefetch);
+      });
+    } catch (e) {}
+  }
+
+  /* ==== «ثبّت التطبيق»: يتشال لما التطبيق شغال متثبت (standalone) ==== */
+  function hideInstallWhenStandalone() {
+    try {
+      var INSTALLED_KEY = 'repair_pwa_installed';
+      function marked() {
+        try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (e) { return false; }
+      }
+      function mark() {
+        try { localStorage.setItem(INSTALLED_KEY, '1'); } catch (e) {}
+      }
+      function standalone() {
+        try {
+          if (marked()) return true;
+          if (navigator.standalone === true) return true;
+          if (!window.matchMedia) return false;
+          return matchMedia('(display-mode: standalone)').matches ||
+                 matchMedia('(display-mode: fullscreen)').matches ||
+                 matchMedia('(display-mode: minimal-ui)').matches ||
+                 matchMedia('(display-mode: window-controls-overlay)').matches;
+        } catch (e) { return false; }
+      }
+      function kill() {
+        if (!standalone()) return;
+        Array.prototype.forEach.call(document.querySelectorAll('.pwa-install,.pwaInstall,#pwaInstall,.install-app,#installBtn'), function (b) {
+          if (!b) return;
+          b.style.setProperty('display', 'none', 'important');
+          b.setAttribute('aria-hidden', 'true');
+        });
+        try { document.documentElement.classList.add('tb-standalone'); } catch (e) {}
+      }
+      /* اتثبّت خلاص؟ نتعلّم ونخفي على طول */
+      try {
+        window.addEventListener('appinstalled', function () { mark(); kill(); });
+      } catch (e) {}
+
+      /* كروم: لو التطبيق متثبت، بنعرف من غير ما نكون شغالين جواه */
+      try {
+        if (navigator.getInstalledRelatedApps) {
+          navigator.getInstalledRelatedApps().then(function (apps) {
+            if (apps && apps.length) { mark(); kill(); }
+          }, function () {});
+        }
+      } catch (e) {}
+
+      kill();
+      if (!standalone()) return;
+      try {
+        var mo = new MutationObserver(kill);
+        mo.observe(document.documentElement, { childList: true, subtree: true });
+        setTimeout(function () { try { mo.disconnect(); } catch (e) {} }, 20000);
+      } catch (e) {}
+      try {
+        if (window.matchMedia) {
+          var mq = matchMedia('(display-mode: standalone)');
+          if (mq.addEventListener) mq.addEventListener('change', kill);
+        }
+      } catch (e) {}
+    } catch (e) {}
+  }
+
   function boot() {
+    try { smoothNav(); } catch (e) {}
+    try { hideInstallWhenStandalone(); } catch (e) {}
     try { linkLogo(); } catch (e) {}
     try { stickyHeader(); } catch (e) {}
     try { buildTabs(); } catch (e) {}

@@ -188,6 +188,10 @@ footer {
     color: white;
     text-align: center;
     padding: 25px;
+    /* الفوتر كارت مدوّر زي باقي البلوكات البنفسجية */
+    margin: 12px 12px 0;
+    border-radius: 22px;
+    box-shadow: 0 14px 32px rgba(34,12,72,.22);
 }
 
 /* Mobile */
@@ -532,7 +536,7 @@ footer {
 .status-badge.status-cancelled { background: #f1f5f9; color: #6B6480; }
 
 /* ===== بانر الرئيسية: الرائج + أقوى العروض ===== */
-.hb{position:relative;margin:0;background:radial-gradient(120% 90% at 90% 0%,#5B2BA6 0%,#3F1676 45%,#220C48 100%);border-radius:0 0 26px 26px;box-shadow:0 18px 40px rgba(34,12,72,.32);overflow:hidden}
+.hb{position:relative;margin:12px 12px 0;background:radial-gradient(120% 90% at 90% 0%,#5B2BA6 0%,#3F1676 45%,#220C48 100%);border-radius:22px;box-shadow:0 14px 32px rgba(34,12,72,.26);overflow:hidden}
 .hb-ofs{background:linear-gradient(135deg,#4A1C88 0%,#3F1676 58%,#220C48 100%)}
 .hb-src{display:none!important}
 .hb-head{padding:16px 16px 0;display:flex;align-items:center}
@@ -567,6 +571,17 @@ footer {
 .sc-tile b{font-size:12.5px;font-weight:800;line-height:1.3}
 .sc-tile .sc-ic{width:38px;height:38px}
 .sc-tile .sc-ic svg{width:26px;height:26px}
+
+/* ===== انتقال ناعم بين الصفحات ===== */
+@view-transition{navigation:auto;}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:ease;}
+@keyframes tbPageIn{from{opacity:0}to{opacity:1}}
+body{animation:tbPageIn .16s ease-out both;}
+@supports (view-transition-name: none){body{animation:none;}}
+@media (prefers-reduced-motion:reduce){
+  body{animation:none!important;}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important;}
+}
 
 /* ===== توحيد الهيدر والبار السفلي — المصدر الوحيد لكل الصفحات ===== */
 header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;flex-wrap:nowrap!important;}
@@ -631,9 +646,6 @@ header>.header-actions>.tb-back svg{width:18px!important;height:18px!important;d
 
 @media (max-width:640px){
   header>.header-actions{gap:6px!important;}
-  /* لو فيه سهم رجوع: نفضّي مساحة بإخفاء زرار التثبيت عشان الهيدر ما يتزحلقش بره الشاشة */
-  html.tb-has-back header>.header-actions>.pwa-install,
-  html.tb-has-back header>.header-actions>.pwaInstall{display:none!important;}
   html.tb-has-back header>.header-actions{gap:5px!important;}
   /* اللوجو بنفس المقاس في كل الصفحات على الموبايل (كان بيكبر في order.html ويزنق السهم) */
   html.tb-has-back header>.logo img,
@@ -651,6 +663,23 @@ header>.header-actions>.tb-back svg{width:18px!important;height:18px!important;d
   header>.header-actions>.pwaInstall{height:40px!important;min-height:40px!important;padding:0 12px!important;font-size:12.5px!important;border-radius:11px!important;}
   header>.header-actions>.tb-back{width:40px!important;height:40px!important;min-height:40px!important;border-radius:50%!important;}
   header>.header-actions>.tb-back svg{width:17px!important;height:17px!important;}
+}
+@media (max-width:430px){
+  /* الموبايل الصغير: اللوجو بنفس المقاس في كل الصفحات + زرار التثبيت أيقونة بس
+     عشان الهيدر ما يتزحلقش بره الشاشة (order.html كان بيكبر فيه اللوجو) */
+  header>.logo img,header>a.logo img{max-height:24px!important;width:auto!important;}
+  /* ومع سهم الرجوع كمان: اللوجو يقدر يقصّر شوية بدل ما يزق الأزرار بره الشاشة */
+  html.tb-has-back header>.logo,
+  html.tb-has-back header>a.logo{min-width:0!important;flex:0 1 auto!important;overflow:hidden!important;}
+  html.tb-has-back header>.logo img,
+  html.tb-has-back header>a.logo img{max-width:100%!important;max-height:22px!important;width:auto!important;}
+  html.tb-has-back header>.header-actions{gap:4px!important;}
+  html.tb-has-back header>.header-actions>a.auth-link,
+  html.tb-has-back header>.header-actions>a.login-link{padding:0 10px!important;font-size:12px!important;}
+  header>.header-actions>.pwa-install>span,
+  header>.header-actions>.pwaInstall>span{display:none!important;}
+  header>.header-actions>.pwa-install,
+  header>.header-actions>.pwaInstall{width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border-radius:11px!important;}
 }
 @media (max-width:360px){
   header>.header-actions{gap:5px!important;}
