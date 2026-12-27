@@ -31,6 +31,27 @@ devices.forEach(function(device) {
 });
 
 
+// الفني الموجّه: اللي جاي من صفحة الفني (زرار «اطلب الفني ده»).
+// بنخزنه في offered_to / offered_at — وممنوع نكتب اسمه في وصف المشكلة.
+async function offeredTechId() {
+    try {
+        var id = '';
+        try { id = localStorage.getItem('repair_pref_tech_id') || ''; } catch (e) {}
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return id;
+        var nm = '';
+        try { nm = (localStorage.getItem('repair_pref_tech') || '').trim(); } catch (e) {}
+        if (!nm) return '';
+        var r = await supabaseClient.from('public_techs').select('id,full_name').eq('full_name', nm).limit(1);
+        if (r && !r.error && r.data && r.data.length) return String(r.data[0].id || '');
+    } catch (e) {}
+    return '';
+}
+
+function clearOfferedTech() {
+    try { localStorage.removeItem('repair_pref_tech'); } catch (e) {}
+    try { localStorage.removeItem('repair_pref_tech_id'); } catch (e) {}
+}
+
 const repairForm = document.getElementById('repairForm');
 const formMessage = document.getElementById('formMessage');
 
@@ -152,6 +173,13 @@ repairForm.addEventListener('submit', async (e) => {
         image_url: image_url
     };
 
+    // الطلب الموجّه: الفني بيتخزن في العمودين بس — مش في وصف المشكلة
+    const offeredTo = await offeredTechId();
+    if (offeredTo) {
+        row.offered_to = offeredTo;
+        row.offered_at = new Date().toISOString();
+    }
+
     let { data, error } = await supabaseClient.from('repair_requests').insert([row]);
 
     // لو أعمدة governorate/city لسه مش موجودة في الجدول
@@ -162,6 +190,14 @@ repairForm.addEventListener('submit', async (e) => {
         error = retry.error;
     }
 
+    // ولو كمان أعمدة offered_to/offered_at لسه مش متضافة: الطلب يتم عادي من غيرها
+    if (error && String(error.message || '').toLowerCase().indexOf('column') !== -1) {
+        const { offered_to: _o1, offered_at: _o2, ...plain } = row;
+        const retry2 = await supabaseClient.from('repair_requests').insert([plain]);
+        data = retry2.data;
+        error = retry2.error;
+    }
+
     // 4. بنشوف النتيجة
     if (error) {
         console.error('Error:', error);
@@ -170,6 +206,7 @@ repairForm.addEventListener('submit', async (e) => {
     } else {
         formMessage.textContent = 'تم إرسال طلبك بنجاح! هنتواصل معاك قريب — وتقدر تتابعه من «طلباتي».';
         formMessage.style.color = 'green';
+        clearOfferedTech();
         repairForm.reset(); // بيمسح الخانات بعد الإرسال
         const ob = document.getElementById('otherBox');
         if (ob) ob.style.display = 'none';

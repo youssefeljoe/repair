@@ -4,10 +4,24 @@
   var lastTyped = 0;
   var checking = false;
   var LOADED_AT = Date.now();
-  var lastReload = 0;
+  var lastRefresh = 0;
+
+  /* الأرقام دي متظبطة عشان الصفحة متعملش تحديث كتير:
+     - بنبص على الداتا كل ٢٠ ثانية (كانت ٧)
+     - أول ١٥ ثانية بعد فتح الصفحة مفيش أي تحديث
+     - مفيش تحديثين أقرب من ٦٠ ثانية لبعض
+     - ومفيش تحديث خالص وانت بتكتب أو فاتح شات أو كارت طلب */
+  var TICK_MS = 20000;
+  var FIRST_GRACE_MS = 15000;
+  var MIN_GAP_MS = 60000;
+  var TYPING_GRACE_MS = 15000;
 
   document.addEventListener('input', function () { lastTyped = Date.now(); }, true);
   document.addEventListener('keydown', function () { lastTyped = Date.now(); }, true);
+
+  function busy() {
+    try { return !!window.repairLiveBusy; } catch (e) { return false; }
+  }
 
   function chatOpen() {
     var ids = ['chatOverlay', 'chatBox', 'chatPanel', 'chatModal',
@@ -53,6 +67,7 @@
 
   async function tick() {
     if (checking || document.hidden) return;
+    if (busy()) return;                     /* فيه قبول أو حفظ شغال — منلمسش الصفحة */
     checking = true;
 
     var s = await signature();
@@ -63,29 +78,31 @@
     if (firstSig === null) { firstSig = s; return; }
     if (s === firstSig) return;
 
-    // أول ١٢ ثانية بعد فتح الصفحة مفيش ريفريش: الصفحة لسه بترسم،
-    // والريفريش في اللحظة دي هو اللي بيعمل الرفة.
-    if (Date.now() - LOADED_AT < 12000) { firstSig = s; return; }
-    if (Date.now() - lastReload < 30000) { firstSig = s; return; }
-
-    // فيه جديد: نستنى لو بيكتب أو فاتح شات
+    /* فيه جديد فعلاً — لكن قبل ما نعمل أي حاجة بنتأكد إن الوقت مناسب */
+    if (Date.now() - LOADED_AT < FIRST_GRACE_MS) { firstSig = s; return; }
+    if (Date.now() - lastRefresh < MIN_GAP_MS) { return; }
     if (chatOpen()) return;
-    // اللوحة على تاب مش افتراضي؟ الريفريش بيرجّعه لأول تاب — فبنستنى
-    try {
-      if (document.querySelector('.adm-panel.active') && String(location.hash || '').replace('#','') !== '' &&
-          String(location.hash || '') !== '#requests') return;
-    } catch (e) {}
-    if (Date.now() - lastTyped < 15000) return;
+    if (Date.now() - lastTyped < TYPING_GRACE_MS) return;
 
-    lastReload = Date.now();
+    firstSig = s;
+    lastRefresh = Date.now();
+
+    /* لو الصفحة عندها تحديث ناعم (زي لوحة الفني) بنستخدمه — مفيش ريفريش خالص */
+    if (typeof window.repairSoftRefresh === 'function') {
+      try {
+        await window.repairSoftRefresh();
+        return;
+      } catch (e) {}
+    }
+
     location.reload();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(tick, 1500); });
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(tick, 2500); });
   } else {
-    setTimeout(tick, 1500);
+    setTimeout(tick, 2500);
   }
 
-  setInterval(tick, 7000);
+  setInterval(tick, TICK_MS);
 })();
