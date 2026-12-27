@@ -797,6 +797,32 @@
     else if (card.parentNode) card.parentNode.removeChild(card);
   }
 
+  /* بعد أي إعادة رسم للقوايم: بنبدّل الكارت اللي جوه المودال بالنسخة الجديدة
+     اللي ليها نفس data-req-id — بدل ما المودال يفضل على نسخة قديمة.
+     ولو الطلب اختفى من كل القوايم (اتقبل/اتمسح) المودال بيتقفل لوحده. */
+  function syncModal() {
+    if (!openCard || !ov || !ov.classList.contains('on') || !body) return;
+    var id = String(openCard.getAttribute('data-req-id') || '');
+    var fresh = null;
+    var all = document.querySelectorAll('.request-card');
+    for (var i = 0; i < all.length; i++) {
+      var c = all[i];
+      if (c === openCard || ov.contains(c)) continue;
+      if (String(c.getAttribute('data-req-id') || '') === id) { fresh = c; break; }
+    }
+    if (!fresh) { closeModal(); return; }
+    var row = openCard._rrRow || fresh._rrRow || null;
+    var home = fresh._rrHome || openCard._rrHome || null;
+    fresh._rrHome = home;
+    fresh._rrRow = row;
+    if (row) { row._card = fresh; row._home = home; }
+    fresh.style.display = '';
+    if (openCard.parentNode) openCard.parentNode.removeChild(openCard);
+    body.appendChild(fresh);
+    openCard = fresh;
+  }
+  window.rrSyncModal = syncModal;
+
   function txt(n) { return n ? String(n.textContent || '').trim() : ''; }
 
   function pairValue(card, label) {
@@ -849,7 +875,9 @@
     chev.textContent = '\u203A';
     row.appendChild(chev);
 
-    row.addEventListener('click', function () { openModal(card, home); });
+    row._card = card;
+    row._home = home;
+    row.addEventListener('click', function () { openModal(row._card || card, row._home || home); });
     return row;
   }
 
@@ -882,6 +910,7 @@
       card.dataset.rr = '1';
       var row = buildRow(card, home);
       card._rrRow = row;
+      card._rrHome = home;
       card.style.display = 'none';
       listEl.appendChild(row);
       home.appendChild(card);

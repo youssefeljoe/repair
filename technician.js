@@ -6,6 +6,35 @@ function devErr(e) {
   var m = (e && e.message) ? e.message : (e ? String(e) : '');
   return m ? ' [' + m + ']' : '';
 }
+
+/* تصنيف خطأ قاعدة البيانات لكلام عربي مفهوم — بدل رسالة «حصل خطأ:» الفاضية */
+function errKind(e) {
+  var m = String((e && e.message) || e || '');
+  var c = String((e && e.code) || '');
+  if (m.indexOf('self_accept') !== -1) return 'self';
+  if (/Failed to fetch|NetworkError|Load failed|fetch failed|abort|timeout/i.test(m)) return 'net';
+  if (c === '42501' || /row-level security|permission denied/i.test(m)) return 'perm';
+  if (/JWT|token|session/i.test(m)) return 'auth';
+  return 'other';
+}
+function sleepMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+/* live.js بيسأل العلم ده قبل أي تحديث تلقائي — عشان ميعملش ريفريش
+   وانت في نص قبول أو حفظ */
+var TECH_BUSY = false;
+function setBusy(v) {
+  TECH_BUSY = !!v;
+  try { window.repairLiveBusy = TECH_BUSY; } catch (e) {}
+}
+
+/* بعد أي إجراء: نزامن الكارت المفتوح في المودال مع النسخة الجديدة.
+   بنستنى شوية عشان سكريبت المودال يخلص ترتيب القوايم (compact) الأول،
+   وبعدها بنبدّل الكارت — كده الصف المختصر بيفضل موجود في القايمة. */
+function syncOpenCard() {
+  setTimeout(function () {
+    try { if (typeof window.rrSyncModal === 'function') window.rrSyncModal(); } catch (e) {}
+  }, 90);
+}
 /* REPAIR — تحميل سكربت الإشعارات */
 (function () {
   if (window.repairPush || document.querySelector('script[src="push.js"]')) return;
@@ -117,19 +146,16 @@ function matchesSpecialty(spec, device) {
   return false;
 }
 
-// اسم الفني اللي العميل طلبه بالاسم من صفحة الفنيين
-function wantedTech(req) {
-  var txt = String(req.problem || req.problem_description || '');
-  var m = txt.match(/(?:^|\n)\s*عايز الفني\s*[:\uFF1A]\s*([^\n\r]+)/);
-  return m ? m[1].trim() : '';
+/* الطلب الموجّه بيتحدد بعمود offered_to — مش بنص مكتوب في المشكلة */
+function isDirectedTo(req, userId) {
+  return !!(req && req.offered_to && userId && String(req.offered_to) === String(userId));
 }
 
-function isForMe(req) {
-  var w = wantedTech(req);
-  if (!w || !myName) return false;
-  var a = norm(w), b = norm(myName);
-  if (!a || !b) return false;
-  return a.indexOf(b) !== -1 || b.indexOf(a) !== -1;
+/* الطلبات القديمة كان فيها سطر «عايز الفني: اسم» في نص المشكلة.
+   بنشيله من العرض عشان مفيش اسم فني يظهر لأي حد — من غير أي تعديل في الداتا. */
+function cleanProblem(req) {
+  var t = String((req && (req.problem || req.problem_description)) || '');
+  return t.replace(/^[ \t]*عايز الفني[^\n\r]*(\r?\n)?/, '').trim();
 }
 
 function sortForTech(rows, spec, userId) {
@@ -138,9 +164,6 @@ function sortForTech(rows, spec, userId) {
     var ox = offerFresh(x, userId) ? 0 : 1;
     var oy = offerFresh(y, userId) ? 0 : 1;
     if (ox !== oy) return ox - oy;
-    var fx = isForMe(x) ? 0 : 1;
-    var fy = isForMe(y) ? 0 : 1;
-    if (fx !== fy) return fx - fy;
     var mx = matchesSpecialty(spec, x.device_type) ? 0 : 1;
     var my = matchesSpecialty(spec, y.device_type) ? 0 : 1;
     if (mx !== my) return mx - my;
@@ -246,35 +269,21 @@ function buildCard(req, withAccept, userId) {
     card.appendChild(mine);
   }
 
-  // العميل اختار فني معين؟ الطلب بيوصل للكل بس بنوريه هنا
-  const wanted = wantedTech(req);
-  if (wanted) {
-    const wt = document.createElement('span');
-    wt.className = 'mine-tag';
-    if (isForMe(req)) {
-      wt.textContent = 'العميل طالبك بالاسم';
-      wt.style.background = '#FEF0DC';
-      wt.style.color = '#b45309';
-    } else {
-      wt.textContent = 'العميل عايز: ' + wanted;
-    }
-    card.appendChild(wt);
-  }
-
-  // المركز وجّه الطلب للفني ده؟
-  if (req.offered_to && String(req.offered_to) === String(userId)) {
+  /* الطلب موجّه للفني ده؟ العلامة دي بتظهر للفني المعيّن بس — أي فني تاني
+     بيشوف الطلب عادي من غير أي إشارة إنه موجّه لحد */
+  if (isDirectedTo(req, userId)) {
     const dir = document.createElement('span');
     dir.className = 'mine-tag';
-    dir.textContent = 'المركز وجّههولك';
-    dir.style.background = '#e8eefc';
-    dir.style.color = '#1d4ed8';
+    dir.textContent = 'عميل طالبك بالاسم';
+    dir.style.background = '#FEF0DC';
+    dir.style.color = '#b45309';
     card.appendChild(dir);
   }
 
   card.appendChild(row('رقم الطلب', req.order_no ? ('#' + req.order_no) : ''));
   card.appendChild(row('الهاتف', req.customer_phone));
   card.appendChild(row('الجهاز', req.device_type));
-  card.appendChild(row('العطل', req.problem || req.problem_description));
+  card.appendChild(row('العطل', cleanProblem(req)));
   card.appendChild(row('العنوان', req.customer_address));
 
   const ph = photoEl(req.image_url);
@@ -302,15 +311,29 @@ function buildCard(req, withAccept, userId) {
     }
   } else {
     // طلباتي: تحكم بسيط على الطلب
-    if (st === 'accepted') {
-      actions.appendChild(miniBtn('ابدأ الشغل', 'btn-start', function (e) {
-        setStatus(req.id, 'in_progress', e.currentTarget, userId);
-      }));
+    const ownReq = String(req.customer_id || '') === String(userId);
+    if (ownReq) {
+      /* الطلب ده هو صاحبه وهو الفني — السيرفر بيرفض أي تحديث عليه،
+         فبنمنع الزراير من الأول بدل ما تطلع رسالة خطأ */
+      const ownTag = document.createElement('span');
+      ownTag.className = 'mine-tag';
+      ownTag.textContent = 'ده طلبك انت — مينفعش تكمله من حساب الفني';
+      ownTag.style.background = '#FFF7EC';
+      ownTag.style.color = '#92400E';
+      actions.appendChild(ownTag);
+    } else {
+      if (st === 'accepted') {
+        actions.appendChild(miniBtn('ابدأ الشغل', 'btn-start', function (e) {
+          setStatus(req.id, 'in_progress', e.currentTarget, userId);
+        }));
+      }
+      if (st === 'accepted' || st === 'in_progress') {
+        actions.appendChild(miniBtn('خلصت الشغل', 'btn-done', function (e) {
+          setStatus(req.id, 'done', e.currentTarget, userId);
+        }));
+      }
     }
     if (st === 'accepted' || st === 'in_progress') {
-      actions.appendChild(miniBtn('خلصت الشغل', 'btn-done', function (e) {
-        setStatus(req.id, 'done', e.currentTarget, userId);
-      }));
       actions.appendChild(miniBtn('اعتذر عن الطلب', 'btn-release', function (e) {
         releaseRequest(req.id, e.currentTarget, userId);
       }));
@@ -363,6 +386,7 @@ async function acceptRequest(id, userId, btn) {
   }
   btn.disabled = true;
   btn.textContent = 'جاري القبول...';
+  setBusy(true);
 
   // الشرط على technician_id فاضي: لو فني تاني سبقك، التحديث ما بيلاقي صف
   const { data, error } = await supabaseClient
@@ -373,52 +397,108 @@ async function acceptRequest(id, userId, btn) {
     .select('id');
 
   if (error) {
-    if (String(error.message || '').indexOf('self_accept') !== -1) {
+    setBusy(false);
+    if (errKind(error) === 'self') {
       alert('ده طلبك انت — مينفعش تقبله.');
       await loadRequests(userId);
+      syncOpenCard();
       return;
     }
-    alert('مش قادر أقبل الطلب: ' + devErr(error));
+    if (errKind(error) === 'net') {
+      alert('النت فصل وانت بتقبل الطلب. بنتأكد الطلب اتقبل ولا لأ دلوقتي.');
+    } else if (errKind(error) === 'auth') {
+      alert('جلسة الدخول انتهت. اعمل تحديث للصفحة وسجّل دخول تاني.');
+    } else {
+      alert('مش قادر أقبل الطلب.' + devErr(error) + '\nجرّب تاني بعد لحظة.');
+    }
     btn.disabled = false;
     btn.textContent = 'قبول الطلب';
+    await loadRequests(userId);
+    syncOpenCard();
     return;
   }
 
   if (!data || !data.length) {
+    setBusy(false);
     alert('فني تاني سبقك على الطلب ده — بنحدّث القائمة.');
     await loadRequests(userId);
+    syncOpenCard();
     return;
   }
 
   if (window.repairPush) repairPush.notify(id, 'update');
   await loadRequests(userId);
+  setBusy(false);
+  syncOpenCard();
+}
+
+/* بعد أي خطأ: بنقرا الطلب من السيرفر — يمكن يكون اتسجل فعلاً والسيرفر رد بخطأ */
+async function verifyState(id, status) {
+  try {
+    const r = await supabaseClient.from('repair_requests').select('id,status').eq('id', id).limit(1);
+    const row = (r && !r.error && r.data) ? r.data[0] : null;
+    if (!row || row.status !== status) return;
+    alert(status === 'done'
+      ? 'الطلب اتسجل «مكتمل» فعلاً على السيرفر — مفيش حاجة ضاعت.'
+      : 'الطلب اتسجل على السيرفر فعلاً.');
+  } catch (e) {}
 }
 
 async function setStatus(id, status, btn, userId) {
+  const label = (status === 'done') ? 'خلصت الشغل' : 'ابدأ الشغل';
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  setBusy(true);
 
-  const { data, error } = await supabaseClient
-    .from('repair_requests')
-    .update({ status: status })
-    .eq('id', id)
-    .eq('technician_id', userId)
-    .select('id');
+  function doUpdate() {
+    return supabaseClient
+      .from('repair_requests')
+      .update({ status: status })
+      .eq('id', id)
+      .eq('technician_id', userId)
+      .select('id');
+  }
+
+  let res = await doUpdate();
+  /* الشبكة بتقطع ساعات على الموبايل — بنحاول مرة كمان قبل ما نطلع رسالة */
+  if (res.error && errKind(res.error) === 'net') {
+    await sleepMs(900);
+    res = await doUpdate();
+  }
+  const data = res.data, error = res.error;
 
   if (error) {
-    alert('حصل خطأ: ' + devErr(error));
-    if (btn) btn.disabled = false;
+    const kind = errKind(error);
+    if (kind === 'self') {
+      alert('الطلب ده متسجل باسمك انت كعميل وكفني في نفس الوقت، والنظام مش بيسمح تكمّله من حساب الفني.\nاضغط «اعتذر عن الطلب» وهيرجع للساحة، وبعدها اقبله من حساب فني تاني.');
+    } else if (kind === 'net') {
+      alert('النت فصل وانت بتحفظ. بنتأكد الطلب اتسجل ولا لأ دلوقتي.');
+    } else if (kind === 'auth') {
+      alert('جلسة الدخول انتهت. اعمل تحديث للصفحة وسجّل دخول تاني — الطلب زي ما هو.');
+    } else if (kind === 'perm') {
+      alert('مش مسموح تعدّل الطلب ده من الحساب اللي داخل بيه.' + devErr(error));
+    } else {
+      alert('مش قادر أكمّل الطلب دلوقتي.' + devErr(error) + '\nجرّب تاني بعد لحظة، ولو المشكلة فضلت كلم الإدارة.');
+    }
+    await verifyState(id, status);
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+    setBusy(false);
     await loadRequests(userId);
+    syncOpenCard();
     return;
   }
 
   if (!data || !data.length) {
+    setBusy(false);
     alert('الطلب ده مش بتاعك — بنحدّث القائمة.');
     await loadRequests(userId);
+    syncOpenCard();
     return;
   }
 
   if (window.repairPush) repairPush.notify(id, 'update');
   await loadRequests(userId);
+  setBusy(false);
+  syncOpenCard();
 }
 
 async function releaseRequest(id, btn, userId) {
@@ -433,6 +513,7 @@ async function releaseRequest(id, btn, userId) {
   why = String(why).trim();
 
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  setBusy(true);
 
   // بنسجل الاعتذار الأول (لو الجدول مش موجود، الطلب بيرجع عادي)
   try {
@@ -457,12 +538,21 @@ async function releaseRequest(id, btn, userId) {
   }
 
   if (upd.error) {
-    alert('حصل خطأ: ' + devErr(upd.error));
-    if (btn) btn.disabled = false;
+    const rk = errKind(upd.error);
+    if (rk === 'net') alert('النت فصل وانت بتحفظ. بنتأكد الطلب اترجع ولا لأ دلوقتي.');
+    else if (rk === 'self') alert('الطلب ده متسجل باسمك كعميل وكفني — اعمل تحديث للصفحة وبعدين جرّب تعتذر تاني.');
+    else if (rk === 'auth') alert('جلسة الدخول انتهت. اعمل تحديث للصفحة وسجّل دخول تاني.');
+    else alert('مش قادر أعتذر عن الطلب دلوقتي.' + devErr(upd.error) + '\nجرّب تاني بعد لحظة.');
+    if (btn) { btn.disabled = false; btn.textContent = 'اعتذر عن الطلب'; }
+    setBusy(false);
+    await loadRequests(userId);
+    syncOpenCard();
     return;
   }
 
+  setBusy(false);
   await loadRequests(userId);
+  syncOpenCard();
 }
 
 function setCount(id, n) {
@@ -562,6 +652,58 @@ async function loadRequests(userId) {
   try { document.body.classList.remove('tech-boot'); } catch (e) {}
 }
 
+/* live.js بيستخدم الدالة دي بدل ما يعمل reload للصفحة كل شوية */
+window.repairSoftRefresh = function () {
+  if (TECH_BUSY) return Promise.resolve(false);
+  return loadRequests(MYID).then(function () { return true; });
+};
+
+/* ================== إشعارات الفني ================== */
+function pushSupported() {
+  try { return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); } catch (e) { return false; }
+}
+
+function showPushBanner() {
+  if (document.getElementById('techPushBar')) return;
+  var host = document.querySelector('main') || document.body;
+  var bar = document.createElement('div');
+  bar.id = 'techPushBar';
+  bar.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between;background:#FFF8EF;border:1px solid #FBD5A8;color:#8A4B0F;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.6;';
+  var txt = document.createElement('span');
+  txt.textContent = 'فعّل الإشعارات عشان يوصلك تنبيه أول ما يجيلك طلب جديد أو رسالة من عميل.';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'فعّل';
+  btn.style.cssText = 'background:#F59E0B;color:#fff;border:none;border-radius:10px;padding:9px 16px;font-weight:700;font-family:inherit;font-size:14px;cursor:pointer;white-space:nowrap;';
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    try { if (window.repairPush && repairPush.enable) repairPush.enable(); } catch (e) {}
+    setTimeout(function () { btn.disabled = false; if (bar.parentNode) bar.parentNode.removeChild(bar); }, 1500);
+  });
+  bar.appendChild(txt);
+  bar.appendChild(btn);
+  host.insertBefore(bar, host.firstChild);
+}
+
+/* الإشعارات: لو الإذن ممنوح بنسجّل الاشتراك أوتوماتيك، ولو لسه مش ممنوح
+   بنعرض شريط تفعيل واضح جوه لوحة الفني */
+async function ensurePush() {
+  try {
+    if (!pushSupported()) return;
+    if (Notification.permission === 'granted') {
+      var reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise(function (r) { setTimeout(function () { r(null); }, 4000); })
+      ]);
+      if (!reg || !reg.pushManager) return;
+      var sub = await reg.pushManager.getSubscription();
+      if (!sub && window.repairPush && repairPush.enable) repairPush.enable();
+      return;
+    }
+    if (Notification.permission === 'default') showPushBanner();
+  } catch (e) {}
+}
+
 // قفل صورة التكبير
 (function () {
   const modal = document.getElementById('photoModal');
@@ -608,6 +750,7 @@ async function loadRequests(userId) {
   } catch (e) {}
 
   await loadRequests(user.id);
+  ensurePush();
 })();
 
 // ---------- تسجيل خروج ----------
@@ -956,7 +1099,7 @@ async function refreshBell() {
     items.push({
       key: 'offer:' + r.id + ':' + (r.offered_at || ''),
       kind: 'new',
-      title: 'المركز وجّهلك طلب — ' + (r.device_type || 'صيانة'),
+      title: 'عميل طالبك — ' + (r.device_type || 'صيانة'),
       sub: (r.customer_address || r.governorate || '') + (r.problem ? ' · ' + String(r.problem).slice(0, 50) : ''),
       meta: (r.offered_at ? new Date(r.offered_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'موجّه ليك'),
       onClick: function () { closeBell(); openOffered(); }
