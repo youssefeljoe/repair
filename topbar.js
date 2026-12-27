@@ -49,6 +49,7 @@
     'تسجيل خروج': '<path d="M9.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4.5"/><path d="M16 16.5l4.5-4.5L16 7.5"/><path d="M20.5 12H9"/>',
     'فعّل الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     '__link': '<path d="M10 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.3 6.5"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
+    'العروض': '<path d="M20.6 12.6 12 21.2 2.8 12V3.4h8.6l9.2 9.2z"/><circle cx="7.4" cy="7.8" r="1.4"/>',
     'طلباتي كعميل': '<path d="M8 6h11"/><path d="M8 12h11"/><path d="M8 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>',
     'الرسائل': '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
     'ساحة الطلبات': '<path d="M3 10.5v3a1.2 1.2 0 0 0 1.2 1.2H6l6 4.3V5.9L6 10.2H4.2A1.2 1.2 0 0 0 3 11.4z"/><path d="M16.2 8.6a5 5 0 0 1 0 6.8"/><path d="M19 6a9 9 0 0 1 0 12"/>'
@@ -1295,6 +1296,7 @@
 
     decorate();
     try { applyContactHref(); } catch (e) {}
+    try { tbMinimal(menu); } catch (e) {}
     lastOrder = orderKey();
   }
 
@@ -2070,6 +2072,119 @@
     } catch (e) {}
   }
 
+
+
+  /* ===== الشريط الجانبي — الشكل المينيمال الغامق (قايمة واحدة، بدون أقسام) ===== */
+  function tbMinCss() {
+    if (document.getElementById('tbMinCss')) return;
+    var st = document.createElement('style');
+    st.id = 'tbMinCss';
+    st.textContent = ''
+      + '.tb-drawer{width:min(288px,84vw)!important;background:#1E0B3E!important;box-shadow:16px 0 40px rgba(10,4,26,.45)!important;padding:16px 10px 20px!important;gap:0!important;}'
+      + '.tb-drawer .tb-head{padding:2px 6px 14px!important;margin-bottom:2px!important;border-bottom:1px solid rgba(255,255,255,.10)!important;}'
+      + '.tb-drawer .tb-close{background:transparent!important;color:rgba(255,255,255,.55)!important;width:32px!important;height:32px!important;}'
+      + '.tb-drawer a.tb-acc{background:transparent!important;border:none!important;border-bottom:1px solid rgba(255,255,255,.10)!important;border-radius:0!important;margin:0 0 4px!important;padding:0 6px 14px!important;}'
+      + '.tb-drawer a.tb-acc:hover{background:transparent!important;}'
+      + '.tb-drawer a.tb-acc .tb-acc-av{width:36px!important;height:36px!important;background:rgba(244,155,54,.18)!important;border:1px solid rgba(244,155,54,.5)!important;color:#FFC078!important;}'
+      + '.tb-drawer a.tb-acc .tb-acc-tx b{font-size:13.5px!important;}'
+      + '.tb-drawer a.tb-acc .tb-acc-tx small{font-size:10.5px!important;color:rgba(255,255,255,.5)!important;}'
+      + '.tb-drawer a{min-height:46px!important;padding:0 8px!important;border-radius:0!important;border-bottom:1px solid rgba(255,255,255,.055)!important;font-size:14px!important;font-weight:600!important;color:rgba(255,255,255,.86)!important;gap:13px!important;}'
+      + '.tb-drawer a:hover,.tb-drawer a:active{background:rgba(255,255,255,.06)!important;}'
+      + '.tb-drawer a .tb-ic{color:rgba(255,255,255,.5)!important;width:20px!important;height:20px!important;}'
+      + '.tb-drawer a .tb-ic svg{width:19px!important;height:19px!important;}'
+      + '.tb-drawer a.tb-active{background:transparent!important;color:#FFC078!important;font-weight:800!important;}'
+      + '.tb-drawer a.tb-active::after{display:none!important;}'
+      + '.tb-drawer a.tb-active .tb-ic{color:#FFC078!important;}'
+      + '.tb-drawer .tb-sep{height:1px!important;background:rgba(255,255,255,.10)!important;margin:6px 0!important;}'
+      + '.tb-drawer a.tb-logout,.tb-drawer a.nav-logout{margin-top:auto!important;border:none!important;border-top:1px solid rgba(255,255,255,.10)!important;border-radius:0!important;background:transparent!important;color:rgba(255,255,255,.55)!important;font-weight:600!important;}'
+      + '.tb-drawer a.tb-logout:hover,.tb-drawer a.nav-logout:hover{background:rgba(255,255,255,.06)!important;color:#FFC078!important;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function tbMinimal(menu) {
+    try {
+      if (!menu) return;
+      tbMinCss();
+
+      /* القايمة النهائية المعتمدة: بنود محددة بالترتيب ده بالظبط */
+      var SPEC = [
+        ['الرئيسية', 'index.html'],
+        ['الخدمات', 'services.html'],
+        ['العروض', 'offers.html'],
+        ['فنيين', 'technicians.html'],
+        ['من نحن', 'index.html#about'],
+        ['تواصل معنا', 'index.html#contact']
+      ];
+      var HIDE = ['ملفي', 'الرسائل', 'الإشعارات', 'فعّل الإشعارات', 'ساحة الطلبات', 'شركائنا', 'شركاؤنا', 'دعوة'];
+
+      var links = Array.prototype.slice.call(menu.querySelectorAll('a')).filter(function (a) {
+        var c = String(a.className || '');
+        return c.indexOf('tb-acc') === -1 && c.indexOf('tb-brand') === -1;
+      });
+
+      var logout = null, myOrders = null, pool = [];
+      links.forEach(function (a) {
+        var t = String(a.textContent || '').trim();
+        if (t === 'تسجيل خروج') { logout = a; return; }
+        if (a.hasAttribute('data-tb-myorders') || t === 'طلباتي') { myOrders = a; return; }
+        if (HIDE.indexOf(t) !== -1) { if (a.parentNode) a.parentNode.removeChild(a); return; }
+        pool.push(a);
+      });
+
+      function mk(label, href) {
+        var a = document.createElement('a');
+        a.setAttribute('href', href);
+        var ic = document.createElement('span');
+        ic.className = 'tb-ic';
+        var ikey = (label === 'الخدمات') ? 'خدماتنا' : label;
+        ic.innerHTML = svgFor(iconKey(ikey) || '__link');
+        a.appendChild(ic);
+        a.appendChild(document.createTextNode(label));
+        return a;
+      }
+
+      var seq = [];
+      SPEC.forEach(function (it) {
+        var label = it[0], href = it[1];
+        var found = null;
+        for (var i = 0; i < pool.length; i++) {
+          var a = pool[i];
+          if (!a || !a.parentNode) continue;
+          if (String(a.textContent || '').trim() === label) { found = a; pool.splice(i, 1); break; }
+        }
+        if (!found) {
+          /* «تواصل معنا» ممكن يكون متظبط من لوحة الأدمن على لينك خارجي — بنحترمه */
+          if (label === 'تواصل معنا' && typeof CONTACT_URL !== 'undefined' && CONTACT_URL) href = CONTACT_URL;
+          found = mk(label, href);
+        }
+        seq.push(found);
+      });
+      if (myOrders) seq.push(myOrders);
+
+      Array.prototype.slice.call(menu.querySelectorAll('.tb-sep,.nav-sep')).forEach(function (n) {
+        if (n.parentNode) n.parentNode.removeChild(n);
+      });
+      seq.forEach(function (a) { menu.appendChild(a); });
+      if (logout) menu.appendChild(logout);
+
+      /* كارت الحساب بيتشال وهو فاضي (زائر مش مسجل) ويرجع يظهر أول ما يتحط اسم */
+      var acc = menu.querySelector('.tb-acc');
+      if (acc) {
+        var syncAcc = function () {
+          var nmEl = acc.querySelector('.tb-acc-name');
+          var nm = nmEl ? String(nmEl.textContent || '').trim() : '';
+          acc.style.display = nm ? '' : 'none';
+        };
+        syncAcc();
+        try {
+          if (!acc.__tbMinWatch) {
+            acc.__tbMinWatch = 1;
+            new MutationObserver(syncAcc).observe(acc, { childList: true, subtree: true, characterData: true });
+          }
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
 
   /* ==== سهم رجوع في الهيدر (كل الصفحات ما عدا الرئيسية وصفحات الدخول) ==== */
   function injectBackCss() {
