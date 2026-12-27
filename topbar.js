@@ -1820,7 +1820,80 @@
         });
       }
 
-      // ٣) طلباته كعميل (لو موجودة) — نفس مفاتيح index.html
+      /* ٣) إعجابات على بوستاتي + ٤) تعليقات على بوستاتي + ٥) ردود على تعليقاتي */
+      try {
+        var mp = await c.from('posts').select('id,body').eq('author_id', bellUid).order('created_at', { ascending: false }).limit(40);
+        var myPosts = (mp && !mp.error && mp.data) ? mp.data : [];
+        var myIds = myPosts.map(function (x) { return x.id; });
+        var postTxt = {};
+        myPosts.forEach(function (x) { postTxt[x.id] = String(x.body || '').slice(0, 50); });
+        var myPage = 'profile-posts.html?id=' + encodeURIComponent(String(bellUid));
+
+        if (myIds.length) {
+          // الإعجابات — بالاسم من عرض public_post_likes، ولو لسه مش موجود نرجع للجدول من غير اسم
+          var lk = await c.from('public_post_likes').select('post_id,user_id,user_name,created_at').in('post_id', myIds).order('created_at', { ascending: false }).limit(50);
+          var lrows = (lk && !lk.error && lk.data) ? lk.data : [];
+          if (!lrows.length) {
+            var lk2 = await c.from('post_likes').select('post_id,user_id,created_at').in('post_id', myIds).order('created_at', { ascending: false }).limit(50);
+            lrows = (lk2 && !lk2.error && lk2.data) ? lk2.data : [];
+          }
+          lrows.forEach(function (k) {
+            if (String(k.user_id) === String(bellUid)) return;
+            items.push({
+              key: 'pl:' + k.post_id + ':' + k.user_id,
+              kind: 'like',
+              title: (k.user_name || 'حد') + ' عمل لايك على بوستك',
+              sub: postTxt[k.post_id] || '',
+              meta: bellWhen(k.created_at),
+              go: myPage
+            });
+          });
+
+          // تعليقات على بوستاتي
+          var cm = await c.from('public_post_comments')
+            .select('id,post_id,author_id,author_name,body,created_at')
+            .in('post_id', myIds)
+            .order('created_at', { ascending: false })
+            .limit(50);
+          ((cm && !cm.error && cm.data) || []).forEach(function (k) {
+            if (String(k.author_id) === String(bellUid)) return;
+            items.push({
+              key: 'pc:' + k.id,
+              kind: 'chat',
+              title: (k.author_name || 'حد') + ' علّق على بوستك',
+              sub: String(k.body || '').slice(0, 60),
+              meta: bellWhen(k.created_at),
+              go: myPage
+            });
+          });
+        }
+
+        // ردود على تعليقاتي (محتاج عمود parent_comment_id في post_comments)
+        var mc = await c.from('post_comments').select('id,post_id').eq('author_id', bellUid).order('created_at', { ascending: false }).limit(60);
+        var mineC = (mc && !mc.error && mc.data) ? mc.data : [];
+        var mineIds = mineC.map(function (x) { return x.id; });
+        if (mineIds.length) {
+          var rp = await c.from('public_post_comments_tree')
+            .select('id,post_id,author_id,author_name,body,created_at,parent_comment_id')
+            .in('parent_comment_id', mineIds)
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (rp && rp.error) rp = { data: [] };   // العرض لسه مش موجود (الـSQL ما اشتغلش)
+          ((rp && !rp.error && rp.data) || []).forEach(function (k) {
+            if (String(k.author_id) === String(bellUid)) return;
+            items.push({
+              key: 'pr:' + k.id,
+              kind: 'chat',
+              title: (k.author_name || 'حد') + ' رد على تعليقك',
+              sub: String(k.body || '').slice(0, 60),
+              meta: bellWhen(k.created_at),
+              go: myPage
+            });
+          });
+        }
+      } catch (e) {}
+
+      // ٦) طلباته كعميل (لو موجودة) — نفس مفاتيح index.html
       var p4 = await c.from('repair_requests').select('id, device_type, status, order_no').eq('customer_id', bellUid);
       var reqs = (p4 && !p4.error && p4.data ? p4.data : []);
       if (reqs.length) {
@@ -1889,11 +1962,13 @@
     ".tb-tab{flex:1 1 0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-decoration:none !important;color:#8A83A3 !important;font-size:10.5px;font-weight:800;border-radius:12px;min-height:46px;-webkit-tap-highlight-color:transparent;background:none !important;border:none !important;}" +
     ".tb-tab .ti{position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;transition:transform .26s cubic-bezier(.34,1.45,.64,1),color .18s;}" +
     ".tb-tab .ti svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}" +
+    ".tb-tab .ti img.tb-av{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;background:#F1EAFE;border:1.5px solid #EFE7FB;}" +
     ".tb-tab b{position:relative;z-index:2;font-size:10.5px;font-weight:800;line-height:1;transition:color .18s;}" +
     ".tb-tab.on{color:#3F1676 !important;}" +
     ".tb-tab.on::after{content:'';position:relative;z-index:2;width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
     "@media (max-width:860px){" +".tb-tabs{box-sizing:border-box;-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;border:1px solid #EFE7FB;border-radius:28px;width:auto !important;max-width:none !important;left:10px;right:10px;inset-inline:10px;bottom:10px;padding:6px 8px 11px;box-shadow:0 18px 44px rgba(40,16,90,.30),0 4px 12px rgba(40,16,90,.14),inset 0 1px 0 #fff;}" +
     ".tb-tab{padding:6px 2px;}.tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
+    ".tb-tab .ti img.tb-av{width:100%;height:100%;border-radius:50%;object-fit:cover;border:none;}" +
     ".tb-tab.tb-up .ti{background:linear-gradient(150deg,#5A18F2 0%,#481A8F 55%,#3F1676 100%);color:#fff;transform:translateY(-14px);box-shadow:0 8px 18px rgba(76,29,149,.42),inset 0 1px 0 rgba(255,255,255,.35);}" +
     ".tb-tab.tb-up b{color:#3F1676;}.tb-tab.on::after{display:none;}" +
     "html.tb-has-tabs body{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));}" + "}" +
@@ -1905,11 +1980,66 @@
 
   var TABS = [
     { t: 'العروض',    h: 'offers.html',   p: ['offers.html'],   d: 'M20.9 12.1 12.2 20.8a2.1 2.1 0 0 1-2.9 0L3.3 14.8a2.1 2.1 0 0 1-.6-1.5V4.4c0-.7.6-1.3 1.3-1.3h8.9c.6 0 1.1.2 1.5.6l6.5 6.5c.4.4.4 1 0 1.4ZM7.6 8.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z' },
-    { t: 'الخدمات',   h: 'services.html', p: ['services.html'],  d: 'M3 3h7.6v7.6H3Zm10.4 0H21v7.6h-7.6ZM3 13.4h7.6V21H3Zm10.4 0H21V21h-7.6Z' },
+    { t: 'الخدمات',   h: 'services.html', p: ['services.html', 'order.html'],  d: 'M3 3h7.6v7.6H3Zm10.4 0H21v7.6h-7.6ZM3 13.4h7.6V21H3Zm10.4 0H21V21h-7.6Z' },
     { t: 'الرئيسية',  h: 'index.html',    p: ['', 'index.html'], mid: true, d: 'M12.2 2.6 1.9 11.7h3.2v9.4h5.4v-5.6h3.2v5.6h5.4v-9.4h3.2Z' },
     { t: 'الرسائل',   h: 'messages.html', p: ['messages.html'],  d: 'M20.2 2.4H3.8A1.9 1.9 0 0 0 2 4.3v17.1l3.8-3.8h14.4a1.9 1.9 0 0 0 1.9-1.9V4.3a1.9 1.9 0 0 0-1.9-1.9ZM7 9.4h10v1.9H7Zm0 4h7v1.9H7Z' },
     { t: 'البروفايل', h: 'profile-posts.html', p: ['profile-posts.html', 'user-profile.html'], d: 'M12 11.5a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4.2 0-7.6 2.2-7.6 5v1.6h15.2v-1.6c0-2.8-3.4-5-7.6-5Z' }
   ];
+
+  /* ===== صورة البروفايل في تاب «البروفايل» =====
+     بتقرا الصورة اللي المستخدم رفعها (فني: photo_url/avatar_url، عميل: avatar_url)
+     ولو مفيش، بترجع لصورة الحساب نفسه، ولو مفيش خالص بتفضل الأيقونة الافتراضية. */
+  function paintProfileTabAvatar(nav) {
+    try {
+      var tab = null;
+      [].slice.call(nav.children).forEach(function (a) {
+        if (/profile-posts\.html/i.test(a.getAttribute('href') || '')) tab = a;
+      });
+      if (!tab) return;
+      var ti = tab.querySelector('.ti');
+      if (!ti) return;
+      var def = ti.innerHTML;
+      var c = (typeof sbClientGlobal === 'function') ? sbClientGlobal() : (window.supabaseClient || null);
+      if (!c || !c.auth || !c.auth.getUser) return;
+
+      var uid = null;
+      function set(url) {
+        if (!url) return;
+        var img = document.createElement('img');
+        img.className = 'tb-av';
+        img.alt = '';
+        img.src = url;
+        img.onerror = function () { ti.innerHTML = def; };
+        ti.innerHTML = '';
+        ti.appendChild(img);
+      }
+      function rowPhoto() {
+        if (!uid) return Promise.resolve('');
+        return c.from('technicians').select('photo_url,avatar_url').eq('user_id', uid).limit(1).then(function (r) {
+          var row = (r && !r.error && r.data && r.data[0]) || null;
+          return row ? (row.photo_url || row.avatar_url || '') : '';
+        }, function () { return ''; }).then(function (u1) {
+          if (u1) return u1;
+          return c.from('customers').select('avatar_url').eq('user_id', uid).limit(1).then(function (r2) {
+            var row = (r2 && !r2.error && r2.data && r2.data[0]) || null;
+            return row ? (row.avatar_url || '') : '';
+          }, function () { return ''; });
+        });
+      }
+      function refresh(u) {
+        if (!u) return;
+        uid = u.id;
+        var meta = (u.user_metadata && u.user_metadata.avatar_url) || '';
+        rowPhoto().then(function (row) { set(row || meta); }, function () { set(meta); });
+      }
+      c.auth.getUser().then(function (res) { refresh(res && res.data && res.data.user); }, function () {});
+      try {
+        c.auth.onAuthStateChange(function (ev, sess) {
+          if (ev === 'USER_UPDATED' && sess && sess.user) refresh(sess.user);
+        });
+      } catch (e) {}
+    } catch (e) {}
+  }
 
   function buildTabs() {
     try {
@@ -1941,6 +2071,7 @@
       });
       document.body.appendChild(nav);
       document.documentElement.className += ' tb-has-tabs';
+      paintProfileTabAvatar(nav);
     } catch (e) {}
   }
 
