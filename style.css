@@ -606,3 +606,12 @@ header .header-actions .tb-back{order:99!important;margin:0!important;}
   html.tb-has-back header .pwa-install{display:none!important;}
   html.tb-has-back header .header-actions .tb-back{width:32px!important;height:32px!important;}
 }
+.hb-name{display:block!important;text-align:center;}
+.hb-name .hb-nm{display:inline;}
+.hb-name .vrf{display:inline-flex!important;vertical-align:-2px!important;margin-inline-start:6px!important;}
+@media (max-width:430px){.hb-name{font-size:20px!important;line-height:1.15!important;}}
+@media (max-width:430px){.hb-slide.hb-hasvrf .hb-name{font-size:17px!important;letter-spacing:-.3px!important;}}
+@media (min-width:431px){.hb-slide.hb-hasvrf .hb-name{font-size:22px!important;}}
+
+/* فاصل صغير بين الختم والاسم في الرائج */
+.hb-name .hb-nm .vrf{margin-inline:4px}

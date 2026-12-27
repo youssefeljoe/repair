@@ -4779,25 +4779,87 @@ function pickOther() {
         var tag=txt(c.querySelector('.tagtop'));
         var img=c.querySelector('img');
         var href=c.getAttribute('href')||c.getAttribute('data-href')||'';
-        out.push({name:name, meta:meta, tag:tag, img:img?img.src:'', href:href, tech:c.classList.contains('rt-tech')});
+        var vr=c.querySelector('.vrf');
+        var role=(vr&&vr.getAttribute('data-role'))||'tech';
+        out.push({name:name, meta:meta, tag:tag, img:img?img.src:'', href:href,
+                  tech:c.classList.contains('rt-tech'), verified:!!vr, role:role});
       });
       return out;
     }
 
+
+    /* الختم ورا آخر كلمة في الاسم — ترتيب DOM بيتظبط حسب اتجاه الاسم:
+       الاسم لاتيني (LTR) → الختم قبله في DOM فيطلع على يمينه · عربي (RTL) → بعده فيطلع على شماله */
+    function nameWithBadge(d){
+      var b=(d.tech&&d.verified&&window.vrfHtml)?window.vrfHtml(false,d.role||'tech',null,true):'';
+      if(!b) return d.name;
+      var latin=/^[A-Za-z]/.test(String(d.name).trim());
+      return latin ? (b+d.name) : (d.name+b);
+    }
+
     function slide(d){
       var a=document.createElement('a');
-      a.className='hb-slide';
-      a.href=d.href||(isOffers?'offers.html':'technicians.html');
+      a.className='hb-slide'+((d.tech&&d.verified)?' hb-hasvrf':'');
+      /* كارت العرض → صفحة العروض · كارت الفني → بروفايل الفني/الفنيين */
+      var h=d.href||'';
+      if(!h||h.charAt(0)==='#'||h.indexOf('index.html#')===0) h=d.tech?'technicians.html':'offers.html';
+      a.href=h;
       var chip=d.tag||(d.tech?'فني':'عرض');
       a.innerHTML='<div class="hb-txt">'
         +'<span class="hb-chip">'+chip+'</span>'
-        +'<b class="hb-name">'+d.name+'</b>'
+        +'<b class="hb-name"><span class="hb-nm">'+nameWithBadge(d)+'</span></b>'
         +(d.meta?'<small class="hb-meta">'+d.meta+'</small>':'')
         +'<span class="hb-cta">اعرف أكتر &#8249;</span>'
         +'</div>'
         +'<div class="hb-media">'+(d.img?'<img src="'+d.img+'" alt="">':(isOffers?'٪':'؟'))+'</div>';
       return a;
     }
+
+
+    /* علامة التوثيق للفنيين في الرائج — من نفس مكوّن الموقع (verify-badge.js) */
+    function decorateVerified(){
+      try{
+        var c=(typeof supabaseClient!=='undefined')?supabaseClient:window.supabaseClient;
+        if(!c||!c.from||!window.vrfHtml) return;
+        var ids=[];
+        [].slice.call(track.children).forEach(function(a){
+          if(a.querySelector('.vrf')) return;
+          var m=(a.getAttribute('href')||'').match(/tech-profile\.html\?id=([^&]+)/);
+          if(m) ids.push(decodeURIComponent(m[1]));
+        });
+        if(!ids.length) return;
+        function mark(map){
+          [].slice.call(track.children).forEach(function(a){
+            var m=(a.getAttribute('href')||'').match(/tech-profile\.html\?id=([^&]+)/);
+            if(!m) return;
+            if(!map[decodeURIComponent(m[1])]) return;
+            var nm=a.querySelector('.hb-name');
+            if(nm && !nm.querySelector('.vrf')){
+              var sp=nm.querySelector('.hb-nm')||nm;
+              var badge=window.vrfHtml(false,'tech',null,true);
+              /* الختم ورا آخر كلمة: لاتيني → في أول الـDOM (يظهر يمين الاسم) · عربي → في آخره (يظهر شماله) */
+              if(/^[A-Za-z]/.test(String(sp.textContent).trim())) sp.insertAdjacentHTML('afterbegin', badge);
+              else sp.insertAdjacentHTML('beforeend', badge);
+              try { a.classList.add('hb-hasvrf'); } catch(e) {}
+            }
+          });
+        }
+        c.from('public_techs').select('id,user_id,verified').in('id',ids).then(function(r){
+          var rows=(r&&r.data)||[];
+          if(rows.length){
+            var map={};
+            rows.forEach(function(x){ if(x&&x.verified){ map[x.id]=1; if(x.user_id) map[x.user_id]=1; } });
+            mark(map); return;
+          }
+          c.from('public_techs').select('id,user_id,verified').in('user_id',ids).then(function(r2){
+            var m2={};
+            ((r2&&r2.data)||[]).forEach(function(x){ if(x&&x.verified){ m2[x.id]=1; if(x.user_id) m2[x.user_id]=1; } });
+            mark(m2);
+          })['catch'](function(){});
+        })['catch'](function(){});
+      }catch(e){}
+    }
+    window.__hbVerify = decorateVerified;
 
     function go(k){
       var n=track.children.length; if(!n) return;
@@ -4817,6 +4879,7 @@ function pickOther() {
       built=d.length;
       track.innerHTML='';
       d.forEach(function(x){ track.appendChild(slide(x)); });
+      try { decorateVerified(); } catch(e) {}
       if(dots){
         dots.innerHTML='';
         d.forEach(function(_,j){
@@ -4849,6 +4912,8 @@ function pickOther() {
     });
   }
 
+  window.__hbBanner = makeBanner;
+  setTimeout(function(){ try{ window.__hbVerify&&window.__hbVerify(); }catch(e){} }, 1800);
   makeBanner('rtTrack','hbTrack','hbDots','trending',false);
   makeBanner('ofsTrack','hbOfsTrack','hbOfsDots','offersSlider',true);
 
