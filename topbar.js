@@ -1982,9 +1982,10 @@
     ".tb-tab.on::after{content:'';position:relative;z-index:2;width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
     "@media (max-width:860px){" +".tb-tabs{box-sizing:border-box;-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;border:1px solid #EFE7FB;border-radius:28px;width:auto !important;max-width:none !important;left:10px;right:10px;inset-inline:10px;bottom:10px;padding:6px 8px 11px;box-shadow:0 18px 44px rgba(40,16,90,.30),0 4px 12px rgba(40,16,90,.14),inset 0 1px 0 #fff;}" +
     ".tb-tab{padding:6px 2px;}.tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
-    ".tb-tab .ti img.tb-av{width:100%;height:100%;border-radius:50%;object-fit:cover;border:none;}" +
+    ".tb-tab .ti img.tb-av{width:22px!important;height:22px!important;border-radius:50%;object-fit:cover;border:none;}" +
     ".tb-tab .ti .tb-av-ph{width:100%;height:100%;border-radius:50%;border:none;}" +
     ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:#F1EAFE!important;}" +
+    ".tb-tab.tb-av-tab .ti img.tb-av{width:22px!important;height:22px!important;}" +
     ".tb-tab.tb-up .ti{background:linear-gradient(150deg,#5A18F2 0%,#481A8F 55%,#3F1676 100%);color:#fff;transform:translateY(-14px);box-shadow:0 8px 18px rgba(76,29,149,.42),inset 0 1px 0 rgba(255,255,255,.35);}" +
     ".tb-tab.tb-up b{color:#3F1676;}.tb-tab.on::after{display:none;}" +
     "html.tb-has-tabs body{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))!important;}" + "}" +
@@ -2504,9 +2505,60 @@
     } catch (e) {}
   }
 
+  /* ==== انتقال ناعم بين الصفحات: كروس فيد + تحميل مسبق ==== */
+  function smoothNav() {
+    try {
+      if (!document.getElementById('tbSmoothCss')) {
+        var st = document.createElement('style');
+        st.id = 'tbSmoothCss';
+        st.textContent =
+          '@view-transition{navigation:auto;}' +
+          '::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:ease;}' +
+          '@keyframes tbPageIn{from{opacity:0}to{opacity:1}}' +
+          'body{animation:tbPageIn .16s ease-out both;}' +
+          '@supports (view-transition-name: none){body{animation:none;}}' +
+          '@media (prefers-reduced-motion:reduce){body{animation:none!important;}::view-transition-old(root),::view-transition-new(root){animation:none!important;}}';
+        (document.head || document.documentElement).appendChild(st);
+      }
+
+      var seen = {};
+      function prefetch(href) {
+        try {
+          if (!href || href.charAt(0) === '#') return;
+          var u = new URL(href, location.href);
+          if (u.origin !== location.origin) return;
+          if (u.pathname === location.pathname && u.search === location.search) return;
+          if (!/(\.html?|\/)$/.test(u.pathname)) return;
+          var k = u.pathname + u.search;
+          if (seen[k]) return;
+          seen[k] = 1;
+          var l = document.createElement('link');
+          l.rel = 'prefetch';
+          l.href = u.href;
+          (document.head || document.documentElement).appendChild(l);
+        } catch (e) {}
+      }
+      function onIntent(ev) {
+        var t = ev.target;
+        while (t && t.nodeType === 1 && t.tagName !== 'A') t = t.parentNode;
+        if (!t || t.tagName !== 'A') return;
+        if (t.target && t.target !== '_self') return;
+        if (t.hasAttribute('download')) return;
+        prefetch(t.getAttribute('href'));
+      }
+      ['pointerover', 'pointerdown', 'focusin', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, onIntent, { passive: true, capture: true });
+      });
+
+      var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
+      idle(function () {
+        ['index.html', 'services.html', 'offers.html', 'messages.html', 'profile-posts.html'].forEach(prefetch);
+      });
+    } catch (e) {}
+  }
+
   function boot() {
     try { smoothNav(); } catch (e) {}
-    try { hideInstallWhenStandalone(); } catch (e) {}
     try { linkLogo(); } catch (e) {}
     try { stickyHeader(); } catch (e) {}
     try { buildTabs(); } catch (e) {}

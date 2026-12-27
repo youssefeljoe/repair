@@ -18,9 +18,19 @@
 
   function isStandalone() {
     try {
-      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia) {
+        if (window.matchMedia('(display-mode: standalone)').matches) return true;
+        if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+        if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+        if (window.matchMedia('(display-mode: window-controls-overlay)').matches) return true;
+      }
     } catch (e) {}
     return window.navigator.standalone === true;
+  }
+
+  /* التطبيق متثبت فعلاً؟ (أي إشارة من الإشارات معناها متثبت) */
+  function isInstalled() {
+    return wasInstalled() || isStandalone();
   }
 
   function isIOS() {
@@ -46,13 +56,20 @@
     try { localStorage.removeItem(INSTALLED_KEY); } catch (e) {}
   }
 
-  function hide() { if (btn) btn.hidden = true; }
+  function hide() {
+    if (!btn) return;
+    btn.hidden = true;
+    btn.removeAttribute('data-ready');
+  }
 
   function show() {
     if (!btn) return;
-    if (isStandalone()) { hide(); return; }
-    if (wasInstalled() && !deferredPrompt) { hide(); return; }
+    /* مفيش إظهار إلا لو التطبيق مش متثبت */
+    if (isInstalled()) { hide(); return; }
+    /* ومفيش إظهار إلا لو المتصفح قال إن التثبيت متاح فعلاً */
+    if (!deferredPrompt && !(isIOS() && isIOSSafari())) { hide(); return; }
     btn.hidden = false;
+    btn.setAttribute('data-ready', '1');
   }
 
   /* شكل الزرار: نفس أزرار الهيدر (خلفية بيضا، حدود بنفسجية، نفس الارتفاع والزوايا).
@@ -69,7 +86,8 @@
       'line-height:1;white-space:nowrap;cursor:pointer;',
       'box-shadow:0 2px 10px rgba(76,29,149,.05);transition:.18s;',
       '}',
-      '.pwa-install:not([hidden]){display:inline-flex;}',
+      '.pwa-install:not([hidden]):not([data-ready]){display:none!important;}',
+      '.pwa-install[data-ready]:not([hidden]){display:inline-flex;}',
       '.pwa-install:hover{background:#F7F3FF;border-color:#3F1676;}',
       '.pwa-install:active{transform:translateY(1px);}',
       '.pwa-install:focus-visible{outline:2px solid #3F1676;outline-offset:2px;}',
@@ -187,8 +205,8 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredPrompt = e;
-    /* المتصفح بيقول إن التثبيت متاح، يعني التطبيق مش متثبت دلوقتي */
-    clearInstalled();
+    /* المتصفح بيقول إن التثبيت متاح — بس بنتحقق الأول إنه مش متثبت */
+    if (isInstalled()) { hide(); return; }
     show();
   });
 
@@ -205,18 +223,31 @@
 
     btn.addEventListener('click', onButtonClick);
 
-    /* لو المتصفح قال إن التثبيت متاح قبل ما الصفحة تخلص تحميل */
-    if (deferredPrompt) show();
-
+    /* اتفتح من التطبيق المتثبت؟ يبقى متثبت للأبد — العلم يتخزن ويختفي في المتصفح كمان */
     if (isStandalone()) {
-      /* التطبيق شغال كتطبيق — الزرار ملوش لازمة */
+      flagInstalled();
       hide();
       return;
     }
 
-    /* على الآيفون الزرار بيظهر عشان نشرح له الطريقة */
-    if (isIOS() && !wasInstalled()) {
+    /* كروم: لو التطبيق متثبت على الجهاز، getInstalledRelatedApps بتقولنا */
+    try {
+      if (navigator.getInstalledRelatedApps) {
+        navigator.getInstalledRelatedApps().then(function (apps) {
+          if (apps && apps.length) { flagInstalled(); hide(); }
+          else if (deferredPrompt) show();
+        }, function () { if (deferredPrompt) show(); });
+      } else if (deferredPrompt) {
+        show();
+      }
+    } catch (e) {
+      if (deferredPrompt) show();
+    }
+
+    /* على الآيفون مفيش كشف — الزرار بيظهر بس لو مش متثبت */
+    if (isIOS() && !isInstalled()) {
       btn.hidden = false;
+      btn.setAttribute('data-ready', '1');
     }
   }
 

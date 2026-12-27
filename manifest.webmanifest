@@ -1,5 +1,5 @@
 {
-  "id": "./repair-app-2",
+  "id": "/repair/",
   "name": "REPAIR - ريبير",
   "short_name": "ريبير",
   "description": "اطلب فحص وصيانة أجهزتك المنزلية من فنيين متاحين، وتابع طلبك والمحادثة من التطبيق.",
@@ -13,6 +13,13 @@
   "categories": [
     "business",
     "utilities"
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://youssefeljoe.github.io/repair/manifest.webmanifest",
+      "id": "/repair/"
+    }
   ],
   "icons": [
     {
