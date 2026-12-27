@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3F1676">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>اطلب صيانة | REPAIR</title>
+<meta name="description" content="اطلب فحص وصيانة جهازك في دقيقة — اختار الخدمة، اكتب المشكلة، وابعت صور. فني متخصص يوصلك.">
+<link rel="stylesheet" href="style.css">
+<style>
+  :root{
+    --p:#3F1676; --p2:#2E115E; --p3:#220C48;
+    --gold:#F49B36; --ink:#1B1230; --mut:#6B6480;
+    --line:#E7E0F5; --soft:#F7F3FF; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  /* ===== الهيدر (نفس سلوك باقي الصفحات) ===== */
+  header{position:relative;display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff;flex-wrap:nowrap}
+  header .logo{font-size:21px;font-weight:900;color:var(--p);letter-spacing:.5px;margin-inline-end:auto;direction:ltr}
+  header .logo span{color:var(--gold)}
+  header nav{position:absolute;top:calc(100% + 8px);inset-inline-start:8px;width:240px;display:none;flex-direction:column;background:#fff;border:1px solid #EDE7FB;border-radius:16px;box-shadow:0 18px 44px rgba(63,22,118,.18);padding:8px;z-index:90}
+  header nav.open{display:flex}
+  header nav a{padding:12px 14px;border-radius:12px;font-weight:700;font-size:14.5px;color:#2E115E;text-decoration:none}
+  header nav a:hover{background:#F7F3FF}
+  header .header-actions{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+  .login-link{text-decoration:none;color:var(--p);font-weight:800;font-size:13px;padding:10px 13px;border:2px solid #E4DBF7;border-radius:11px;white-space:nowrap}
+  .header-btn{background:linear-gradient(135deg,#F49B36,#E8842A);color:#fff;text-decoration:none;font-weight:900;font-size:13px;padding:11px 15px;border-radius:11px;white-space:nowrap;box-shadow:0 8px 18px rgba(244,155,54,.32)}
+  .nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:2px solid #E4DBF7;border-radius:11px;background:#fff;color:var(--p);cursor:pointer;padding:0}
+  @media (max-width:640px){ header .header-actions .login-link{padding:10px 10px;font-size:12px} }
+  body{
+    margin:0; font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+    background:
+      radial-gradient(120% 60% at 100% 0%, #5A2AA0 0%, rgba(90,42,160,0) 55%),
+      radial-gradient(100% 50% at 0% 0%, #F49B36 0%, rgba(244,155,54,0) 45%),
+      #F4EFFB;
+    color:var(--ink); min-height:100vh; padding-bottom:40px;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:0 14px}
+
+  /* ===== الهيدر ===== */
+  .ord-top{
+    position:relative; overflow:hidden;
+    background:linear-gradient(135deg,#4A1C88 0%,var(--p) 42%,var(--p3) 100%);
+    border-radius:0 0 30px 30px; padding:22px 18px 54px; color:#fff;
+    box-shadow:0 20px 44px rgba(63,22,118,.32);
+  }
+  .ord-top:before,.ord-top:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.10)}
+  .ord-top:before{width:190px;height:190px;top:-80px;left:-60px}
+  .ord-top:after{width:130px;height:130px;bottom:-60px;right:-30px}
+  .ord-kicker{position:relative;display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;
+    background:rgba(255,255,255,.16);padding:6px 12px;border-radius:999px;letter-spacing:.2px}
+  .ord-kicker i{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block}
+  .ord-top h1{position:relative;margin:12px 0 6px;font-size:29px;line-height:1.2;font-weight:900}
+  .ord-top p{position:relative;margin:0;font-size:13.5px;color:rgba(255,255,255,.82);font-weight:600}
+  .ord-svc[hidden]{display:none!important}
+  .ord-svc{position:relative;display:inline-flex;align-items:center;gap:8px;margin-top:14px;
+    background:rgba(255,255,255,.95);color:var(--p);font-weight:900;font-size:13px;
+    padding:8px 14px;border-radius:999px;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+  .ord-svc b{font-weight:900}
+  .ord-svc span{color:var(--mut);font-weight:700;font-size:11.5px}
+
+  /* ===== الكارت ===== */
+  .ord-card{
+    position:relative; margin-top:-38px; background:var(--card); border-radius:26px;
+    box-shadow:0 18px 46px rgba(34,12,72,.14); padding:6px 16px 18px;
+  }
+  .step{padding:16px 0 4px;border-top:1px dashed var(--line)}
+  .step:first-child{border-top:0}
+  .step-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .step-n{width:26px;height:26px;flex:0 0 auto;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(150deg,#5A2AA0,var(--p));color:#fff;font-weight:900;font-size:13px;
+    box-shadow:0 6px 14px rgba(63,22,118,.28)}
+  .step-h b{font-size:14.5px;font-weight:900}
+  .step-h small{margin-inline-start:auto;font-size:11px;color:var(--mut);font-weight:700}
+
+  .fld{position:relative;margin-bottom:10px}
+  .fld .ic{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:19px;height:19px;
+    color:#A08CC8;pointer-events:none}
+  .fld input,.fld select,.fld textarea{
+    width:100%;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);
+    background:var(--soft);border:1.6px solid transparent;border-radius:15px;
+    padding:14px 44px 14px 14px;outline:none;transition:border-color .15s,background .15s,box-shadow .15s;
+  }
+  .fld textarea{padding:14px 14px 52px;min-height:118px;resize:vertical;line-height:1.7;font-weight:600}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{border-color:#8B5CF6;background:#fff;box-shadow:0 0 0 4px rgba(124,58,237,.12)}
+  .fld input::placeholder,.fld textarea::placeholder{color:#9C93B4;font-weight:600}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  /* خدمة: شرائح */
+  .svc-search{position:relative;margin-bottom:10px}
+  .svc-search input{padding-inline-start:44px}
+  .svc-chips{display:flex;flex-wrap:wrap;gap:7px;max-height:148px;overflow:auto;padding:2px 2px 8px;margin-top:10px}
+  .svc-sug{position:absolute;top:calc(100% + 6px);inset-inline:0;background:#fff;border:1px solid #E7E0F5;
+    border-radius:16px;box-shadow:0 18px 40px rgba(63,22,118,.16);padding:6px;z-index:30;display:none;max-height:262px;overflow:auto}
+  .svc-sug.on{display:block}
+  .svc-sug button{width:100%;text-align:right;border:none;background:none;font-family:inherit;font-size:13.5px;
+    font-weight:800;color:#1B1230;padding:11px 12px;border-radius:11px;cursor:pointer;display:flex;align-items:center;gap:8px}
+  .svc-sug button:hover,.svc-sug button.act{background:#F3ECFF;color:#3F1676}
+  .svc-sug button small{margin-inline-start:auto;font-size:10.5px;color:#9C93B4;font-weight:700}
+  .svc-picked{display:none;align-items:center;gap:9px;margin-top:4px;background:linear-gradient(135deg,#5A2AA0,#3F1676);
+    color:#fff;border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:900;box-shadow:0 10px 22px rgba(63,22,118,.24)}
+  .svc-picked.on{display:flex}
+  .svc-picked small{font-weight:700;font-size:11px;color:rgba(255,255,255,.78)}
+  .svc-picked button{margin-inline-start:auto;border:none;background:rgba(255,255,255,.18);color:#fff;width:26px;height:26px;
+    border-radius:50%;font-size:15px;line-height:1;cursor:pointer;font-family:inherit}
+  .svc-chip{
+    border:1.6px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;
+    font-size:12.5px;font-weight:800;padding:9px 13px;border-radius:12px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;transition:.15s;
+  }
+  .svc-chip:hover{border-color:#B9A6E6;background:#FBF9FF}
+  .svc-chip.on{background:linear-gradient(150deg,#5A2AA0,var(--p));border-color:transparent;color:#fff;
+    box-shadow:0 8px 18px rgba(63,22,118,.26)}
+  .svc-chip.on:after{content:"✓";font-size:11px;opacity:.9}
+
+  /* خانة الوصف + زر الصور جواها */
+  .desc-wrap{position:relative}
+  .desc-tools{position:absolute;inset-inline:10px;bottom:10px;display:flex;align-items:center;gap:8px}
+  .add-img{
+    display:inline-flex;align-items:center;gap:7px;border:none;cursor:pointer;font-family:inherit;
+    background:#EFE7FF;color:var(--p);font-weight:900;font-size:12px;padding:9px 12px;border-radius:12px;
+  }
+  .add-img:hover{background:#E4D8FF}
+  .add-img svg{width:16px;height:16px}
+  .thumbs{display:flex;gap:6px;flex-wrap:wrap}
+  .thumb{position:relative;width:38px;height:38px;border-radius:10px;overflow:hidden;border:1.5px solid var(--line)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb button{position:absolute;top:0;inset-inline-end:0;width:15px;height:15px;border:none;padding:0;
+    background:rgba(20,10,40,.72);color:#fff;font-size:10px;line-height:15px;cursor:pointer;border-radius:0 0 0 6px}
+  .hint{font-size:10.5px;color:var(--mut);font-weight:700;margin-top:6px}
+
+  .extra{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  .send{
+    width:100%;margin-top:14px;border:none;cursor:pointer;font-family:inherit;
+    background:linear-gradient(135deg,#5A2AA0 0%,var(--p) 55%,var(--p3) 100%);color:#fff;
+    font-size:15px;font-weight:900;padding:16px;border-radius:18px;
+    box-shadow:0 16px 34px rgba(63,22,118,.34);display:flex;align-items:center;justify-content:center;gap:9px;
+    transition:transform .12s,box-shadow .12s;
+  }
+  .send:active{transform:translateY(1px) scale(.995)}
+  .send:disabled{opacity:.65;cursor:default}
+  .send svg{width:19px;height:19px}
+  .msg{margin:10px 2px 0;font-size:12.5px;font-weight:800;min-height:16px;text-align:center}
+  .msg.err{color:#C62828}.msg.ok{color:#1B7F3B}
+
+  .note{display:flex;gap:8px;align-items:flex-start;margin-top:12px;background:#FBF8FF;border:1px dashed #D9CCF5;
+    border-radius:14px;padding:10px 12px;font-size:11.5px;color:#5B4A85;font-weight:700;line-height:1.6}
+  .note svg{width:15px;height:15px;flex:0 0 auto;margin-top:1px;color:var(--p)}
+
+  /* نجاح */
+  .done{display:none;text-align:center;padding:26px 8px 10px}
+  .done.on{display:block}
+  .done .tick{width:74px;height:74px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(150deg,#2FBF71,#1B7F3B);color:#fff;box-shadow:0 14px 30px rgba(27,127,59,.3)}
+  .done .tick svg{width:36px;height:36px}
+  .done h2{margin:0 0 6px;font-size:20px;font-weight:900}
+  .done p{margin:0 0 16px;font-size:13px;color:var(--mut);font-weight:700}
+  .done a{display:inline-block;text-decoration:none;background:var(--p);color:#fff;font-weight:900;font-size:13.5px;
+    padding:13px 22px;border-radius:14px}
+  .done a.ghost{background:#F1EBFF;color:var(--p);margin-inline-start:8px}
+
+  @media (max-width:420px){
+    .ord-top h1{font-size:25px}
+    .row2,.extra{grid-template-columns:1fr}
+    .ord-card{padding:4px 12px 14px;border-radius:22px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+        <div class="logo">REPAIR<span>.</span></div>
+
+        <nav id="mainNav">
+            <a href="index.html">الرئيسية</a>
+            <a href="services.html">الخدمات</a>
+            <a href="offers.html">العروض</a>
+            <a href="technicians.html">فنيين</a>
+        </nav>
+
+        <div class="header-actions">
+            <a href="login.html" class="login-link auth-link">تسجيل الدخول</a>
+            <a href="order.html" class="header-btn">اطلب صيانة</a>
+            <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+            </button>
+        </div>
+    </header>
+
+<div class="ord-top">
+  <div class="wrap" style="padding:0">
+    <span class="ord-kicker"><i></i>خطوة واحدة وتلاقي فني</span>
+    <h1>اطلب صيانة جهازك</h1>
+    <p>اكتب المشكلة، ابعت صور لو تحب، وفني متخصص يوصلك.</p>
+    <div class="ord-svc" id="svcBadge" hidden>الخدمة: <b id="svcBadgeName">—</b> <span>· اتحددت من صفحة الخدمات</span></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <form class="ord-card" id="orderForm" novalidate>
+
+    <div class="step" id="stepService">
+      <div class="step-h"><span class="step-n">١</span><b>اختار الخدمة</b><small id="svcCount"></small></div>
+      <div class="fld svc-search">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        <input type="text" id="svcFilter" placeholder="اكتب اسم الخدمة… (ثلاجة، سباكة، تكييف)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="svcSug">
+        <div class="svc-sug" id="svcSug" role="listbox"></div>
+      </div>
+      <div class="svc-picked" id="svcPicked"><span>الخدمة: <b id="svcPickedName">—</b></span><small>هتتبعت كده</small><button type="button" id="svcClear" aria-label="غيّر الخدمة">×</button></div>
+      <div class="svc-chips" id="svcChips"></div>
+      <select id="deviceType" required hidden></select>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="step-n">٢</span><b>بياناتك</b></div>
+      <div class="fld">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>
+        <input type="text" id="customerName" placeholder="الاسم بالكامل" required>
+      </div>
+      <div class="fld">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z"/></svg>
+        <input type="tel" id="customerPhone" placeholder="رقم الموبايل (11 رقم)" inputmode="numeric" maxlength="11" required>
+      </div>
+      <div class="row2">
+        <div class="fld">
+          <select id="customerGov" data-govpick data-gp-title="المحافظة" required>
+            <option value="">المحافظة</option>
+          </select>
+        </div>
+        <div class="fld">
+          <select id="customerCity" data-govpick data-gp-title="المدينة / المركز" required disabled>
+            <option value="">المدينة / المركز</option>
+          </select>
+        </div>
+      </div>
+      <div class="fld">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        <input type="text" id="customerAddress" placeholder="الشارع والعلامة المميزة" required>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-h"><span class="step-n">٣</span><b>المشكلة</b><small>كل تفصيلة بتساعد الفني</small></div>
+      <div class="fld desc-wrap">
+        <textarea id="problem" placeholder="اوصف المشكلة… (مثال: الغسالة بتوقف قبل العصر ومبتعصرش خالص)" required></textarea>
+        <div class="desc-tools">
+          <button type="button" class="add-img" id="addImgBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7.5h3l1.4-2h7.2L17 7.5h3v11H4z"/><circle cx="12" cy="12.5" r="3.4"/></svg>
+            أضف صور
+          </button>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+        <input type="file" id="requestImage" accept="image/*" multiple hidden>
+      </div>
+      <div class="hint">تقدر تضيف لحد ٣ صور — بتوفر وقت كبير في المعاينة.</div>
+      <div class="extra" id="extraFields"></div>
+    </div>
+
+    <button type="submit" class="send" id="sendBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-7 16-2.2-6.8L4 12Z"/></svg>
+      ابعت الطلب
+    </button>
+    <div class="msg" id="formMessage"></div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.2"/></svg>
+      <span>مفيش أي دفع دلوقتي — بتدفع للفني بعد المعاينة والاتفاق على السعر.</span>
+    </div>
+  </form>
+
+  <div class="ord-card" id="doneCard" style="display:none">
+    <div class="done on" id="doneBox">
+      <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></div>
+      <h2>طلبك وصل</h2>
+      <p>هنراجع الطلب ونوصلك بفني قريب منك.<br>تقدر تتابع الطلب من «طلباتي».</p>
+      <a href="customer.html">طلباتي</a>
+      <a class="ghost" href="order.html">طلب تاني</a>
+    </div>
+  </div>
+</div>
+
+<script src="supabase-js.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="gov-picker.js" defer></script>
+<script src="topbar.js" defer></script>
+<script>
+(function(){
+  'use strict';
+  var P = new URLSearchParams(location.search);
+
+  /* ====== الخدمات: نفس قائمة الموقع ====== */
+  var SERVICES = [
+    ['أجهزة منزلية', ['ثلاجة','غسالة','غسالة أطباق','شاشة','تكييف','بوتاجاز','سخان','ميكروويف','ديب فريزر','فلتر مياه']],
+    ['حرف ومرافق', ['كهرباء','سباكة','نجارة','دهانات','ألمنيوم','أقفال','حداد ولحام','محارة','سيراميك وبلاط','رخام وجرانيت','مقاولات وترميم','زجاج','عزل أسطح']],
+    ['فنيين وتقنيات', ['فني شبكات','كاميرات مراقبة','صيانة موبايل','صيانة كمبيوتر','ستلايت ودش','صيانة مصاعد','مكافحة حشرات','تنظيف','نقل أثاث','تركيب أثاث']],
+    ['سيارات', ['ميكانيكي','كهربائي سيارات','سمكري سيارات','تنجيد سيارات']],
+    ['غير ذلك', ['مشكلة أخرى']]
+  ];
+
+  /* ====== حقول إضافية لكل خدمة — تتزود من هنا بعدين من غير ما نلمس الفورم ======
+     كل حقل: {id, label, ph, type:'text'|'number'|'select', options:[]} */
+  var SERVICE_FIELDS = {
+    'ثلاجة':        [{id:'brand',label:'الماركة',ph:'مثال: توشيبا'},{id:'model',label:'الموديل',ph:'اختياري'}],
+    'غسالة':        [{id:'brand',label:'الماركة',ph:'مثال: LG'},{id:'load',label:'نوع التحميل',type:'select',options:['فوق','أمامي']}],
+    'غسالة أطباق':  [{id:'brand',label:'الماركة',ph:'اختياري'}],
+    'شاشة':         [{id:'brand',label:'الماركة',ph:'مثال: سامسونج'},{id:'size',label:'المقاس (بوصة)',type:'number',ph:'43'}],
+    'تكييف':        [{id:'brand',label:'الماركة',ph:'مثال: كاريير'},{id:'units',label:'عدد الوحدات',type:'select',options:['1','2','3','4+']}],
+    'فني شبكات':    [{id:'isp',label:'شركة الإنترنت',ph:'مثال: WE'},{id:'router',label:'نوع الراوتر',ph:'اختياري'}]
+  };
+
+  var extraWrap = document.getElementById('extraFields');
+  var chipsBox  = document.getElementById('svcChips');
+  var sel       = document.getElementById('deviceType');
+  var filterIn  = document.getElementById('svcFilter');
+  var badge     = document.getElementById('svcBadge');
+  var badgeName = document.getElementById('svcBadgeName');
+  var form      = document.getElementById('orderForm');
+  var msg       = document.getElementById('formMessage');
+  var btn       = document.getElementById('sendBtn');
+  var fileIn    = document.getElementById('requestImage');
+  var thumbs    = document.getElementById('thumbs');
+  var picked    = [];
+
+  /* خيارات في السيلكت المخفي — عشان نفس منطق الإرسال القديم يشتغل */
+  var blank=document.createElement('option'); blank.value=''; blank.textContent='اختار الخدمة'; sel.appendChild(blank);
+  SERVICES.forEach(function(g){
+    var og=document.createElement('optgroup'); og.label=g[0];
+    g[1].forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  var total=0; SERVICES.forEach(function(g){ total+=g[1].length; });
+  document.getElementById('svcCount').textContent = total + ' خدمة';
+
+  /* ===== اقتراحات الخدمة (autocomplete) ===== */
+  var sugBox   = document.getElementById('svcSug');
+  var picked   = document.getElementById('svcPicked');
+  var pickedNm = document.getElementById('svcPickedName');
+  var ALL=[];
+  SERVICES.forEach(function(g){ g[1].forEach(function(v){ ALL.push({v:v, g:g[0]}); }); });
+
+  function norm(t){
+    return String(t||'').toLowerCase()
+      .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+  }
+  function suggest(q){
+    var nq=norm(q); if(!nq){ closeSug(); return; }
+    var hits=ALL.filter(function(x){ return norm(x.v).indexOf(nq)!==-1; });
+    hits.sort(function(a,b){ return norm(a.v).indexOf(nq)-norm(b.v).indexOf(nq) || a.v.length-b.v.length; });
+    hits=hits.slice(0,7);
+    sugBox.innerHTML='';
+    if(!hits.length){ closeSug(); return; }
+    hits.forEach(function(x,i){
+      var b=document.createElement('button');
+      b.type='button'; b.setAttribute('role','option');
+      b.innerHTML='<span>'+x.v+'</span><small>'+x.g+'</small>';
+      if(i===0) b.classList.add('act');
+      b.addEventListener('click',function(){ pickService(x.v,true); closeSug(); filterIn.value=''; filterIn.blur(); });
+      sugBox.appendChild(b);
+    });
+    sugBox.classList.add('on');
+    filterIn.setAttribute('aria-expanded','true');
+  }
+  function closeSug(){
+    sugBox.classList.remove('on'); sugBox.innerHTML='';
+    filterIn.setAttribute('aria-expanded','false');
+  }
+
+  /* ===== شرائح الخدمات تحت البحث ===== */
+  var chipEls={};
+  ALL.forEach(function(x){
+    var b=document.createElement('button');
+    b.type='button'; b.className='svc-chip'; b.dataset.svc=x.v; b.textContent=x.v;
+    b.addEventListener('click', function(){ pickService(x.v,true); closeSug(); filterIn.value=''; });
+    chipsBox.appendChild(b); chipEls[x.v]=b;
+  });
+  function fitChips(){
+    var c=chipsBox.querySelector('.svc-chip'); if(!c) return;
+    chipsBox.style.maxHeight=((c.offsetHeight||31)*4+21)+'px';
+  }
+  window.addEventListener('load', fitChips);
+  window.addEventListener('resize', fitChips);
+
+  function renderExtra(svc){
+    extraWrap.innerHTML='';
+    var list=SERVICE_FIELDS[svc]||[];
+    list.forEach(function(f){
+      var d=document.createElement('div'); d.className='fld';
+      if(f.type==='select'){
+        var se=document.createElement('select');
+        se.id='x_'+f.id; se.dataset.xlabel=f.label;
+        var o0=document.createElement('option'); o0.value=''; o0.textContent=f.label; se.appendChild(o0);
+        (f.options||[]).forEach(function(op){ var o=document.createElement('option'); o.value=op; o.textContent=op; se.appendChild(o); });
+        d.appendChild(se);
+      } else {
+        var inp2=document.createElement('input');
+        inp2.type = f.type==='number'?'number':'text';
+        inp2.id='x_'+f.id; inp2.dataset.xlabel=f.label; inp2.placeholder=f.ph||f.label;
+        d.appendChild(inp2);
+      }
+      extraWrap.appendChild(d);
+    });
+  }
+
+  function pickService(v, scroll){
+    sel.value = v || '';
+    Object.keys(chipEls).forEach(function(k){
+      chipEls[k].classList.toggle('on', k===v);
+      chipEls[k].style.display='';          /* بعد الاختيار نرجّع كل الشرائح ظاهرة */
+    });
+    if(scroll && chipEls[v]) chipEls[v].scrollIntoView({block:'nearest'});
+    if(v){
+      picked.classList.add('on'); pickedNm.textContent=v;
+      badge.hidden=false; badgeName.textContent=v;
+      renderExtra(v);
+    } else {
+      picked.classList.remove('on'); pickedNm.textContent='—';
+      badge.hidden=true; extraWrap.innerHTML='';
+    }
+  }
+
+  document.getElementById('svcClear').addEventListener('click', function(){
+    pickService(''); filterIn.value=''; filterIn.focus();
+  });
+
+  filterIn.addEventListener('input', function(){
+    var q=norm(this.value);
+    Object.keys(chipEls).forEach(function(k){
+      chipEls[k].style.display = (!q || norm(k).indexOf(q)!==-1) ? '' : 'none';
+    });
+    suggest(this.value);
+  });
+  filterIn.addEventListener('focus', function(){ if(this.value.trim()) suggest(this.value); });
+  filterIn.addEventListener('keydown', function(e){
+    var items=[].slice.call(sugBox.querySelectorAll('button'));
+    if(!items.length) return;
+    var idx=items.findIndex(function(b){ return b.classList.contains('act'); });
+    if(e.key==='ArrowDown'){ e.preventDefault(); idx=(idx+1)%items.length; }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); idx=(idx-1+items.length)%items.length; }
+    else if(e.key==='Enter'){ e.preventDefault(); if(items[idx]) items[idx].click(); return; }
+    else if(e.key==='Escape'){ closeSug(); return; }
+    else return;
+    items.forEach(function(b){ b.classList.remove('act'); });
+    items[idx].classList.add('act');
+    items[idx].scrollIntoView({block:'nearest'});
+  });
+  document.addEventListener('click', function(e){
+    if(!sugBox.contains(e.target) && e.target!==filterIn) closeSug();
+  });
+
+  /* الخدمة من اللينك */
+  fitChips();
+  var qs = P.get('service') || '';
+  if(qs){
+    var known=ALL.some(function(x){ return x.v===qs; });
+    if(!known){ var o=document.createElement('option'); o.value=qs; o.textContent=qs; sel.appendChild(o); }
+    pickService(qs);
+  }
+
+  /* ====== الصور جوه خانة الوصف ====== */
+  document.getElementById('addImgBtn').addEventListener('click', function(){ fileIn.click(); });
+  fileIn.addEventListener('change', function(){
+    var files=[].slice.call(this.files||[]);
+    files.forEach(function(f){
+      if(picked.length>=3) return;
+      if(!/^image\//.test(f.type)) return;
+      picked.push(f);
+      var d=document.createElement('div'); d.className='thumb';
+      var img=document.createElement('img'); img.src=URL.createObjectURL(f); img.alt='';
+      var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.setAttribute('aria-label','شيل الصورة');
+      x.addEventListener('click',function(){ picked=picked.filter(function(z){return z!==f;}); d.remove(); });
+      d.appendChild(img); d.appendChild(x); thumbs.appendChild(d);
+    });
+    this.value='';
+  });
+
+  /* ====== الإرسال ====== */
+  function say(t, cls){ msg.className='msg'+(cls?' '+cls:''); msg.textContent=t||''; }
+
+  function extraText(){
+    var out=[];
+    extraWrap.querySelectorAll('input,select').forEach(function(el){
+      var v=(el.value||'').trim();
+      if(v) out.push(el.dataset.xlabel+': '+v);
+    });
+    return out.join(' · ');
+  }
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    var name  = (document.getElementById('customerName').value||'').trim();
+    var phone = (document.getElementById('customerPhone').value||'').trim();
+    var gov   = document.getElementById('customerGov').value;
+    var city  = document.getElementById('customerCity').value;
+    var addr  = (document.getElementById('customerAddress').value||'').trim();
+    var svc   = sel.value;
+    var prob  = (document.getElementById('problem').value||'').trim();
+
+    if(!svc){ say('اختار الخدمة الأول.','err'); document.getElementById('stepService').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    if(name.length<3){ say('اكتب اسمك بالكامل.','err'); return; }
+    if(!/^01[0-9]{9}$/.test(phone)){ say('رقم الموبايل لازم ١١ رقم ويبدأ بـ01.','err'); return; }
+    if(!gov){ say('اختار المحافظة.','err'); return; }
+    if(!city){ say('اختار المدينة.','err'); return; }
+    if(addr.length<4){ say('اكتب الشارع أو علامة مميزة.','err'); return; }
+    if(prob.length<8){ say('اوصف المشكلة في سطرين على الأقل.','err'); return; }
+
+    var sb = (typeof supabaseClient!=='undefined') ? supabaseClient : window.supabaseClient;
+    if(!sb){ say('مشكلة في الاتصال بالسيرفر، حاول تاني.','err'); return; }
+
+    var session=null;
+    try{ var sr=await sb.auth.getSession(); session = sr && sr.data ? sr.data.session : null; }catch(err){}
+    if(!session){
+      try{
+        localStorage.setItem('repair_draft_order', JSON.stringify({
+          service:svc, name:name, phone:phone, problem:prob, gov:gov, city:city, addr:addr
+        }));
+      }catch(err){}
+      location.href='signup.html?next='+encodeURIComponent('order.html?service='+encodeURIComponent(svc));
+      return;
+    }
+
+    btn.disabled=true; say('جاري إرسال الطلب…');
+
+    /* رفع الصور */
+    var urls=[];
+    for(var i=0;i<picked.length;i++){
+      try{
+        var f=picked[i];
+        var ext=(f.name.split('.').pop()||'jpg').toLowerCase();
+        var path=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+        var up=await sb.storage.from('request-images').upload(path,f,{upsert:false});
+        if(!up.error){
+          var pub=sb.storage.from('request-images').getPublicUrl(path);
+          if(pub && pub.data && pub.data.publicUrl) urls.push(pub.data.publicUrl);
+        }
+      }catch(err){}
+    }
+
+    /* الحقول الخاصة + الصور بتتضاف على وصف المشكلة */
+    var fullProblem = prob;
+    var ex = extraText();
+    if(ex) fullProblem += '\n\n— ' + ex;
+    if(urls.length) fullProblem += '\n\nصور: ' + urls.join(' | ');
+
+    var fullAddress = gov + ' - ' + city + (addr ? ' - ' + addr : '');
+
+    var row = {
+      customer_id: session.user.id,
+      customer_name: name,
+      customer_phone: phone,
+      device_type: svc,
+      problem: fullProblem,
+      governorate: gov,
+      city: city,
+      customer_address: fullAddress,
+      image_url: urls.length ? urls[0] : null
+    };
+
+    /* الطلب الموجّه (لو جاي من صفحة فني) */
+    try{
+      var tid='';
+      try{ tid=localStorage.getItem('repair_pref_tech_id')||''; }catch(err){}
+      if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tid)){
+        row.offered_to=tid; row.offered_at=new Date().toISOString();
+      }
+    }catch(err){}
+
+    var res = await sb.from('repair_requests').insert([row]);
+    if(res.error && String(res.error.message||'').toLowerCase().indexOf('column')!==-1){
+      var lean=Object.assign({},row); delete lean.governorate; delete lean.city;
+      res = await sb.from('repair_requests').insert([lean]);
+    }
+    if(res.error && String(res.error.message||'').toLowerCase().indexOf('column')!==-1){
+      var plain=Object.assign({},row); delete plain.offered_to; delete plain.offered_at;
+      res = await sb.from('repair_requests').insert([plain]);
+    }
+
+    btn.disabled=false;
+
+    if(res.error){
+      say('حصل خطأ: '+res.error.message,'err');
+      return;
+    }
+
+    try{ localStorage.removeItem('repair_pref_tech'); localStorage.removeItem('repair_pref_tech_id'); localStorage.removeItem('repair_draft_order'); }catch(err){}
+    form.style.display='none';
+    document.getElementById('doneCard').style.display='';
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+  /* استرجاع المسودة بعد الدخول */
+  try{
+    var dr=localStorage.getItem('repair_draft_order');
+    if(dr){
+      dr=JSON.parse(dr);
+      if(dr.name) document.getElementById('customerName').value=dr.name;
+      if(dr.phone) document.getElementById('customerPhone').value=dr.phone;
+      if(dr.problem) document.getElementById('problem').value=dr.problem;
+      if(dr.addr) document.getElementById('customerAddress').value=dr.addr;
+      if(dr.service && !qs) pickService(dr.service);
+    }
+  }catch(err){}
+})();
+</script>
+</body>
+</html>

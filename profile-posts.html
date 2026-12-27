@@ -274,9 +274,18 @@ function devErr(e) {
   function chip(f, idx) {
     var d = document.createElement('span');
     d.className = 'cmp-chip';
-    d.innerHTML = '<span></span><button type="button" aria-label="شيل">×</button>';
-    d.querySelector('span').textContent = f.name;
+    var isImg = /^image\//.test(String(f.type || ''));
+    if (isImg) {
+      /* الصورة تظهر كمعاينة كبيرة — من غير أي اسم ملف أو امتداد */
+      d.innerHTML = '<span style="display:block;width:86px;height:86px;border-radius:12px;overflow:hidden;background:#F3EEFF;border:1px solid #E7DFF9"><img alt="" style="width:100%;height:100%;object-fit:cover;display:block"></span>' +
+                    '<button type="button" aria-label="شيل">×</button>';
+      try { var u = URL.createObjectURL(f); d.querySelector('img').src = u; d.dataset.url = u; } catch (e) {}
+    } else {
+      d.innerHTML = '<span></span><button type="button" aria-label="شيل">×</button>';
+      d.querySelector('span').textContent = f.name;
+    }
     d.querySelector('button').addEventListener('click', function () {
+      if (d.dataset.url) { try { URL.revokeObjectURL(d.dataset.url); } catch (e) {} }
       picked.splice(idx, 1);
       renderChips();
     });

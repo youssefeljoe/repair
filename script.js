@@ -55,7 +55,7 @@ function clearOfferedTech() {
 const repairForm = document.getElementById('repairForm');
 const formMessage = document.getElementById('formMessage');
 
-repairForm.addEventListener('submit', async (e) => {
+if (repairForm) repairForm.addEventListener('submit', async (e) => {
     e.preventDefault(); // يمنع الصفحة من الريفريش
 
     // مفيش طلب من غير حساب: بنحفظ اللي كتبه ونوديه يسجل/يدخل ويرجع لنفس الفورم

@@ -158,19 +158,29 @@ function devErr(e) {
   #pwaInstall span { display: none !important; }
 }
 </style>
+<style id="uni-guard">
+html,body{max-width:100%;overflow-x:hidden;}
+.msg-wrap{max-width:100%;}
+</style>
 </head>
 <body class="msg-boot">
 
 <header>
   <div class="logo">REPAIR<span>.</span></div>
-  <nav id="siteMenu">
+  <nav id="mainNav">
     <a href="index.html">الرئيسية</a>
-    <a href="index.html#services">خدماتنا</a>
-    <a href="index.html#contact">اطلب صيانة</a>
+    <a href="services.html">الخدمات</a>
+    <a href="offers.html">العروض</a>
+    <a href="technicians.html">فنيين</a>
+    <a href="index.html#about">من نحن</a>
+    <a href="index.html#contact">تواصل معنا</a>
     <div class="tb-sep"></div>
     <a href="#" id="logoutBtn" class="tb-logout">تسجيل خروج</a>
   </nav>
   <div class="header-actions">
+    <a href="login.html" class="login-link auth-link">تسجيل الدخول</a>
+    <a href="index.html#contact" class="header-btn">اطلب فحص جهازك</a>
+    
     <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
     </button>
