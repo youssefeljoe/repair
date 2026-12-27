@@ -2214,8 +2214,8 @@
           document.querySelectorAll('.header-actions .auth-link, header .auth-link'),
           function (a) {
             if (!a) return;
-            if (on) { a.style.removeProperty('display'); a.removeAttribute('aria-hidden'); }
-            else { a.style.setProperty('display', 'none', 'important'); a.setAttribute('aria-hidden', 'true'); }
+            if (on) { a.classList.remove('tb-hide'); a.removeAttribute('aria-hidden'); }
+            else { a.classList.add('tb-hide'); a.setAttribute('aria-hidden', 'true'); }
           }
         );
       }
@@ -2448,184 +2448,59 @@
   }
 
   /* ==== سهم رجوع في الهيدر (كل الصفحات ما عدا الرئيسية وصفحات الدخول) ==== */
-  function injectBackCss() {
+  /* ==== سهم الرجوع اتشال خلاص — الرجوع بسحب من حرف الشاشة ==== */
+  function edgeSwipeBack() {
     try {
-      if (document.getElementById('tbBackCss')) return;
-      var st = document.createElement('style');
-      st.id = 'tbBackCss';
-      /* المقاس والشكل واللون بقوا في style.css (كتلة توحيد أزرار الهيدر)
-         هنا بس الأساس لو الصفحة مش حاملة style.css */
-      st.textContent =
-        '.header-actions .tb-back{display:inline-flex;align-items:center;justify-content:center;' +
-        'width:44px;height:44px;border:2px solid #E4DBF7;border-radius:50%;background:#fff;color:#3F1676;' +
-        'cursor:pointer;padding:0;margin:0;flex:0 0 auto;line-height:0;order:99;' +
-        'transition:border-color .16s,background .16s;}' +
-        '.header-actions .tb-back:hover,.header-actions .tb-back:active{border-color:#3F1676;background:#F1EAFE;}' +
-        '.header-actions .tb-back svg{width:18px;height:18px;display:block;}';
-      (document.head || document.documentElement).appendChild(st);
-    } catch (e) {}
-  }
+      if (window.__tbEdgeBack) return;
+      window.__tbEdgeBack = 1;
 
-  function buildBack() {
-    try {
-      if (document.getElementById('tbBack')) return;
+      var EDGE = 24;        /* منطقة الحرف (بكسل) */
+      var MIN_DX = 64;      /* أقل مسافة سحب أفقي */
+      var lastBack = 0;
+      var active = false, sx = 0, sy = 0, fromEdge = false;
 
-      /* أثر الزيارة: أول صفحة في الجلسة مفيش قبلها حاجة، أي صفحة بعدها فيه */
-      var seenBefore = false;
-      try {
-        seenBefore = !!sessionStorage.getItem('tbTrail');
-        sessionStorage.setItem('tbTrail', '1');
-      } catch (e) {}
-
-      var file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-      if (!file) file = 'index.html';
-      /* الرئيسية وصفحات الدخول/التسجيل: مفيش سهم */
-      if (file === 'index.html' || file === '') return;
-      if (/^(login|signin|sign-in|register|signup|sign-up|reset|forgot)/.test(file)) return;
-
-      var host = document.querySelector('.header-actions');
-      if (!host) return;
-
-      /* يظهر بس لو جاي من صفحة تانية جوه نفس الموقع:
-         بنعتمد على الـreferrer، وكمان على أثر في sessionStorage
-         (عشان التنقّل بالجافاسكربت أو لو المتصفح شال الـreferrer). */
-      var ref = document.referrer || '';
-      var sameSite = false;
-      try {
-        sameSite = !!ref && new URL(ref).origin === location.origin && new URL(ref).pathname !== location.pathname;
-      } catch (e) {}
-      if (!sameSite && !seenBefore) return;
-
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'tbBack';
-      btn.className = 'tb-back';
-      btn.setAttribute('aria-label', 'رجوع');
-      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>';
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        try { history.back(); } catch (err) { location.href = 'index.html'; }
-      });
-
-      injectBackCss();
-      try { document.documentElement.classList.add('tb-has-back'); } catch (e) {}
-      var tg = document.getElementById('navToggle');
-      if (tg && tg.parentNode === host) host.insertBefore(btn, tg);
-      else host.appendChild(btn);
-    } catch (e) {}
-  }
-
-  /* ==== انتقال ناعم بين الصفحات (نفس كتلة style.css — للصفحات اللي مش حاملاه) ==== */
-  function smoothNav() {
-    try {
-      if (!document.getElementById('tbSmoothCss')) {
-        var st = document.createElement('style');
-        st.id = 'tbSmoothCss';
-        st.textContent =
-          '@view-transition{navigation:auto;}' +
-          '::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:ease;}' +
-          '@keyframes tbPageIn{from{opacity:0}to{opacity:1}}' +
-          'body{animation:tbPageIn .16s ease-out both;}' +
-          '@supports (view-transition-name: none){body{animation:none;}}' +
-          '@media (prefers-reduced-motion:reduce){body{animation:none!important;}::view-transition-old(root),::view-transition-new(root){animation:none!important;}}';
-        (document.head || document.documentElement).appendChild(st);
-      }
-
-      /* تحميل مسبق هادي للصفحة اللي المستخدم رايحها — التنقل يبقى فوري */
-      var seen = {};
-      function prefetch(href) {
+      /* أي عنصر بيتسحب أفقيًا أو تفاعلي: السحب عليه ما بيرجعش */
+      function blocked(el) {
         try {
-          if (!href || href.charAt(0) === '#') return;
-          var u = new URL(href, location.href);
-          if (u.origin !== location.origin) return;
-          if (u.pathname === location.pathname && u.search === location.search) return;
-          if (!/(\.html?|\/)$/.test(u.pathname)) return;
-          var k = u.pathname + u.search;
-          if (seen[k]) return;
-          seen[k] = 1;
-          var l = document.createElement('link');
-          l.rel = 'prefetch';
-          l.href = u.href;
-          (document.head || document.documentElement).appendChild(l);
+          for (var i = 0; el && el.nodeType === 1 && i < 8; i++, el = el.parentNode) {
+            var cs = getComputedStyle(el);
+            if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 4) return true;
+            var c = String(el.className || '');
+            if (/\.(hb|hb-vp|hb-track|ofs-track|of-track|track|slider|carousel|scroll-x|no-edge)\b/.test('.' + c.replace(/\s+/g, ' .'))) return true;
+            if (/^(A|BUTTON|INPUT|TEXTAREA|SELECT|LABEL)$/.test(el.tagName)) return true;
+          }
         } catch (e) {}
+        return false;
       }
-      function onIntent(ev) {
-        var t = ev.target;
-        while (t && t.nodeType === 1 && t.tagName !== 'A') t = t.parentNode;
-        if (!t || t.tagName !== 'A') return;
-        if (t.target && t.target !== '_self') return;
-        if (t.hasAttribute('download')) return;
-        prefetch(t.getAttribute('href'));
-      }
-      ['pointerover', 'pointerdown', 'focusin', 'touchstart'].forEach(function (ev) {
-        document.addEventListener(ev, onIntent, { passive: true, capture: true });
-      });
 
-      /* التابات الخمسة: تحميل مسبق بعد ما الصفحة تخلص */
-      var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
-      idle(function () {
-        ['index.html', 'services.html', 'offers.html', 'messages.html', 'profile-posts.html'].forEach(prefetch);
-      });
-    } catch (e) {}
-  }
+      function onStart(e) {
+        if (!e.touches || e.touches.length !== 1) { active = false; return; }
+        var t = e.touches[0];
+        var x = t.clientX;
+        fromEdge = (x <= EDGE) || (x >= (window.innerWidth - EDGE));
+        active = fromEdge && !blocked(e.target);
+        sx = x; sy = t.clientY;
+      }
 
-  /* ==== «ثبّت التطبيق»: يتشال لما التطبيق شغال متثبت (standalone) ==== */
-  function hideInstallWhenStandalone() {
-    try {
-      var INSTALLED_KEY = 'repair_pwa_installed';
-      function marked() {
-        try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch (e) { return false; }
+      function onMove(e) {
+        if (!active || !e.touches || e.touches.length !== 1) return;
+        var t = e.touches[0];
+        var dx = t.clientX - sx, dy = t.clientY - sy;
+        if (Math.abs(dy) > Math.abs(dx)) { active = false; return; }   /* سحب رأسي = سكرول عادي */
+        if (Math.abs(dx) < MIN_DX) return;
+        active = false;
+        var now = Date.now();
+        if (now - lastBack < 900) return;
+        lastBack = now;
+        try { history.back(); } catch (err) {}
       }
-      function mark() {
-        try { localStorage.setItem(INSTALLED_KEY, '1'); } catch (e) {}
-      }
-      function standalone() {
-        try {
-          if (marked()) return true;
-          if (navigator.standalone === true) return true;
-          if (!window.matchMedia) return false;
-          return matchMedia('(display-mode: standalone)').matches ||
-                 matchMedia('(display-mode: fullscreen)').matches ||
-                 matchMedia('(display-mode: minimal-ui)').matches ||
-                 matchMedia('(display-mode: window-controls-overlay)').matches;
-        } catch (e) { return false; }
-      }
-      function kill() {
-        if (!standalone()) return;
-        Array.prototype.forEach.call(document.querySelectorAll('.pwa-install,.pwaInstall,#pwaInstall,.install-app,#installBtn'), function (b) {
-          if (!b) return;
-          b.style.setProperty('display', 'none', 'important');
-          b.setAttribute('aria-hidden', 'true');
-        });
-        try { document.documentElement.classList.add('tb-standalone'); } catch (e) {}
-      }
-      /* اتثبّت خلاص؟ نتعلّم ونخفي على طول */
-      try {
-        window.addEventListener('appinstalled', function () { mark(); kill(); });
-      } catch (e) {}
 
-      /* كروم: لو التطبيق متثبت، بنعرف من غير ما نكون شغالين جواه */
-      try {
-        if (navigator.getInstalledRelatedApps) {
-          navigator.getInstalledRelatedApps().then(function (apps) {
-            if (apps && apps.length) { mark(); kill(); }
-          }, function () {});
-        }
-      } catch (e) {}
+      function onEnd() { active = false; fromEdge = false; }
 
-      kill();
-      if (!standalone()) return;
-      try {
-        var mo = new MutationObserver(kill);
-        mo.observe(document.documentElement, { childList: true, subtree: true });
-        setTimeout(function () { try { mo.disconnect(); } catch (e) {} }, 20000);
-      } catch (e) {}
-      try {
-        if (window.matchMedia) {
-          var mq = matchMedia('(display-mode: standalone)');
-          if (mq.addEventListener) mq.addEventListener('change', kill);
-        }
-      } catch (e) {}
+      document.addEventListener('touchstart', onStart, { passive: true, capture: true });
+      document.addEventListener('touchmove', onMove, { passive: true, capture: true });
+      document.addEventListener('touchend', onEnd, { passive: true, capture: true });
+      document.addEventListener('touchcancel', onEnd, { passive: true, capture: true });
     } catch (e) {}
   }
 
@@ -2636,7 +2511,7 @@
     try { stickyHeader(); } catch (e) {}
     try { buildTabs(); } catch (e) {}
     try { syncAuthLinks(); } catch (e) {}
-    try { buildBack(); } catch (e) {}
+    try { edgeSwipeBack(); } catch (e) {}
     if (build()) return;
     var tries = 0;
     var t = setInterval(function () {

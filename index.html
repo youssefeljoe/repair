@@ -951,7 +951,7 @@
 /* الرئيسية على الموبايل: زرار الطلب موجود في الهيرو، فمش محتاجينه في الهيدر */
 @media (max-width: 640px) {
   header .header-actions .header-btn { display: none !important; }
-  header .header-actions .login-link { font-size: 12.5px !important; padding: 8px 10px !important; }
+
 }
 </style>
 
@@ -2490,7 +2490,7 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
             Array.prototype.forEach.call(document.querySelectorAll('.auth-link'), function (a) {
                 a.href = 'technician.html';
                 a.textContent = 'لوحة الفني';
-                a.classList.add('tech-dash');
+
             });
             var head = document.querySelector('.header-actions .auth-link');
             if (head) head.id = 'techDashLink';

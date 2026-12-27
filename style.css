@@ -598,8 +598,7 @@ header>.header-actions>a.tb-auth,
 header>.header-actions>.nav-toggle,
 header>.header-actions>.bell-btn,
 header>.header-actions>.pwa-install,
-header>.header-actions>.pwaInstall,
-header>.header-actions>.tb-back{
+header>.header-actions>.pwaInstall{
   box-sizing:border-box!important;
   height:44px!important;min-height:44px!important;
   border-radius:12px!important;
@@ -612,9 +611,17 @@ header>.header-actions>.tb-back{
   text-decoration:none!important;white-space:nowrap!important;
   transition:border-color .16s,background .16s,color .16s,transform .12s!important;
 }
+/* الأزرار المربعة (القائمة/الجرس): مقاس ثابت وبدون padding داخلي — مهم عشان الأيقونة ما تنضغطش */
 header>.header-actions>.nav-toggle,
-header>.header-actions>.bell-btn,
-header>.header-actions>.tb-back{width:44px!important;padding:0!important;}
+header>.header-actions>.bell-btn{width:44px!important;min-width:44px!important;padding:0!important;gap:0!important;}
+header>.header-actions>.nav-toggle svg,
+header>.header-actions>.bell-btn svg{width:22px!important;height:22px!important;flex:0 0 auto!important;display:block!important;}
+header>.header-actions>.bell-btn svg{width:20px!important;height:20px!important;}
+@media (max-width:640px){
+  header>.header-actions>.nav-toggle,
+  header>.header-actions>.bell-btn{width:40px!important;min-width:40px!important;padding:0!important;}
+}
+
 header>.header-actions>a.auth-link:hover,
 header>.header-actions>a.login-link:hover,
 header>.header-actions>a.tb-auth:hover,
@@ -624,20 +631,100 @@ header>.header-actions>.nav-toggle:focus-visible,
 header>.header-actions>.bell-btn:hover,
 header>.header-actions>.bell-btn:focus-visible,
 header>.header-actions>.pwa-install:hover,
-header>.header-actions>.pwaInstall:hover,
-header>.header-actions>.tb-back:hover,
-header>.header-actions>.tb-back:focus-visible{
+header>.header-actions>.pwaInstall:hover{
   background:#F1EAFE!important;border-color:#3F1676!important;color:#3F1676!important;
 }
 header>.header-actions>.nav-toggle:active,
-header>.header-actions>.bell-btn:active,
-header>.header-actions>.tb-back:active{transform:scale(.95)!important;}
+header>.header-actions>.bell-btn:active{transform:scale(.95)!important;}
 /* الزرار البرتقالي: نفس المقاس بالظبط، لون البراند بس */
 header>.header-actions>a.header-btn{background:#f49b36!important;border-color:#f49b36!important;color:#fff!important;font-weight:800!important;}
 header>.header-actions>a.header-btn:hover{background:#e78c24!important;border-color:#e78c24!important;color:#fff!important;}
-/* سهم الرجوع: دايرة نضيفة، ملزوق على أقصى شمال الهيدر، ورأسه ناحية الشمال */
-header>.header-actions>.tb-back{border-radius:50%!important;order:99!important;}
-header>.header-actions>.tb-back svg{width:18px!important;height:18px!important;display:block!important;}
+/* ===== هيدر ثابت: نفس الأماكن والمقاسات في كل الصفحات (مفيش قفزات) ===== */
+/* ارتفاع واحد للهيدر في كل الصفحات — كان 84 في صفحة و98 في صفحة */
+@media (max-width:860px){
+  header{height:84px!important;min-height:84px!important;max-height:84px!important;box-sizing:border-box!important;align-items:center!important;}
+}
+@media (min-width:861px){
+  header{height:100px!important;min-height:100px!important;max-height:100px!important;box-sizing:border-box!important;align-items:center!important;}
+}
+/* الشاشات المتوسطة (لاب صغير / تابلت): نصغّر المسافات عشان الهيدر ما يفيضش واللوجو ما يتقصّش */
+@media (min-width:861px) and (max-width:1180px){
+  header{padding-left:20px!important;padding-right:20px!important;gap:10px!important;}
+  header>.logo,header>a.logo{flex:0 0 auto!important;}
+  header>.logo img,header>a.logo img{max-height:28px!important;width:auto!important;}
+  header>.header-actions{gap:6px!important;min-width:0!important;flex-shrink:1!important;}
+  header>.header-actions>a.auth-link,
+  header>.header-actions>a.login-link{min-width:120px!important;font-size:13px!important;padding:0 12px!important;}
+  header>.header-actions>a.header-btn{padding:0 12px!important;font-size:13px!important;}
+  header>.header-actions>.pwa-install>span,
+  header>.header-actions>.pwaInstall>span{display:none!important;}
+  header>.header-actions>.pwa-install,
+  header>.header-actions>.pwaInstall{width:44px!important;padding:0!important;}
+}
+
+/* ===== البار السفلي: مقاس واحد في كل الصفحات (موبايل وديسكتوب) ===== */
+#tbTabs.tb-tabs{box-sizing:border-box!important;}
+@media (min-width:861px){
+  #tbTabs.tb-tabs{padding:7px 10px!important;border-radius:999px!important;bottom:18px!important;max-width:660px!important;margin-inline:auto!important;}
+  #tbTabs .tb-tab{padding:8px 16px!important;min-height:0!important;border-radius:999px!important;gap:7px!important;}
+  #tbTabs .tb-tab .ti{width:24px!important;height:24px!important;}
+  #tbTabs .tb-tab .ti svg{width:21px!important;height:21px!important;}
+  #tbTabs .tb-tab b{font-size:12.5px!important;line-height:1!important;}
+}
+@media (max-width:860px){
+  #tbTabs.tb-tabs{padding:6px 8px 11px!important;border-radius:28px!important;bottom:10px!important;}
+  #tbTabs .tb-tab{padding:6px 2px!important;min-height:46px!important;}
+  #tbTabs .tb-tab .ti{width:38px!important;height:38px!important;}
+  #tbTabs .tb-tab .ti svg{width:21px!important;height:21px!important;}
+  #tbTabs .tb-tab b{font-size:10.5px!important;}
+}
+
+.tb-hide{visibility:hidden!important;pointer-events:none!important;}
+/* لينك الأكشن: عرض محجوز ثابت مهما كان النص (تسجيل الدخول / لوحة الفني / لوحة التحكم) */
+html header>.header-actions>a.auth-link,
+html header>.header-actions>a.login-link,
+html header .header-actions .hdr-user .login-link,
+html header .header-actions .hdr-user .auth-link{min-width:146px!important;justify-content:center!important;text-align:center!important;}
+@media (max-width:640px){
+  html header>.header-actions>a.auth-link,
+  html header>.header-actions>a.login-link,
+  html header .header-actions .hdr-user .login-link,
+  html header .header-actions .hdr-user .auth-link{min-width:116px!important;}
+}
+/* اللوجو بمقاس واحد على الموبايل في كل الصفحات */
+@media (max-width:640px){
+  header>.logo img,header>a.logo img{height:22px!important;width:auto!important;max-width:none!important;}
+  /* صندوق اللوجو بمقاس ثابت عشان ارتفاع الهيدر ما يتغيرش بين الصفحات */
+  header>.logo,header>a.logo{display:flex!important;align-items:center!important;height:22px!important;line-height:1!important;font-size:0!important;}
+}
+
+/* ===== لينك الأكشن في الهيدر: نسخة واحدة حتى لو الصفحة بتلفّه في .hdr-user أو بتحط .tech-dash ===== */
+header .header-actions .hdr-user{display:flex!important;align-items:center!important;gap:8px!important;}
+html header .header-actions .hdr-user .login-link,
+html header .header-actions .hdr-user .auth-link,
+html header .header-actions .hdr-user .header-btn,
+html header .header-actions .tech-dash,
+html header .header-actions #techDashLink{
+  box-sizing:border-box!important;
+  height:44px!important;min-height:44px!important;
+  padding:0 16px!important;margin:0!important;
+  border:2px solid #E4DBF7!important;border-radius:12px!important;
+  background:#fff!important;color:#3F1676!important;
+  font-family:inherit!important;font-size:14.5px!important;font-weight:800!important;line-height:1!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  white-space:nowrap!important;text-decoration:none!important;
+}
+header .header-actions .hdr-user .header-btn{background:#f49b36!important;border-color:#f49b36!important;color:#fff!important;}
+header .header-actions .hdr-user .login-link:hover,
+header .header-actions .hdr-user .auth-link:hover,
+header .header-actions .tech-dash:hover{background:#F1EAFE!important;border-color:#3F1676!important;color:#3F1676!important;}
+@media (max-width:640px){
+  header .header-actions .hdr-user{gap:5px!important;}
+  html header .header-actions .hdr-user .login-link,
+  html header .header-actions .hdr-user .auth-link,
+  html header .header-actions .tech-dash,
+  html header .header-actions #techDashLink{height:40px!important;min-height:40px!important;padding:0 13px!important;font-size:13px!important;border-radius:11px!important;}
+}
 
 .bell-btn{position:relative;}
 .tb-tabs{max-width:100vw!important;box-sizing:border-box!important;}
@@ -646,13 +733,7 @@ header>.header-actions>.tb-back svg{width:18px!important;height:18px!important;d
 
 @media (max-width:640px){
   header>.header-actions{gap:6px!important;}
-  html.tb-has-back header>.header-actions{gap:5px!important;}
   /* اللوجو بنفس المقاس في كل الصفحات على الموبايل (كان بيكبر في order.html ويزنق السهم) */
-  html.tb-has-back header>.logo img,
-  html.tb-has-back header>a.logo img{max-height:24px!important;width:auto!important;}
-  html.tb-has-back header>.header-actions>a.auth-link,
-  html.tb-has-back header>.header-actions>a.login-link,
-  html.tb-has-back header>.header-actions>a.tb-auth{padding:0 11px!important;font-size:12.5px!important;flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;}
   header>.header-actions>a.header-btn{display:none!important;}
   header>.header-actions>a.auth-link,
   header>.header-actions>a.login-link,
@@ -661,21 +742,12 @@ header>.header-actions>.tb-back svg{width:18px!important;height:18px!important;d
   header>.header-actions>.bell-btn{width:40px!important;height:40px!important;min-height:40px!important;border-radius:11px!important;}
   header>.header-actions>.pwa-install,
   header>.header-actions>.pwaInstall{height:40px!important;min-height:40px!important;padding:0 12px!important;font-size:12.5px!important;border-radius:11px!important;}
-  header>.header-actions>.tb-back{width:40px!important;height:40px!important;min-height:40px!important;border-radius:50%!important;}
-  header>.header-actions>.tb-back svg{width:17px!important;height:17px!important;}
 }
 @media (max-width:430px){
   /* الموبايل الصغير: اللوجو بنفس المقاس في كل الصفحات + زرار التثبيت أيقونة بس
      عشان الهيدر ما يتزحلقش بره الشاشة (order.html كان بيكبر فيه اللوجو) */
   header>.logo img,header>a.logo img{max-height:24px!important;width:auto!important;}
   /* ومع سهم الرجوع كمان: اللوجو يقدر يقصّر شوية بدل ما يزق الأزرار بره الشاشة */
-  html.tb-has-back header>.logo,
-  html.tb-has-back header>a.logo{min-width:0!important;flex:0 1 auto!important;overflow:hidden!important;}
-  html.tb-has-back header>.logo img,
-  html.tb-has-back header>a.logo img{max-width:100%!important;max-height:22px!important;width:auto!important;}
-  html.tb-has-back header>.header-actions{gap:4px!important;}
-  html.tb-has-back header>.header-actions>a.auth-link,
-  html.tb-has-back header>.header-actions>a.login-link{padding:0 10px!important;font-size:12px!important;}
   header>.header-actions>.pwa-install>span,
   header>.header-actions>.pwaInstall>span{display:none!important;}
   header>.header-actions>.pwa-install,
@@ -685,9 +757,6 @@ header>.header-actions>.tb-back svg{width:18px!important;height:18px!important;d
   header>.header-actions{gap:5px!important;}
   header>.header-actions>.nav-toggle,
   header>.header-actions>.bell-btn,
-  header>.header-actions>.tb-back{width:36px!important;height:36px!important;min-height:36px!important;}
-  header>.header-actions>.tb-back{width:34px!important;height:34px!important;min-height:34px!important;}
-}
 }
 .hb-name{display:block!important;text-align:center;}
 .hb-name .hb-nm{display:inline;}
