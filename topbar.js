@@ -1880,25 +1880,33 @@
 
   /* ===== البار السفلي: ٤ تابات (الرئيسية · الخدمات · الرسائل · العروض) =====
      بيظهر في صفحات التابات الأربعة بس — مش في لوحة التحكم ولا صفحات الحسابات. */
-  var TABCSS = ".tb-tabs{position:fixed;inset-inline:0;bottom:0;z-index:9300;display:flex;align-items:stretch;justify-content:space-around;gap:2px;background:rgba(255,255,255,.97);border-top:1px solid #EDE7FB;box-shadow:0 -6px 22px rgba(76,29,149,.10);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}" +
-    ".tb-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-decoration:none !important;color:#8A83A3 !important;font-size:10.5px;font-weight:800;border-radius:12px;min-height:46px;-webkit-tap-highlight-color:transparent;background:none !important;border:none !important;}" +
-    ".tb-tab .ti{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;}" +
+  /* RAISE: 'active' = القبة بتمشي مع التاب النشط · 'home' = الرئيسية دايمًا بارزة في النص */
+  var RAISE = 'active';
+
+  var TABCSS = ".tb-tabs{position:fixed;inset-inline:0;bottom:0;z-index:9300;display:flex;align-items:stretch;justify-content:space-around;gap:2px;background:rgba(255,255,255,.97);border-top:1px solid #EDE7FB;box-shadow:0 -6px 22px rgba(76,29,149,.10);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:visible;}" +
+    ".tb-tab{flex:1 1 0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-decoration:none !important;color:#8A83A3 !important;font-size:10.5px;font-weight:800;border-radius:12px;min-height:46px;-webkit-tap-highlight-color:transparent;background:none !important;border:none !important;}" +
+    ".tb-tab .ti{position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;transition:transform .26s cubic-bezier(.34,1.45,.64,1),color .18s;}" +
     ".tb-tab .ti svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}" +
-    ".tb-tab b{font-size:10.5px;font-weight:800;line-height:1;}" +
+    ".tb-tab b{position:relative;z-index:2;font-size:10.5px;font-weight:800;line-height:1;transition:color .18s;}" +
     ".tb-tab.on{color:#4C1D95 !important;}" +
-    ".tb-tab.on .ti{background:#F1EAFE;border-radius:10px;}" +
-    ".tb-tab.on::after{content:'';width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
-    "html.tb-has-tabs body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));}" +
-    "@media (min-width:861px){.tb-tabs{inset-inline:auto;left:50%;transform:translateX(-50%);bottom:18px;width:auto;max-width:460px;border:1px solid #E4D8FB;border-radius:999px;padding:7px 10px;gap:4px;box-shadow:0 12px 34px rgba(76,29,149,.18);}" +
+    ".tb-tab.on::after{content:'';position:relative;z-index:2;width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
+    "@media (max-width:860px){" +".tb-tabs{box-sizing:border-box;-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;border:1px solid #EFE7FB;border-radius:28px;width:auto !important;max-width:none !important;left:10px;right:10px;inset-inline:10px;bottom:10px;padding:6px 8px 11px;box-shadow:0 18px 44px rgba(40,16,90,.30),0 4px 12px rgba(40,16,90,.14),inset 0 1px 0 #fff;}" +
+    ".tb-tab{padding:6px 2px;}.tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
+    ".tb-tab.tb-up .ti{background:linear-gradient(150deg,#8B5CF6 0%,#5B21B6 55%,#4C1D95 100%);color:#fff;transform:translateY(-14px);box-shadow:0 8px 18px rgba(76,29,149,.42),inset 0 1px 0 rgba(255,255,255,.35);}" +
+    ".tb-tab.tb-up b{color:#4C1D95;}.tb-tab.on::after{display:none;}" +
+    "html.tb-has-tabs body{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));}" + "}" +
+    "@media (min-width:861px){.tb-tabs{inset-inline:auto;left:50%;transform:translateX(-50%);bottom:18px;width:auto;max-width:520px;border:1px solid #E4D8FB;border-radius:999px;padding:7px 10px;gap:4px;box-shadow:0 12px 34px rgba(76,29,149,.18);}" +
     ".tb-tab{flex:0 0 auto;flex-direction:row;gap:7px;padding:8px 16px;border-radius:999px;min-height:0;}" +
     ".tb-tab b{font-size:12.5px;}.tb-tab.on{background:#F1EAFE !important;}.tb-tab.on::after{display:none;}" +
+    ".tb-tab.tb-up .ti{transform:none;color:inherit;}" +
     "html.tb-has-tabs body{padding-bottom:84px;}}";
 
   var TABS = [
-    { t: 'الرئيسية', h: 'index.html',    p: ['', 'index.html'],    d: 'M3 10.6 12 3l9 7.6M5.5 9.6V21h13V9.6' },
-    { t: 'الخدمات',  h: 'services.html', p: ['services.html'],     d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
-    { t: 'الرسائل',  h: 'messages.html', p: ['messages.html'],     d: 'M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z' },
-    { t: 'العروض',   h: 'offers.html',   p: ['offers.html'],       d: 'M20.6 12.3 12.3 20.6a2 2 0 0 1-2.8 0L3.4 14.5a2 2 0 0 1-.6-1.4V4.6a1.2 1.2 0 0 1 1.2-1.2h8.5a2 2 0 0 1 1.4.6l6.7 6.7a1.2 1.2 0 0 1 0 1.6z' }
+    { t: 'العروض',    h: 'offers.html',   p: ['offers.html'],   d: 'M20.9 12.1 12.2 20.8a2.1 2.1 0 0 1-2.9 0L3.3 14.8a2.1 2.1 0 0 1-.6-1.5V4.4c0-.7.6-1.3 1.3-1.3h8.9c.6 0 1.1.2 1.5.6l6.5 6.5c.4.4.4 1 0 1.4ZM7.6 8.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z' },
+    { t: 'الخدمات',   h: 'services.html', p: ['services.html'],  d: 'M3 3h7.6v7.6H3Zm10.4 0H21v7.6h-7.6ZM3 13.4h7.6V21H3Zm10.4 0H21V21h-7.6Z' },
+    { t: 'الرئيسية',  h: 'index.html',    p: ['', 'index.html'], mid: true, d: 'M12.2 2.6 1.9 11.7h3.2v9.4h5.4v-5.6h3.2v5.6h5.4v-9.4h3.2Z' },
+    { t: 'الرسائل',   h: 'messages.html', p: ['messages.html'],  d: 'M20.2 2.4H3.8A1.9 1.9 0 0 0 2 4.3v17.1l3.8-3.8h14.4a1.9 1.9 0 0 0 1.9-1.9V4.3a1.9 1.9 0 0 0-1.9-1.9ZM7 9.4h10v1.9H7Zm0 4h7v1.9H7Z' },
+    { t: 'البروفايل', h: 'profile-posts.html', p: ['profile-posts.html', 'user-profile.html'], d: 'M12 11.5a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4.2 0-7.6 2.2-7.6 5v1.6h15.2v-1.6c0-2.8-3.4-5-7.6-5Z' }
   ];
 
   function buildTabs() {
@@ -1922,9 +1930,10 @@
       nav.setAttribute('aria-label', 'تنقل سريع');
       TABS.forEach(function (it) {
         var a = document.createElement('a');
-        a.className = 'tb-tab' + (it === hit ? ' on' : '');
+        a.className = 'tb-tab' + (it === hit ? ' on' : '') + (it.mid ? ' tb-mid' : '');
         a.href = it.h;
         if (it === hit) a.setAttribute('aria-current', 'page');
+        if ((RAISE === 'active' && it === hit) || (RAISE === 'home' && it.mid)) a.className += ' tb-up';
         a.innerHTML = '<span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + it.d + '"/></svg></span><b>' + it.t + '</b>';
         nav.appendChild(a);
       });
@@ -2161,3 +2170,4 @@
   else boot();
   window.addEventListener('load', function () { try { linkLogo(); } catch (e) {} });
 })();
+s
