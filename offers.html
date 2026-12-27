@@ -1461,7 +1461,7 @@
      الأولوية لـ offers_live (الحساب جوه الداتا)، ولو لسه مش متنزّل نفلتر على الجدول. */
   async function liveOffers(c, cols, lim) {
     function q(tbl, strict) {
-      var b = c.from(tbl).select(cols).eq('is_active', true);
+      var b = c.from(tbl).select(cols).eq('is_active', true).eq('status', 'approved');
       if (strict) b = b.eq('status', 'approved').gt('expires_at', new Date().toISOString());
       return b.order('featured', { ascending: false })
               .order('sort_order', { ascending: true })

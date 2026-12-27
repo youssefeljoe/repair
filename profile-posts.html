@@ -80,6 +80,24 @@ function devErr(e) {
   .cmp-send:disabled { opacity:.55; cursor:default; }
   .cmp-note { font-size:12px; color:#8A83A3; margin-top:8px; }
   .cmp-note.err { color:#b91c1c; }
+  .cmp-kinds { display:flex; gap:8px; margin-bottom:10px; }
+  .ck { border:1.5px solid #E4DBF7; background:#fff; color:#3F1676; border-radius:999px; padding:7px 16px; font-family:inherit; font-weight:800; font-size:12.5px; cursor:pointer; }
+  .ck.on { background:#3F1676; color:#fff; border-color:#3F1676; }
+  #offerFields { margin-bottom:10px; }
+  .of-in { width:100%; border:1px solid #E4DBF7; border-radius:12px; padding:10px 12px; font-family:inherit; font-size:13.5px; color:#17243b; background:#FCFBFF; margin-bottom:8px; }
+  .of-in:focus { outline:none; border-color:#3F1676; background:#fff; }
+  .of-row { display:flex; gap:8px; }
+  .of-row > * { flex:1; min-width:0; }
+  .of-hint { font-size:11.5px; color:#8A83A3; line-height:1.7; margin:0; }
+  .myoff { background:#fff; border:1px solid #EDE7FB; border-radius:16px; padding:14px; margin-bottom:16px; }
+  .myoff h4 { font-size:13.5px; color:#2E115E; margin:0 0 10px; }
+  .myoff .it { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 0; border-top:1px solid #F3EEFC; font-size:12.5px; color:#22153D; }
+  .myoff .it:first-of-type { border-top:none; }
+  .myoff .st { font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; }
+  .myoff .st.wait { background:#FEF3C7; color:#92400E; }
+  .myoff .st.ok { background:#DCFCE7; color:#166534; }
+  .myoff .st.no { background:#FEE2E2; color:#991B1B; }
+  .myoff .why { color:#8A83A3; font-size:11.5px; }
   .cmp-files { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .cmp-chip { display:inline-flex; align-items:center; gap:6px; background:#F3EDFF; color:#3F1676; border-radius:8px; padding:5px 9px; font-size:11.5px; font-weight:700; max-width:100%; }
   .cmp-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:150px; }
@@ -173,6 +191,26 @@ function devErr(e) {
           <small>انشر حاجة جديدة</small>
         </div>
       </div>
+      <div class="cmp-kinds" id="cmpKinds">
+        <button type="button" class="ck on" data-kind="post">بوست عادي</button>
+        <button type="button" class="ck" data-kind="offer">عرض</button>
+      </div>
+      <div id="offerFields" hidden>
+        <input type="text" id="ofTitle" class="of-in" maxlength="80" placeholder="عنوان العرض — مثال: خصم ١٥٪ على صيانة الغسالات">
+        <div class="of-row">
+          <input type="text" id="ofDiscount" class="of-in" maxlength="20" placeholder="الخصم (15% أو 100 جنيه)">
+          <select id="ofDays" class="of-in">
+            <option value="1">يوم واحد</option>
+            <option value="2">يومين</option>
+            <option value="3">٣ أيام</option>
+            <option value="4">٤ أيام</option>
+            <option value="5">٥ أيام</option>
+            <option value="6">٦ أيام</option>
+            <option value="7" selected>٧ أيام (الأقصى)</option>
+          </select>
+        </div>
+        <p class="of-hint">العرض بيتبعت للإدارة الأول. بيظهر في البروفايل وصفحة العروض و«الرائج» بعد الموافقة، وأقصى مدة ٧ أيام. من غير أرقام تليفون أو لينكات — التواصل من الموقع.</p>
+      </div>
       <textarea id="postBody" placeholder="اكتب حاجة… نص، صورة، أو ملف" maxlength="4000"></textarea>
       <div class="cmp-files" id="cmpFiles"></div>
       <div class="cmp-bar">
@@ -191,6 +229,8 @@ function devErr(e) {
       <div class="cmp-note" id="cmpNote"></div>
     </div>
   </div>
+
+  <div id="myOffersBox" class="myoff" hidden></div>
 
   <div id="lockBox" hidden>
     <div class="lockcard">
@@ -323,11 +363,133 @@ function devErr(e) {
   document.getElementById('fileImg').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
   document.getElementById('fileDoc').addEventListener('change', function () { addFiles(this.files); this.value = ''; });
 
+  /* ================== نوع النشر: بوست أو عرض ================== */
+  var kind = 'post';
+  var kindBtns = document.querySelectorAll('#cmpKinds .ck');
+  [].forEach.call(kindBtns, function (b) {
+    b.addEventListener('click', function () {
+      kind = b.getAttribute('data-kind') === 'offer' ? 'offer' : 'post';
+      [].forEach.call(kindBtns, function (x) { x.classList.toggle('on', x === b); });
+      document.getElementById('offerFields').hidden = (kind !== 'offer');
+      var ta = document.getElementById('postBody');
+      ta.placeholder = kind === 'offer'
+        ? 'اكتب تفاصيل العرض… من غير أرقام تليفون أو لينكات'
+        : 'اكتب حاجة… نص، صورة، أو ملف';
+      note('');
+    });
+  });
+
+  var OFMSG = {
+    no_session: 'الجلسة انتهت — سجّل دخول تاني.',
+    not_publisher: 'العروض متاحة للفنيين والمراكز والإدارة بس.',
+    one_active: 'عندك عرض شغال أو مستني موافقة — لازم يخلص أو يتسحب الأول.',
+    weekly_limit: 'ينفع عرض واحد كل ٧ أيام.',
+    duplicate: 'فيه عرض بنفس العنوان اتنشر قبل كده.',
+    'العنوان قصير جدًا': 'عنوان العرض قصير — ٥ حروف على الأقل.',
+    'نص العرض قصير جدًا': 'نص العرض قصير — ١٥ حرف على الأقل.',
+    'ممنوع أرقام تليفون في العرض': 'ممنوع أرقام تليفون في العرض — التواصل من الموقع.',
+    'ممنوع لينكات في العرض': 'ممنوع لينكات في العرض.',
+    'التواصل يبقى من الموقع': 'سيب التواصل من الموقع — من غير واتساب أو تليجرام.',
+    'فيه كلام ممنوع': 'فيه كلام ممنوع في العرض.'
+  };
+
+  async function submitOffer(btn, body) {
+    var title = (document.getElementById('ofTitle').value || '').trim();
+    var disc = (document.getElementById('ofDiscount').value || '').trim();
+    var days = parseInt(document.getElementById('ofDays').value, 10) || 7;
+    if (title.length < 5) { note('اكتب عنوان للعرض (٥ حروف على الأقل).', true); return; }
+    if (body.length < 15) { note('نص العرض قصير — اكتب ١٥ حرف على الأقل.', true); return; }
+    if (/[0-9٠-٩]{7,}/.test(body + ' ' + title)) { note('ممنوع أرقام تليفون في العرض — التواصل من الموقع.', true); return; }
+    if (/(https?:\/\/|www\.|wa\.me|t\.me|\.com)/i.test(body + ' ' + title)) { note('ممنوع لينكات في العرض.', true); return; }
+
+    btn.disabled = true;
+    note('بنبعت العرض…');
+    try {
+      var imgUrl = null;
+      var imgFile = null;
+      for (var k = 0; k < picked.length; k++) {
+        if (/^image\//.test(String(picked[k].type || ''))) { imgFile = picked[k]; break; }
+      }
+      if (imgFile) {
+        var path = me.id + '/offers/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' +
+                   String(imgFile.name).replace(/[^\w.\-]+/g, '_');
+        var up = await sb.storage.from('post-images').upload(path, imgFile, { upsert: false });
+        if (up && up.error) throw up.error;
+        var pub = sb.storage.from('post-images').getPublicUrl(path);
+        imgUrl = (pub && pub.data && pub.data.publicUrl) || null;
+      }
+      var r = await sb.rpc('offer_submit', {
+        p_title: title,
+        p_body: body,
+        p_discount: disc || null,
+        p_days: days,
+        p_image: imgUrl
+      });
+      if (r && r.error) throw r.error;
+      var j = (r && r.data) || {};
+      if (!j.ok) {
+        note(OFMSG[j.error] || ('مش قادر أبعت العرض. ' + (j.error || '')), true);
+        btn.disabled = false;
+        return;
+      }
+      document.getElementById('postBody').value = '';
+      document.getElementById('ofTitle').value = '';
+      document.getElementById('ofDiscount').value = '';
+      picked = []; renderChips();
+      note(j.status === 'approved' ? 'اتنشر العرض ✓' : 'عرضك مستني موافقة الإدارة — هيظهر أول ما يتوافق عليه.');
+      loadMyOffers();
+    } catch (e) {
+      note('مش قادر أبعت العرض دلوقتي.' + devErr(e), true);
+    }
+    btn.disabled = false;
+  }
+
+  /* ================== عروضي (لصاحب البروفايل بس) ================== */
+  async function loadMyOffers() {
+    var box = document.getElementById('myOffersBox');
+    if (!box) return;
+    if (!me || String(profileOwnerId()) !== String(me.id)) { box.hidden = true; return; }
+    var r = null;
+    try {
+      r = await sb.rpc('my_offers');
+    } catch (e) { r = null; }
+    if (!r || r.error) { box.hidden = true; return; }
+    var list = r.data || [];
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<h4>عروضي</h4>';
+    list.forEach(function (o) {
+      var st = 'wait', lbl = 'مستني موافقة';
+      if (o.status === 'approved' && o.is_active) { st = 'ok'; lbl = 'شغال'; }
+      else if (o.status === 'rejected') { st = 'no'; lbl = 'مرفوض'; }
+      else if (o.status === 'approved' && !o.is_active) { st = 'no'; lbl = 'خلص'; }
+      var it = document.createElement('div');
+      it.className = 'it';
+      var t = document.createElement('b');
+      t.textContent = o.title || '';
+      var tag = document.createElement('span');
+      tag.className = 'st ' + st;
+      tag.textContent = lbl;
+      it.appendChild(t);
+      it.appendChild(tag);
+      if (o.status === 'rejected' && o.reject_reason) {
+        var why = document.createElement('span');
+        why.className = 'why';
+        why.textContent = 'السبب: ' + o.reject_reason;
+        it.appendChild(why);
+      }
+      box.appendChild(it);
+    });
+  }
+
   document.getElementById('postBtn').addEventListener('click', async function () {
     if (!me) return;
     var btn = this;
     var body = document.getElementById('postBody').value.trim();
     if (!body && !picked.length) { note('اكتب حاجة أو اختار صورة/ملف الأول.', true); return; }
+
+    if (kind === 'offer') { await submitOffer(btn, body); return; }
+
     btn.disabled = true;
     note('بننشر…');
     try {
@@ -665,6 +827,9 @@ function devErr(e) {
     if (!sb) { document.getElementById('feed').innerHTML = '<div class="empty">محتاج نت… جرّب تحديث الصفحة.</div>'; return; }
     await loadMe();
     await loadFeed();
+    loadMyOffers();
+    var ob = document.querySelector('#cmpKinds .ck[data-kind="offer"]');
+    if (ob && !(myProfile && myProfile.tech)) ob.style.display = 'none';
   })();
 })();
 </script>
