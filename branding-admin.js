@@ -117,7 +117,7 @@
     var ctx = canvas.getContext('2d');
 
     // خلفية بلون الموقع عشان الأيقونة تبان على أي لانشر
-    ctx.fillStyle = '#4C1D95';
+    ctx.fillStyle = '#3F1676';
     ctx.fillRect(0, 0, size, size);
 
     var box = Math.round(size * (1 - padRatio * 2));

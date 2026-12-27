@@ -64,15 +64,15 @@
     st.textContent = [
       '.pwa-install{',
       'display:none;align-items:center;justify-content:center;gap:6px;',
-      'background:#fff;color:#4C1D95;border:2px solid #E4DBF7;border-radius:10px;',
+      'background:#fff;color:#3F1676;border:2px solid #E4DBF7;border-radius:10px;',
       'height:42px;padding:0 14px;font-family:inherit;font-size:13px;font-weight:700;',
       'line-height:1;white-space:nowrap;cursor:pointer;',
       'box-shadow:0 2px 10px rgba(76,29,149,.05);transition:.18s;',
       '}',
       '.pwa-install:not([hidden]){display:inline-flex;}',
-      '.pwa-install:hover{background:#F7F3FF;border-color:#4C1D95;}',
+      '.pwa-install:hover{background:#F7F3FF;border-color:#3F1676;}',
       '.pwa-install:active{transform:translateY(1px);}',
-      '.pwa-install:focus-visible{outline:2px solid #4C1D95;outline-offset:2px;}',
+      '.pwa-install:focus-visible{outline:2px solid #3F1676;outline-offset:2px;}',
       '.pwa-install svg{flex:0 0 auto;}',
       '@media (max-width:640px){.pwa-install{height:42px;padding:0 10px;font-size:12px;}}'
     ].join('');
@@ -119,7 +119,7 @@
     box.style.cssText = [
       'position:fixed', 'left:50%', 'bottom:22px', 'transform:translateX(-50%)',
       'z-index:2147483000', 'width:330px', 'max-width:calc(100vw - 28px)',
-      'background:#fff', 'color:#3B1578', 'border:1px solid #E4DBF7',
+      'background:#fff', 'color:#2E115E', 'border:1px solid #E4DBF7',
       'border-radius:14px', 'box-shadow:0 18px 46px rgba(76,29,149,.22)',
       'padding:14px 16px', 'font-family:Arial,sans-serif', 'font-size:14px',
       'line-height:1.7', 'text-align:right', 'direction:rtl'
@@ -127,7 +127,7 @@
 
     var head = document.createElement('b');
     head.textContent = 'ثبّت REPAIR على شاشتك';
-    head.style.cssText = 'display:block;margin-bottom:6px;color:#4C1D95;font-size:15px';
+    head.style.cssText = 'display:block;margin-bottom:6px;color:#3F1676;font-size:15px';
 
     var body = document.createElement('span');
     body.textContent = message;

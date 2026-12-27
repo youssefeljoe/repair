@@ -11,7 +11,7 @@ html {
 
 body {
     background: #F7F3FF;
-    color: #4C1D95;
+    color: #3F1676;
     direction: rtl;
 }
 
@@ -28,7 +28,7 @@ header {
 .logo {
     font-size: 30px;
     font-weight: bold;
-    color: #4C1D95;
+    color: #3F1676;
     letter-spacing: 1px;
 }
 
@@ -43,7 +43,7 @@ nav {
 
 nav a {
     text-decoration: none;
-    color: #4C1D95;
+    color: #3F1676;
     font-size: 15px;
 }
 
@@ -100,7 +100,7 @@ nav a {
 }
 
 .image-box {
-    background: #4C1D95;
+    background: #3F1676;
     color: white;
     padding: 65px 35px;
     border-radius: 25px;
@@ -184,7 +184,7 @@ nav a {
 /* Footer */
 
 footer {
-    background: #4C1D95;
+    background: #3F1676;
     color: white;
     text-align: center;
     padding: 25px;
@@ -344,7 +344,7 @@ footer {
 }
 
 .request-card h3 {
-    color: #4C1D95;
+    color: #3F1676;
     margin-bottom: 12px;
 }
 
@@ -388,7 +388,7 @@ footer {
 }
 
 .details-btn {
-    background: #4C1D95;
+    background: #3F1676;
     color: white;
 }
 
@@ -418,8 +418,8 @@ footer {
 }
 
 .filter-btn.active {
-  background: #3B1578;
-  border-color: #3B1578;
+  background: #2E115E;
+  border-color: #2E115E;
   color: #fff;
 }
 
@@ -451,7 +451,7 @@ footer {
 
 .card-name {
   font-weight: 700;
-  color: #3B1578;
+  color: #2E115E;
   font-size: 15px;
 }
 
@@ -490,7 +490,7 @@ footer {
   cursor: pointer;
 }
 
-.btn-accept { background: #EFE6FF; color: #3B1578; }
+.btn-accept { background: #EFE6FF; color: #2E115E; }
 .btn-done { background: #e6f7ec; color: #15803d; }
 .btn-delete { background: #fdeaea; color: #b91c1c; }
 .search-input {
@@ -526,7 +526,7 @@ footer {
   color: #b91c1c;
 }
 
-.status-badge.status-new { background: #EFE6FF; color: #3B1578; }
+.status-badge.status-new { background: #EFE6FF; color: #2E115E; }
 .status-badge.status-accepted { background: #fef3e2; color: #b45309; }
 .status-badge.status-done { background: #e7f6ee; color: #15803d; }
 .status-badge.status-cancelled { background: #f1f5f9; color: #6B6480; }

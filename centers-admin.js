@@ -154,7 +154,7 @@
     st.textContent = '.ctr-logo{display:flex;gap:12px;align-items:center;margin:12px 0 4px}' +
       '.ctr-logo-prev{width:76px;height:56px;border-radius:12px;background:#FBF9FF;border:1px dashed #E4DBF7;' +
       'display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto}' +
-      '.ctr-logo-prev.is-letter{font-size:22px;font-weight:700;color:#4C1D95;background:#EDE7FB;border-style:solid}' +
+      '.ctr-logo-prev.is-letter{font-size:22px;font-weight:700;color:#3F1676;background:#EDE7FB;border-style:solid}' +
       '.ctr-logo-prev img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}' +
       '.ctr-logo-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
       '.pend-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;border-top:1px solid #F1ECFA;padding:14px 0}' +
@@ -163,7 +163,7 @@
       '.pend-prev{display:flex;flex-direction:column;gap:4px;align-items:center}' +
       '.pend-lbl{font-size:10.5px;font-weight:700;color:#8A83A3}' +
       '.pend-info{flex:1 1 220px;min-width:0}' +
-      '.pend-name{font-weight:700;color:#3B1578;font-size:15px;margin-bottom:2px}' +
+      '.pend-name{font-weight:700;color:#2E115E;font-size:15px;margin-bottom:2px}' +
       '.pend-row .cn-add{margin-top:8px}' +
       '.cn-mini.ok{border-color:#15803d;color:#15803d}';
     (document.head || document.documentElement).appendChild(st);
@@ -265,7 +265,7 @@
       // ---------- رأس الكارت ----------
       var head = el('div', 'head');
       var nm = el('div', '', c.name || 'مركز');
-      nm.style.cssText = 'font-weight:700;color:#3B1578;font-size:16px;';
+      nm.style.cssText = 'font-weight:700;color:#2E115E;font-size:16px;';
       head.appendChild(nm);
       head.appendChild(el('span', 'state ' + (c.user_id ? 'on' : 'off'),
         c.user_id ? 'مربوط بحساب ✓' : 'لسه محدش سجل'));

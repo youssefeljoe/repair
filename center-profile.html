@@ -25,7 +25,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3F1676"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>REPAIR | ملف المركز</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -35,15 +35,15 @@
     display:flex; align-items:center; justify-content:space-between; gap:12px;
     padding:16px 6%; background:#fff; border-bottom:1px solid #EFEAF9;
   }
-  .logo { font-size:24px; font-weight:700; color:#4C1D95; letter-spacing:1px; }
+  .logo { font-size:24px; font-weight:700; color:#3F1676; letter-spacing:1px; }
   .logo span { color:#f49b36; }
   .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:nowrap; }
   .bell-btn {
-    flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#4C1D95;
+    flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#3F1676;
     width:42px; height:42px; border-radius:10px; display:flex; align-items:center;
     justify-content:center; cursor:pointer; transition:.18s; text-decoration:none;
   }
-  .bell-btn:hover { border-color:#4C1D95; }
+  .bell-btn:hover { border-color:#3F1676; }
 
   main { max-width:720px; margin:0 auto; padding:24px 16px 60px; }
   .card { background:#fff; border:1px solid #EFEAF9; border-radius:20px; box-shadow:0 6px 24px rgba(76,29,149,.07); padding:24px; }
@@ -51,19 +51,19 @@
   .top { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
   .avatar {
     width:84px; height:84px; border-radius:20px; overflow:hidden; flex:0 0 auto;
-    background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center;
+    background:#EDE7FB; color:#3F1676; display:flex; align-items:center; justify-content:center;
     font-size:32px; font-weight:700; border:3px solid #F3EDFF;
   }
   .avatar img { width:100%; height:100%; object-fit:contain; background:#fff; display:block; }
   .avatar.has-logo { width:176px; height:84px; }
   .who { flex:1; min-width:180px; }
-  .who h1 { font-size:21px; color:#3B1578; margin-bottom:4px; display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+  .who h1 { font-size:21px; color:#2E115E; margin-bottom:4px; display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
   .who .spec { color:#6B6480; font-size:13.5px; line-height:1.9; }
   .stars { color:#f49b36; font-size:17px; letter-spacing:2px; margin-top:8px; }
   .stars small { color:#94a3b8; font-size:12px; letter-spacing:0; margin-inline-start:6px; }
 
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
-  .chip { background:#F5F1FF; color:#4C1D95; border:1px solid #E4DBF7; border-radius:999px; padding:6px 12px; font-size:12.5px; font-weight:700; }
+  .chip { background:#F5F1FF; color:#3F1676; border:1px solid #E4DBF7; border-radius:999px; padding:6px 12px; font-size:12.5px; font-weight:700; }
   .chip.off { background:#F1F5F9; color:#64748B; border-color:#E2E8F0; }
 
   .bio { margin-top:18px; color:#334155; font-size:14px; line-height:2; white-space:pre-line; }
@@ -71,29 +71,29 @@
 
   .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:12px; margin-top:20px; }
   .stat { background:#FBF9FF; border:1px solid #EFEAF9; border-radius:14px; padding:14px; text-align:center; }
-  .stat b { display:block; font-size:20px; color:#3B1578; }
+  .stat b { display:block; font-size:20px; color:#2E115E; }
   .stat span { font-size:12px; color:#6B6480; }
 
   .acts { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; }
   .btn { flex:1; min-width:150px; text-align:center; text-decoration:none; font-family:inherit; font-size:15px; font-weight:700; padding:14px 18px; border-radius:12px; cursor:pointer; border:none; }
   .btn.main { background:#f49b36; color:#fff; }
-  .btn.line { background:#fff; color:#4C1D95; border:2px solid #4C1D95; }
+  .btn.line { background:#fff; color:#3F1676; border:2px solid #3F1676; }
   .btn:disabled { opacity:.6; cursor:default; }
 
   .note { margin-top:16px; font-size:12.5px; color:#8A83A3; line-height:1.9; text-align:center; }
   .state { text-align:center; padding:50px 10px; color:#6B6480; font-size:14px; line-height:2; }
-  .state a { color:#4C1D95; font-weight:700; }
+  .state a { color:#3F1676; font-weight:700; }
   .empty { color:#94a3b8; font-size:13.5px; line-height:1.9; padding:6px 0; }
 
   /* ===== خانة الفنيين ===== */
   .team-toggle {
     display:flex; align-items:center; gap:10px; width:100%; background:#F7F3FF; border:1px solid #E4DBF7;
     border-radius:14px; padding:14px 16px; font-family:inherit; font-size:15px; font-weight:800;
-    color:#3B1578; cursor:pointer; text-align:start;
+    color:#2E115E; cursor:pointer; text-align:start;
   }
   .team-toggle:hover { background:#F1EBFF; }
-  .team-toggle .team-count { color:#6D28D9; font-size:13px; font-weight:700; }
-  .team-toggle .chev { margin-inline-start:auto; color:#6D28D9; font-size:18px; transition:transform .2s; display:inline-block; }
+  .team-toggle .team-count { color:#551EAC; font-size:13px; font-weight:700; }
+  .team-toggle .chev { margin-inline-start:auto; color:#551EAC; font-size:18px; transition:transform .2s; display:inline-block; }
   .team-toggle[aria-expanded="true"] .chev { transform:rotate(-90deg); }
   .team-box { display:none; margin-top:14px; }
   .team-box.open { display:block; }
@@ -102,14 +102,14 @@
     display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #E9E1FB;
     border-radius:14px; padding:10px 12px; text-decoration:none; margin-bottom:8px;
   }
-  .tech-mini:hover { border-color:#C9B6F5; }
+  .tech-mini:hover { border-color:#8E66EA; }
   .tech-mini .tm-av {
-    width:42px; height:42px; border-radius:50%; background:#EDE7FB; color:#4C1D95;
+    width:42px; height:42px; border-radius:50%; background:#EDE7FB; color:#3F1676;
     display:flex; align-items:center; justify-content:center; font-weight:700; flex:0 0 auto; overflow:hidden;
   }
   .tech-mini .tm-av img { width:100%; height:100%; object-fit:cover; display:block; }
   .tech-mini .tm-body { flex:1; min-width:0; }
-  .tech-mini .tm-name { font-size:13.5px; font-weight:700; color:#3B1578; display:flex; align-items:center; }
+  .tech-mini .tm-name { font-size:13.5px; font-weight:700; color:#2E115E; display:flex; align-items:center; }
   .tech-mini .tm-sub { font-size:11.5px; color:#8A83A3; margin-top:2px; }
   .tech-mini .tm-code { font-size:11px; color:#9A93B0; font-weight:700; letter-spacing:.4px; margin-top:2px; }
 </style>
@@ -117,32 +117,32 @@
 /* ===== تعليقات واقتراحات ===== */
   .cmt-card { margin-top:18px; }
   .cmt-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
-  .cmt-head h2 { font-size:17px; color:#3B1578; }
-  .cmt-count { background:#F5F1FF; color:#4C1D95; border:1px solid #E4DBF7; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; }
+  .cmt-head h2 { font-size:17px; color:#2E115E; }
+  .cmt-count { background:#F5F1FF; color:#3F1676; border:1px solid #E4DBF7; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; }
   .cmt-empty { color:#8A83A3; font-size:13.5px; line-height:1.9; padding:6px 0 2px; }
   .cmt-item { border-top:1px solid #F1ECFA; padding:14px 0 4px; }
   .cmt-item:first-of-type { border-top:none; }
   .cmt-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
-  .cmt-av { flex:0 0 auto; width:30px; height:30px; border-radius:50%; overflow:hidden; background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; }
+  .cmt-av { flex:0 0 auto; width:30px; height:30px; border-radius:50%; overflow:hidden; background:#EDE7FB; color:#3F1676; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; }
   .cmt-av img { width:100%; height:100%; object-fit:cover; display:block; }
-  .cmt-who { font-weight:800; color:#3B1578; font-size:13.5px; }
+  .cmt-who { font-weight:800; color:#2E115E; font-size:13.5px; }
   .cmt-role { background:#FFF4E5; color:#B45309; border:1px solid #F8D8A8; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:800; }
   .cmt-when { color:#94a3b8; font-size:11.5px; margin-inline-start:auto; }
   .cmt-body { color:#334155; font-size:13.5px; line-height:2; white-space:pre-line; }
   .cmt-reply { margin:10px 0 0 0; padding-inline-start:14px; border-inline-start:3px solid #E4DBF7; }
   .cmt-reply .cmt-who { font-size:13px; }
   .cmt-actions { margin-top:8px; display:flex; align-items:center; gap:16px; }
-  .cmt-mini { background:none; border:none; color:#6D28D9; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; padding:4px 0; }
+  .cmt-mini { background:none; border:none; color:#551EAC; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; padding:4px 0; }
   .cmt-form { margin-top:16px; border-top:1px solid #F1ECFA; padding-top:14px; }
   .cmt-form textarea { width:100%; min-height:90px; border:1.5px solid #E4DBF7; border-radius:12px; padding:12px; font-family:inherit; font-size:13.5px; line-height:1.9; resize:vertical; background:#FDFCFF; }
-  .cmt-form textarea:focus { outline:none; border-color:#C4B5FD; }
+  .cmt-form textarea:focus { outline:none; border-color:#7C5BFB; }
   .cmt-row { display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
-  .cmt-send { background:#4C1D95; color:#fff; border:none; border-radius:10px; padding:11px 18px; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; }
+  .cmt-send { background:#3F1676; color:#fff; border:none; border-radius:10px; padding:11px 18px; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; }
   .cmt-send:disabled { opacity:.6; cursor:default; }
   .cmt-msg { font-size:12.5px; font-weight:700; }
-  .cmt-login { background:#FBF9FF; border:1px dashed #D8CCF5; border-radius:12px; padding:14px; text-align:center; font-size:13.5px; color:#4C1D95; font-weight:700; }
-  .cmt-login a { color:#4C1D95; }
-  .cmt-replying { background:#F5F1FF; border:1px solid #E4DBF7; border-radius:10px; padding:7px 10px; font-size:12px; color:#4C1D95; font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .cmt-login { background:#FBF9FF; border:1px dashed #D8CCF5; border-radius:12px; padding:14px; text-align:center; font-size:13.5px; color:#3F1676; font-weight:700; }
+  .cmt-login a { color:#3F1676; }
+  .cmt-replying { background:#F5F1FF; border:1px solid #E4DBF7; border-radius:10px; padding:7px 10px; font-size:12px; color:#3F1676; font-weight:700; display:flex; align-items:center; gap:8px; margin-bottom:8px; }
 </style>
 <style>
 /* توب بار الموبايل: صف واحد — اللوجو يمين، والتلات شرط ملزوقة على أقصى الشمال */
@@ -458,8 +458,8 @@
       if (!document.getElementById('cmtLikeCss')) {
         var st = document.createElement('style');
         st.id = 'cmtLikeCss';
-        st.textContent = '.cmt-like{min-width:44px;font-size:15px;font-weight:800;color:#6D28D9;padding:6px 10px;border-radius:10px}' +
-          '.cmt-like.on{color:#4C1D95;background:#F3EEFF}' +
+        st.textContent = '.cmt-like{min-width:44px;font-size:15px;font-weight:800;color:#551EAC;padding:6px 10px;border-radius:10px}' +
+          '.cmt-like.on{color:#3F1676;background:#F3EEFF}' +
           '.cmt-like:disabled{opacity:.6}';
         document.head.appendChild(st);
       }
@@ -606,7 +606,7 @@
         var chip = node('div', 'cmt-replying', 'بترد على تعليق');
         var cancel = node('button', '', 'إلغاء');
         cancel.type = 'button';
-        cancel.style.cssText = 'background:none;border:none;color:#4C1D95;font-family:inherit;font-weight:800;cursor:pointer';
+        cancel.style.cssText = 'background:none;border:none;color:#3F1676;font-family:inherit;font-weight:800;cursor:pointer';
         cancel.addEventListener('click', function () { replyTo = null; renderForm(); });
         chip.appendChild(cancel);
         formBox.appendChild(chip);

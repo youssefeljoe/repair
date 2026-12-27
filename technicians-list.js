@@ -20,7 +20,7 @@
         // (contain: بيتصغّر/يكبر من غير قص ومن غير تمديد، والاتجاه محفوظ).
         '.center-logo .cl-img{height:40px;width:auto;max-width:100%;max-height:100%;object-fit:contain;object-position:center;display:block;}',
         // لو المركز لسه من غير لوجو: دايرة الحرف بنفس ارتفاع اللوجوهات عشان الشريط يفضل متساوي
-        '.center-logo .cl-av{width:40px;height:40px;border-radius:50%;background:#EDE7FB;color:#4C1D95;' +
+        '.center-logo .cl-av{width:40px;height:40px;border-radius:50%;background:#EDE7FB;color:#3F1676;' +
             'border:2px solid #F3EDFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;overflow:hidden;}',
         // الموبايل: نفس الصندوق بمقاس أصغر عشان اتنين يبانوا مع بعض، واللوجو بنفس الارتفاع
         '@media (max-width:420px){' +

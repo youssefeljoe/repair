@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3F1676"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>REPAIR | ملفي الشخصي</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -11,13 +11,13 @@
   body { background:#f7f9fc; color:#17243b; padding:30px 16px 60px; }
   .wrap { max-width:560px; margin:0 auto; }
   .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
-  .back-home { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:50%; border:2px solid #E4DBF7; background:#fff; color:#4C1D95; text-decoration:none; flex:0 0 auto; }
-  .back-home:hover { border-color:#4C1D95; }
+  .back-home { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:50%; border:2px solid #E4DBF7; background:#fff; color:#3F1676; text-decoration:none; flex:0 0 auto; }
+  .back-home:hover { border-color:#3F1676; }
   .back-home svg { width:18px; height:18px; display:block; }
-  .top h1 { color:#4C1D95; font-size:22px; }
-  .top a { color:#4C1D95; font-weight:700; text-decoration:none; font-size:14px; }
+  .top h1 { color:#3F1676; font-size:22px; }
+  .top a { color:#3F1676; font-weight:700; text-decoration:none; font-size:14px; }
   .card { background:#fff; border:1px solid #E4DCF7; border-radius:14px; padding:22px; box-shadow:0 2px 10px rgba(76,29,149,.05); margin-bottom:16px; }
-  .card h2 { font-size:16px; color:#3B1578; margin-bottom:14px; }
+  .card h2 { font-size:16px; color:#2E115E; margin-bottom:14px; }
   label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
   input { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; }
   input:disabled { background:#f1f5f9; color:#64748b; }
@@ -26,7 +26,7 @@
   textarea { width:100%; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:15px; margin-bottom:14px; background:#fff; color:#17243b; resize:vertical; line-height:1.8; }
   button { padding:13px; border:none; border-radius:10px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
   button.main { width:100%; background:#f49b36; color:#fff; }
-  button.alt { width:100%; background:#fff; color:#4C1D95; border:2px solid #4C1D95; }
+  button.alt { width:100%; background:#fff; color:#3F1676; border:2px solid #3F1676; }
   button:disabled { opacity:.6; cursor:default; }
   .msg { margin-top:12px; font-size:14px; text-align:center; line-height:1.6; }
   .avatar-box { text-align:center; margin-bottom:14px; }
@@ -36,12 +36,12 @@
   select:disabled { background:#f1f5f9; color:#94a3b8; }
   .tag-box { display:flex; flex-wrap:wrap; gap:8px; align-items:center; border:1px solid #d8e0ee; border-radius:10px; padding:10px; margin-bottom:14px; background:#fff; }
   .tag-box input { flex:1 1 130px; border:none; outline:none; margin:0; padding:4px 2px; font-size:15px; background:transparent; min-width:110px; color:#17243b; }
-  .tag { display:inline-flex; align-items:center; gap:6px; background:#EDE7FB; color:#4C1D95; border:1px solid #d9cdf5; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
-  .tag button { border:none; background:transparent; color:#8b7ab8; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; min-width:28px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; }
+  .tag { display:inline-flex; align-items:center; gap:6px; background:#EDE7FB; color:#3F1676; border:1px solid #d9cdf5; border-radius:999px; padding:5px 10px; font-size:13px; font-weight:600; }
+  .tag button { border:none; background:transparent; color:#68549D; cursor:pointer; font-size:16px; line-height:1; padding:0; font-family:inherit; min-width:28px; min-height:28px; display:inline-flex; align-items:center; justify-content:center; }
   .tag button:hover { color:#b91c1c; }
-  .tag .tag-yrs { flex:0 0 52px; width:52px; min-width:52px; border:1px solid #d9cdf5; border-radius:8px; padding:2px 4px; margin:0; font-family:inherit; font-size:12.5px; text-align:center; background:#fff; color:#4C1D95; -moz-appearance:textfield; }
+  .tag .tag-yrs { flex:0 0 52px; width:52px; min-width:52px; border:1px solid #d9cdf5; border-radius:8px; padding:2px 4px; margin:0; font-family:inherit; font-size:12.5px; text-align:center; background:#fff; color:#3F1676; -moz-appearance:textfield; }
   .tag .tag-yrs::-webkit-outer-spin-button, .tag .tag-yrs::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
-  .tag .tag-u { font-size:11.5px; color:#8b7ab8; font-weight:700; }
+  .tag .tag-u { font-size:11.5px; color:#68549D; font-weight:700; }
 
   /* ===== أعمالي (صور الشغل) ===== */
   .pf-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
@@ -426,7 +426,7 @@ function showBindNote(text) {
     b.textContent = '📋';
     b.title = 'انسخ الكود';
     b.setAttribute('aria-label', 'انسخ كود الحساب');
-    b.style.cssText = 'background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;padding:0 3px;line-height:1;color:#6D28D9;vertical-align:middle;';
+    b.style.cssText = 'background:none;border:none;cursor:pointer;font-family:inherit;font-size:13px;padding:0 3px;line-height:1;color:#551EAC;vertical-align:middle;';
     b.addEventListener('click', function (e) { e.preventDefault(); codeCopy(b, v); });
     el.appendChild(b);
   }

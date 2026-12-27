@@ -114,7 +114,7 @@ async function networkFirst(request) {
     if (fallback) return fallback;
     return new Response(
       '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
-      '<body style="font-family:Arial;padding:40px;text-align:center;color:#4C1D95">' +
+      '<body style="font-family:Arial;padding:40px;text-align:center;color:#3F1676">' +
       '<h2>مفيش نت دلوقتي</h2><p>افتح النت وجرّب تاني.</p></body></html>',
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );

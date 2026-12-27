@@ -8,8 +8,8 @@
 
    الاستخدام: vrfInto(element, isVerified, withWord, role) — أو vrfHtml(withWord, role) */
 (function () {
-  var PURPLE = '#5B21B6';        // بنفسجي الموقع
-  var PURPLE_LIGHT = '#A78BFA';
+  var PURPLE = '#481A8F';        // بنفسجي الموقع
+  var PURPLE_LIGHT = '#6B3BF7';
   var GOLD = '#B45309';          // علامة الإدارة (مالك + مشرفين)
 
   var CSS = '.vrf{display:inline-flex !important;align-items:center;vertical-align:middle;margin-inline-start:5px;line-height:0;opacity:1 !important}' +
@@ -46,7 +46,7 @@
 
   /* على الخلفية الغامقة (الدرج وهيدر الشات): العلامة بتبقى كريمي والصح بلون الشريط.
      الذهبي (الإدارة) بيبقى ذهبي فاتح عشان يفضل مميّز عن باقي الأدوار. */
-  var BAR_PURPLE = '#4C1D95';
+  var BAR_PURPLE = '#3F1676';
   var CREAM = '#FDF7EC';
   var GOLD_LIGHT = '#F5B54A';
   function darkPair(color) {
@@ -120,8 +120,8 @@
   // أسماء الشكل والألوان المسموحة — نفس القوايم اللي في لوحة الأدمن
   window.VRF_SHAPES = ['scallop', 'ring', 'circle', 'shield', 'pill', 'hex'];
   window.VRF_COLORS = [
-    { hex: '#5B21B6', name: 'بنفسجي' },
-    { hex: '#A78BFA', name: 'بنفسجي فاتح' },
+    { hex: '#481A8F', name: 'بنفسجي' },
+    { hex: '#6B3BF7', name: 'بنفسجي فاتح' },
     { hex: '#B45309', name: 'ذهبي' },
     { hex: '#0F766E', name: 'أخضر' },
     { hex: '#1E3A8A', name: 'كحلي' },
@@ -372,7 +372,7 @@
     var s = document.createElement('span');
     s.className = 'vrf-center';
     s.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:1px 7px;' +
-      'border-radius:999px;border:1px solid #C9B6F5;background:#F5F1FF;color:#4C1D95;font-size:10.5px;font-weight:700;white-space:nowrap';
+      'border-radius:999px;border:1px solid #8E66EA;background:#F5F1FF;color:#3F1676;font-size:10.5px;font-weight:700;white-space:nowrap';
     s.title = 'تابع لـ ' + (centerName || 'مركز');
     s.textContent = 'مركز · ' + window.vrfCenterCode(centerName);
     return s;

@@ -59,7 +59,7 @@
     box.style.cssText = [
       'position:fixed', 'left:50%', 'bottom:22px', 'transform:translateX(-50%)',
       'z-index:2147483000', 'width:330px', 'max-width:calc(100vw - 28px)',
-      'background:#fff', 'color:#3B1578', 'border:1px solid #E4DBF7',
+      'background:#fff', 'color:#2E115E', 'border:1px solid #E4DBF7',
       'border-radius:14px', 'box-shadow:0 18px 46px rgba(76,29,149,.22)',
       'padding:14px 16px', 'font-family:Arial,sans-serif', 'font-size:14px',
       'line-height:1.7', 'text-align:right', 'direction:rtl'
@@ -67,7 +67,7 @@
 
     var head = document.createElement('b');
     head.textContent = title;
-    head.style.cssText = 'display:block;margin-bottom:6px;color:#4C1D95;font-size:15px';
+    head.style.cssText = 'display:block;margin-bottom:6px;color:#3F1676;font-size:15px';
 
     var body = document.createElement('span');
     body.textContent = message;

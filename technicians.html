@@ -25,7 +25,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#4C1D95"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3F1676"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>REPAIR | الفنيين</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -33,24 +33,24 @@
   body { background:#f7f9fc; color:#17243b; padding:0 0 60px; }
 
   header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 6%; background:#fff; border-bottom:1px solid #EDE7FB; }
-  .logo { font-size:24px; font-weight:700; color:#4C1D95; letter-spacing:1px; }
+  .logo { font-size:24px; font-weight:700; color:#3F1676; letter-spacing:1px; }
   .logo span { color:#f49b36; }
   .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:nowrap; }
-  .bell-btn { flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#4C1D95; width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.18s; text-decoration:none; }
-  .bell-btn:hover { border-color:#4C1D95; }
+  .bell-btn { flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#3F1676; width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.18s; text-decoration:none; }
+  .bell-btn:hover { border-color:#3F1676; }
 
   .wrap { max-width:1050px; margin:0 auto; padding:22px 16px 0; }
-  h1 { color:#3B1578; font-size:24px; margin-bottom:6px; }
+  h1 { color:#2E115E; font-size:24px; margin-bottom:6px; }
   .sub { color:#6B6480; font-size:14px; margin-bottom:18px; }
 
   .search-box { position:relative; margin-bottom:14px; }
   .search-box input { width:100%; padding:14px 16px 14px 44px; border:1px solid #d8e0ee; border-radius:12px; font-family:inherit; font-size:15px; background:#fff; }
-  .search-box input:focus { outline:none; border-color:#4C1D95; }
+  .search-box input:focus { outline:none; border-color:#3F1676; }
   .search-box::before { content:'🔍'; position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:16px; opacity:.6; }
 
   .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px; -webkit-overflow-scrolling:touch; }
-  .chip { flex:0 0 auto; padding:9px 16px; border-radius:999px; border:1px solid #d8e0ee; background:#fff; color:#3B1578; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
-  .chip.on { background:#4C1D95; border-color:#4C1D95; color:#fff; }
+  .chip { flex:0 0 auto; padding:9px 16px; border-radius:999px; border:1px solid #d8e0ee; background:#fff; color:#2E115E; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap; }
+  .chip.on { background:#3F1676; border-color:#3F1676; color:#fff; }
 
   .row { display:flex; gap:10px; margin-bottom:18px; }
   .row select { flex:1; padding:12px 13px; border:1px solid #d8e0ee; border-radius:10px; font-family:inherit; font-size:14px; background:#fff; color:#17243b; }
@@ -65,15 +65,15 @@
   .tech-mini .tm-head { display:flex; align-items:center; gap:9px; min-width:0; }
   .tech-mini .tm-head .tm-av { width:44px; height:44px; flex:0 0 44px; font-size:16px; }
   .tech-mini .tm-head .tm-name { flex:1 1 auto; min-width:0; }
-  .tech-mini:hover { border-color:#C9B6F5; box-shadow:0 6px 18px rgba(76,29,149,.10); transform:translateY(-1px); }
-  .tech-mini .tm-av { width:42px; height:42px; border-radius:50%; flex:0 0 auto; overflow:hidden; background:#EDE7FB; color:#4C1D95; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; }
+  .tech-mini:hover { border-color:#8E66EA; box-shadow:0 6px 18px rgba(76,29,149,.10); transform:translateY(-1px); }
+  .tech-mini .tm-av { width:42px; height:42px; border-radius:50%; flex:0 0 auto; overflow:hidden; background:#EDE7FB; color:#3F1676; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; }
   .tech-mini .tm-av img { width:100%; height:100%; object-fit:cover; }
   .tech-mini .tm-body { flex:1; min-width:0; }
-  .tech-mini .tm-name { font-size:13.5px; font-weight:700; color:#3B1578; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .tech-mini .tm-name { font-size:13.5px; font-weight:700; color:#2E115E; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .tech-mini .tm-spec { font-size:11.5px; color:#8A83A3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
   .tech-mini .tm-rate { font-size:11.5px; color:#f49b36; margin-top:3px; letter-spacing:1px; }
   .tech-mini .tm-rate small { color:#94a3b8; letter-spacing:0; font-size:11px; margin-inline-start:4px; }
-  .tech-mini .tm-go { flex:0 0 auto; color:#C4B5E8; font-size:18px; line-height:1; }
+  .tech-mini .tm-go { flex:0 0 auto; color:#8E72D3; font-size:18px; line-height:1; }
 
   .empty { text-align:center; color:#94a3b8; padding:40px 0; }
   .msg { text-align:center; color:#94a3b8; padding:30px 0; }

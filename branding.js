@@ -97,7 +97,7 @@
       var json = {
         id: './', name: 'REPAIR - ريبير', short_name: 'ريبير', lang: 'ar', dir: 'rtl',
         start_url: './', scope: './', display: 'standalone',
-        background_color: '#F7F3FF', theme_color: '#4C1D95',
+        background_color: '#F7F3FF', theme_color: '#3F1676',
         icons: [
           { src: iconUrl('icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: iconUrl('icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
