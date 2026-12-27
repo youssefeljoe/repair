@@ -63,8 +63,9 @@
   .ord-svc span{color:var(--mut);font-weight:700;font-size:11.5px}
 
   /* ===== الكارت ===== */
+  #stepInfo{scroll-margin-top:88px;}
   .ord-card{
-    position:relative; margin-top:-38px; background:var(--card); border-radius:26px;
+    position:relative; margin-top:16px; background:var(--card); border-radius:26px;
     box-shadow:0 18px 46px rgba(34,12,72,.14); padding:6px 16px 18px;
   }
   .step{padding:16px 0 4px;border-top:1px dashed var(--line)}
@@ -93,7 +94,7 @@
   .svc-search{position:relative;margin-bottom:10px}
   .svc-search input{padding-inline-start:44px}
   .svc-chips{display:flex;flex-wrap:wrap;gap:7px;max-height:148px;overflow:auto;padding:2px 2px 8px;margin-top:10px}
-  .svc-sug{position:absolute;top:calc(100% + 6px);inset-inline:0;background:#fff;border:1px solid #E7E0F5;
+  .svc-sug{position:static;margin-top:8px;background:#fff;border:1px solid #E7E0F5;max-height:262px;overflow-y:auto;
     border-radius:16px;box-shadow:0 18px 40px rgba(63,22,118,.16);padding:6px;z-index:30;display:none;max-height:262px;overflow:auto}
   .svc-sug.on{display:block}
   .svc-sug button{width:100%;text-align:right;border:none;background:none;font-family:inherit;font-size:13.5px;
@@ -196,7 +197,7 @@
     <span class="ord-kicker"><i></i>خطوة واحدة وتلاقي فني</span>
     <h1>اطلب صيانة جهازك</h1>
     <p>اكتب المشكلة، ابعت صور لو تحب، وفني متخصص يوصلك.</p>
-    <div class="ord-svc" id="svcBadge" hidden>الخدمة: <b id="svcBadgeName">—</b> <span>· اتحددت من صفحة الخدمات</span></div>
+    <div class="ord-svc" id="svcBadge" hidden>الخدمة: <b id="svcBadgeName">—</b> <span>· جاهزة — كمّل بياناتك</span></div>
   </div>
 </div>
 
@@ -208,14 +209,14 @@
       <div class="fld svc-search">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
         <input type="text" id="svcFilter" placeholder="اكتب اسم الخدمة… (ثلاجة، سباكة، تكييف)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="svcSug">
-        <div class="svc-sug" id="svcSug" role="listbox"></div>
       </div>
+      <div class="svc-sug" id="svcSug" role="listbox"></div>
       <div class="svc-picked" id="svcPicked"><span>الخدمة: <b id="svcPickedName">—</b></span><small>هتتبعت كده</small><button type="button" id="svcClear" aria-label="غيّر الخدمة">×</button></div>
       <div class="svc-chips" id="svcChips"></div>
       <select id="deviceType" required hidden></select>
     </div>
 
-    <div class="step">
+    <div class="step" id="stepInfo">
       <div class="step-h"><span class="step-n">٢</span><b>بياناتك</b></div>
       <div class="fld">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>
@@ -347,9 +348,15 @@
       .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
   }
   function suggest(q){
-    var nq=norm(q); if(!nq){ closeSug(); return; }
-    var hits=ALL.filter(function(x){ return norm(x.v).indexOf(nq)!==-1; });
-    hits.sort(function(a,b){ return norm(a.v).indexOf(nq)-norm(b.v).indexOf(nq) || a.v.length-b.v.length; });
+    var nq=norm(q);
+    var hits;
+    if(!nq){
+      /* من غير كتابة: نعرض أول الخدمات على طول — الاقتراحات تبان أول ما الفورم يفتح */
+      hits=ALL.slice(0,7);
+    } else {
+      hits=ALL.filter(function(x){ return norm(x.v).indexOf(nq)!==-1; });
+    }
+    if(nq) hits.sort(function(a,b){ return norm(a.v).indexOf(nq)-norm(b.v).indexOf(nq) || a.v.length-b.v.length; });
     hits=hits.slice(0,7);
     sugBox.innerHTML='';
     if(!hits.length){ closeSug(); return; }
@@ -364,6 +371,15 @@
     sugBox.classList.add('on');
     filterIn.setAttribute('aria-expanded','true');
   }
+
+  /* الاقتراحات تقفل أول ما يدوس برّه */
+  document.addEventListener('click', function (e) {
+    if (!sugBox || !sugBox.classList.contains('on')) return;
+    var t = e.target;
+    if (sugBox.contains(t) || (t === filterIn) || (t.closest && t.closest('.svc-search'))) return;
+    closeSug();
+  }, true);
+
   function closeSug(){
     sugBox.classList.remove('on'); sugBox.innerHTML='';
     filterIn.setAttribute('aria-expanded','false');
@@ -381,7 +397,7 @@
     var c=chipsBox.querySelector('.svc-chip'); if(!c) return;
     chipsBox.style.maxHeight=((c.offsetHeight||31)*4+21)+'px';
   }
-  window.addEventListener('load', fitChips);
+  window.addEventListener('load', function(){ fitChips(); setTimeout(function(){ suggest(''); }, 260); });
   window.addEventListener('resize', fitChips);
 
   function renderExtra(svc){
@@ -416,6 +432,15 @@
       picked.classList.add('on'); pickedNm.textContent=v;
       badge.hidden=false; badgeName.textContent=v;
       renderExtra(v);
+      /* بعد اختيار الخدمة (شريحة أو اقتراح بحث) ننزل ناعم على «بياناتك» */
+      if(scroll){
+        setTimeout(function(){
+          var el = document.getElementById('stepInfo');
+          if(!el) return;
+          try { el.scrollIntoView({ behavior:'smooth', block:'start' }); }
+          catch(e) { window.scrollTo(0, el.offsetTop - 80); }
+        }, 160);
+      }
     } else {
       picked.classList.remove('on'); pickedNm.textContent='—';
       badge.hidden=true; extraWrap.innerHTML='';
@@ -433,7 +458,7 @@
     });
     suggest(this.value);
   });
-  filterIn.addEventListener('focus', function(){ if(this.value.trim()) suggest(this.value); });
+  filterIn.addEventListener('focus', function(){ suggest(this.value); });
   filterIn.addEventListener('keydown', function(e){
     var items=[].slice.call(sugBox.querySelectorAll('button'));
     if(!items.length) return;
@@ -604,6 +629,47 @@
       if(dr.service && !qs) pickService(dr.service);
     }
   }catch(err){}
+})();
+</script>
+
+<script>
+/* المحافظات والمدن — من نفس مصدر الموقع (window.GOVS_DATA اللي بيحدده gov-picker.js) */
+(function () {
+  var bound = false;
+  function opts(sel, placeholder, list) {
+    sel.innerHTML = '';
+    var o0 = document.createElement('option');
+    o0.value = ''; o0.textContent = placeholder;
+    sel.appendChild(o0);
+    (list || []).forEach(function (v) {
+      var o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      sel.appendChild(o);
+    });
+  }
+  function fill() {
+    var g = document.getElementById('customerGov');
+    var c = document.getElementById('customerCity');
+    if (!g || !c) return;
+    var D = window.GOVS_DATA || {};
+    var keys = Object.keys(D);
+    if (!keys.length) { setTimeout(fill, 200); return; }
+    if (g.options.length < 2) opts(g, 'المحافظة', keys);
+    if (!bound) {
+      bound = true;
+      g.addEventListener('change', function () {
+        var list = (window.GOVS_DATA || {})[g.value] || [];
+        opts(c, list.length ? 'المدينة / المركز' : 'اختار المحافظة الأول', list);
+        c.disabled = !list.length;
+        try { c.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+        if (window.GovPicker) { try { GovPicker.refresh(); } catch (e) {} }
+      });
+    }
+    if (window.GovPicker) { try { GovPicker.refresh(); } catch (e) {} }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill);
+  else fill();
+  window.addEventListener('load', fill);
 })();
 </script>
 </body>
