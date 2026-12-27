@@ -18,6 +18,7 @@
   ];
 
   var menu = null;
+  var IS_ADMIN = false; // الحساب إداري؟ (بيتحدد من لينك الهيدر: admin.html)
   var LAST_ROLE = '';   // آخر دور معروف (tech / center_tech / customer / admin) — بيستخدمه بند «طلباتي»
   var DYN = [];   // بنود القائمة اللي بتتضاف من لوحة الأدمن (جدول nav_links)
   var DRAWER_HIDE = { 'الرسائل': 1, 'الخدمات': 1, 'خدماتنا': 1 };   // دول في البار السفلي بس
@@ -52,6 +53,7 @@
     'العروض': '<path d="M20.6 12.6 12 21.2 2.8 12V3.4h8.6l9.2 9.2z"/><circle cx="7.4" cy="7.8" r="1.4"/>',
     'طلباتي كعميل': '<path d="M8 6h11"/><path d="M8 12h11"/><path d="M8 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>',
     'الرسائل': '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
+    'لوحة التحكم': '<rect x="3" y="3" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="2"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="2"/>',
     'ساحة الطلبات': '<path d="M3 10.5v3a1.2 1.2 0 0 0 1.2 1.2H6l6 4.3V5.9L6 10.2H4.2A1.2 1.2 0 0 0 3 11.4z"/><path d="M16.2 8.6a5 5 0 0 1 0 6.8"/><path d="M19 6a9 9 0 0 1 0 12"/>'
   };
 
@@ -381,32 +383,40 @@
     return null;
   }
 
-  /* «طلباتي» في الشريط الجانبي — للفني بس (الفني بيقدر يطلب زي العميل)، والعميل عنده الزرار فوق */
+  /* بنود الدور في الشريط الجانبي — نفس شكل بنود القايمة بالظبط:
+     «طلباتي» للفني · «لوحة التحكم» للإدارة */
   function ensureMyOrders() {
     if (!menu) return;
     var role = LAST_ROLE || '';
     var isTech = (role === 'tech' || role === 'center_tech');
-    var ex = menu.querySelector('a[data-tb-myorders]');
-    if (!isTech) {
+    var isAdmin = IS_ADMIN || role === 'admin';
+
+    function drop(sel) {
+      var ex = menu.querySelector(sel);
       if (ex && ex.parentNode) ex.parentNode.removeChild(ex);
-      return;
     }
-    if (ex) return;
-    var a = document.createElement('a');
-    a.setAttribute('data-tb-myorders', '1');
-    a.setAttribute('href', 'customer.html');
-    var ic = document.createElement('span');
-    ic.className = 'tb-ic';
-    ic.innerHTML = svgFor('طلباتي كعميل');
-    a.appendChild(ic);
-    a.appendChild(document.createTextNode('طلباتي'));
-    var home = null;
-    Array.prototype.slice.call(menu.querySelectorAll('a')).some(function (x) {
-      if (String(x.textContent || '').trim().indexOf('الرئيسية') === 0) { home = x; return true; }
-      return false;
-    });
-    if (home && home.parentNode) menu.insertBefore(a, home.nextSibling);
-    else menu.appendChild(a);
+    function add(attr, href, label, iconTxt) {
+      var a = document.createElement('a');
+      a.setAttribute(attr, '1');
+      a.setAttribute('href', href);
+      var ic = document.createElement('span');
+      ic.className = 'tb-ic';
+      ic.innerHTML = svgFor(iconTxt);
+      a.appendChild(ic);
+      a.appendChild(document.createTextNode(label));
+      /* بنود الدور بتقعد فوق القايمة: بعد كارت الحساب (أو بعد بند الدور اللي قبله) */
+      var prev = menu.querySelector('a[data-tb-admindash]') || menu.querySelector('a[data-tb-myorders]');
+      var anchor = prev || menu.querySelector('.tb-acc');
+      if (anchor && anchor.parentNode) menu.insertBefore(a, anchor.nextSibling);
+      else menu.insertBefore(a, menu.firstChild);
+      return a;
+    }
+
+    if (!isTech) drop('a[data-tb-myorders]');
+    else if (!menu.querySelector('a[data-tb-myorders]')) add('data-tb-myorders', 'customer.html', 'طلباتي', 'طلباتي كعميل');
+
+    if (!isAdmin) drop('a[data-tb-admindash]');
+    else if (!menu.querySelector('a[data-tb-admindash]')) add('data-tb-admindash', 'admin.html', 'لوحة التحكم', 'لوحة التحكم');
   }
 
   function buildAccount() {
@@ -1963,12 +1973,14 @@
     ".tb-tab .ti{position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;transition:transform .26s cubic-bezier(.34,1.45,.64,1),color .18s;}" +
     ".tb-tab .ti svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}" +
     ".tb-tab .ti img.tb-av{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;background:#F1EAFE;border:1.5px solid #EFE7FB;}" +
+    ".tb-tab .ti .tb-av-ph{width:24px;height:24px;border-radius:50%;display:block;background:#F1EAFE;border:1.5px solid #EFE7FB;}" +
     ".tb-tab b{position:relative;z-index:2;font-size:10.5px;font-weight:800;line-height:1;transition:color .18s;}" +
     ".tb-tab.on{color:#3F1676 !important;}" +
     ".tb-tab.on::after{content:'';position:relative;z-index:2;width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
     "@media (max-width:860px){" +".tb-tabs{box-sizing:border-box;-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;border:1px solid #EFE7FB;border-radius:28px;width:auto !important;max-width:none !important;left:10px;right:10px;inset-inline:10px;bottom:10px;padding:6px 8px 11px;box-shadow:0 18px 44px rgba(40,16,90,.30),0 4px 12px rgba(40,16,90,.14),inset 0 1px 0 #fff;}" +
     ".tb-tab{padding:6px 2px;}.tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
     ".tb-tab .ti img.tb-av{width:100%;height:100%;border-radius:50%;object-fit:cover;border:none;}" +
+    ".tb-tab .ti .tb-av-ph{width:100%;height:100%;border-radius:50%;border:none;}" +
     ".tb-tab.tb-up .ti{background:linear-gradient(150deg,#5A18F2 0%,#481A8F 55%,#3F1676 100%);color:#fff;transform:translateY(-14px);box-shadow:0 8px 18px rgba(76,29,149,.42),inset 0 1px 0 rgba(255,255,255,.35);}" +
     ".tb-tab.tb-up b{color:#3F1676;}.tb-tab.on::after{display:none;}" +
     "html.tb-has-tabs body{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));}" + "}" +
@@ -1989,6 +2001,17 @@
   /* ===== صورة البروفايل في تاب «البروفايل» =====
      بتقرا الصورة اللي المستخدم رفعها (فني: photo_url/avatar_url، عميل: avatar_url)
      ولو مفيش، بترجع لصورة الحساب نفسه، ولو مفيش خالص بتفضل الأيقونة الافتراضية. */
+  /* كاش صورة البروفايل — الرسم من غير أي طلب شبكة (نفس فكرة brandBoot) */
+  var AVA_KEY = 'repair_tb_avatar';
+  function avaCache() {
+    try { return JSON.parse(localStorage.getItem(AVA_KEY) || 'null') || null; } catch (e) { return null; }
+  }
+  function avaSave(url, uid) {
+    try {
+      localStorage.setItem(AVA_KEY, JSON.stringify({ url: url || '', uid: uid || '', none: !url, t: Date.now() }));
+    } catch (e) {}
+  }
+
   function paintProfileTabAvatar(nav) {
     try {
       var tab = null;
@@ -1998,21 +2021,44 @@
       if (!tab) return;
       var ti = tab.querySelector('.ti');
       if (!ti) return;
-      var def = ti.innerHTML;
-      var c = (typeof sbClientGlobal === 'function') ? sbClientGlobal() : (window.supabaseClient || null);
-      if (!c || !c.auth || !c.auth.getUser) return;
+      var def = ti.innerHTML;   /* أيقونة البروفايل الافتراضية */
+      var shown = '';           /* اللي معروض دلوقتي: رابط الصورة، أو '#ph' للـ placeholder */
+      var uid = '';
+      var cache = avaCache();
 
-      var uid = null;
+      function placeholder() {
+        if (shown === '#ph') return;
+        shown = '#ph';
+        ti.innerHTML = '<i class="tb-av-ph" aria-hidden="true"></i>';
+      }
       function set(url) {
-        if (!url) return;
+        if (!url) { if (shown) { shown = ''; ti.innerHTML = def; } return; }
+        if (url === shown) return;          /* نفس الصورة → مفيش إعادة رسم ولا رمشة */
         var img = document.createElement('img');
         img.className = 'tb-av';
         img.alt = '';
+        img.decoding = 'async';
+        img.onerror = function () {
+          if (shown !== url) return;
+          shown = '';
+          ti.innerHTML = def;
+          var c2 = avaCache();
+          if (c2 && c2.url === url) avaSave('', uid);   /* الرابط ميت → امسحه من الكاش */
+        };
         img.src = url;
-        img.onerror = function () { ti.innerHTML = def; };
+        shown = url;
         ti.innerHTML = '';
         ti.appendChild(img);
       }
+
+      /* ١) الرسم الأول: من الكاش فورًا قبل أي طلب شبكة */
+      if (cache && cache.url) set(cache.url);
+      else if (!(cache && cache.none)) placeholder();   /* لسه مش عارفين → بلوك بنفس المقاس */
+
+      /* ٢) بعدين نأكد من الشبكة ونحدّث لو اتغيرت */
+      var c = (typeof sbClientGlobal === 'function') ? sbClientGlobal() : (window.supabaseClient || null);
+      if (!c || !c.auth || !c.auth.getUser) return;
+
       function rowPhoto() {
         if (!uid) return Promise.resolve('');
         return c.from('technicians').select('photo_url,avatar_url').eq('user_id', uid).limit(1).then(function (r) {
@@ -2027,15 +2073,23 @@
         });
       }
       function refresh(u) {
-        if (!u) return;
+        if (!u) { uid = ''; set(''); avaSave('', ''); return; }
+        if (cache && cache.uid && cache.uid !== u.id) {   /* حساب تاني على نفس الجهاز */
+          cache = null; shown = ''; placeholder();
+        }
         uid = u.id;
         var meta = (u.user_metadata && u.user_metadata.avatar_url) || '';
-        rowPhoto().then(function (row) { set(row || meta); }, function () { set(meta); });
+        rowPhoto().then(function (row) {
+          var url = row || meta;
+          set(url); avaSave(url, uid);
+        }, function () { set(meta); avaSave(meta, uid); });
       }
       c.auth.getUser().then(function (res) { refresh(res && res.data && res.data.user); }, function () {});
       try {
         c.auth.onAuthStateChange(function (ev, sess) {
-          if (ev === 'USER_UPDATED' && sess && sess.user) refresh(sess.user);
+          if ((ev === 'USER_UPDATED' || ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') && (ev === 'SIGNED_OUT' || (sess && sess.user))) {
+            refresh(ev === 'SIGNED_OUT' ? null : sess.user);
+          }
         });
       } catch (e) {}
     } catch (e) {}
@@ -2140,6 +2194,8 @@
         Array.prototype.forEach.call(document.querySelectorAll('.tech-signup-link'), function (a) {
           a.style.display = 'none';
         });
+        IS_ADMIN = /admin\.html/i.test(String(href || ''));
+        try { ensureMyOrders(); } catch (e) {}
         unhide();
       }
 
@@ -2253,11 +2309,12 @@
         return c.indexOf('tb-acc') === -1 && c.indexOf('tb-brand') === -1;
       });
 
-      var logout = null, myOrders = null, pool = [];
+      var logout = null, myOrders = null, adminDash = null, pool = [];
       links.forEach(function (a) {
         var t = String(a.textContent || '').trim();
         if (t === 'تسجيل خروج') { logout = a; return; }
         if (a.hasAttribute('data-tb-myorders') || t === 'طلباتي') { myOrders = a; return; }
+        if (a.hasAttribute('data-tb-admindash') || t === 'لوحة التحكم') { adminDash = a; return; }
         if (HIDE.indexOf(t) !== -1) { if (a.parentNode) a.parentNode.removeChild(a); return; }
         pool.push(a);
       });
@@ -2291,6 +2348,7 @@
         seq.push(found);
       });
       if (myOrders) seq.push(myOrders);
+      if (adminDash) seq.push(adminDash);
 
       Array.prototype.slice.call(menu.querySelectorAll('.tb-sep,.nav-sep')).forEach(function (n) {
         if (n.parentNode) n.parentNode.removeChild(n);
@@ -2323,23 +2381,15 @@
       if (document.getElementById('tbBackCss')) return;
       var st = document.createElement('style');
       st.id = 'tbBackCss';
+      /* المقاس والشكل واللون بقوا في style.css (كتلة توحيد أزرار الهيدر)
+         هنا بس الأساس لو الصفحة مش حاملة style.css */
       st.textContent =
         '.header-actions .tb-back{display:inline-flex;align-items:center;justify-content:center;' +
-        'width:44px;height:44px;border:2px solid #E4DBF7;border-radius:10px;background:#fff;color:#3F1676;' +
-        'cursor:pointer;padding:0;flex:0 0 auto;line-height:0;transition:border-color .15s,background .15s;}' +
-        '.header-actions .tb-back:hover{border-color:#3F1676;background:#F7F3FF;}' +
-        '.header-actions .tb-back svg{width:20px;height:20px;display:block;}' +
-        '@media (max-width:760px){.header-actions .tb-back{width:40px;height:40px;}.header-actions .tb-back svg{width:18px;height:18px;}}' +
-        /* الصفحات اللي فيها سهم: نضيّق الهيدر على الموبايل عشان ما يزنقش اللوجو */
-        '@media (max-width:430px){' +
-        'html.tb-has-back .header-actions{gap:5px !important;}' +
-        'html.tb-has-back .header-actions .tb-back{width:34px;height:34px;border-radius:9px;}' +
-        'html.tb-has-back .header-actions .tb-back svg{width:16px;height:16px;}' +
-        'html.tb-has-back .header-actions .auth-link{padding:8px 10px !important;font-size:12.5px !important;}' +
-        'html.tb-has-back .header-actions .nav-toggle{width:40px;height:40px;}' +
-        'html.tb-has-back .header-actions .bell-btn{width:38px;height:38px;}' +
-        'html.tb-has-back .header-actions .pwaInstall{width:38px;height:38px;}' +
-        '}';
+        'width:44px;height:44px;border:2px solid #E4DBF7;border-radius:50%;background:#fff;color:#3F1676;' +
+        'cursor:pointer;padding:0;margin:0;flex:0 0 auto;line-height:0;order:99;' +
+        'transition:border-color .16s,background .16s;}' +
+        '.header-actions .tb-back:hover,.header-actions .tb-back:active{border-color:#3F1676;background:#F1EAFE;}' +
+        '.header-actions .tb-back svg{width:18px;height:18px;display:block;}';
       (document.head || document.documentElement).appendChild(st);
     } catch (e) {}
   }
@@ -2379,7 +2429,7 @@
       btn.id = 'tbBack';
       btn.className = 'tb-back';
       btn.setAttribute('aria-label', 'رجوع');
-      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>';
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>';
       btn.addEventListener('click', function (e) {
         e.preventDefault();
         try { history.back(); } catch (err) { location.href = 'index.html'; }

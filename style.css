@@ -574,37 +574,91 @@ header>.logo,header>a.logo{white-space:nowrap!important;flex:0 0 auto!important;
 header>.header-actions{margin-inline-start:auto!important;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;}
 header>.header-actions>*{flex:0 0 auto!important;}
 header>h3{display:none!important;}
-.bell-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #E4DBF7;border-radius:10px;background:#fff;color:#3F1676;padding:0;position:relative;cursor:pointer;flex:0 0 auto;}
+
+/* كل أزرار الهيدر: مقاس واحد · حواف واحدة · نفس اللون والحالة النشطة */
+header>.header-actions>a.auth-link,
+header>.header-actions>a.login-link,
+header>.header-actions>a.header-btn,
+header>.header-actions>a.tb-auth,
+header>.header-actions>.nav-toggle,
+header>.header-actions>.bell-btn,
+header>.header-actions>.pwa-install,
+header>.header-actions>.pwaInstall,
+header>.header-actions>.tb-back{
+  box-sizing:border-box!important;
+  height:44px!important;min-height:44px!important;
+  border-radius:12px!important;
+  border:2px solid #E4DBF7!important;
+  background:#fff!important;color:#3F1676!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:7px!important;
+  padding:0 16px!important;margin:0!important;
+  font-family:inherit!important;font-size:14.5px!important;font-weight:800!important;line-height:1!important;
+  text-decoration:none!important;white-space:nowrap!important;
+  transition:border-color .16s,background .16s,color .16s,transform .12s!important;
+}
+header>.header-actions>.nav-toggle,
+header>.header-actions>.bell-btn,
+header>.header-actions>.tb-back{width:44px!important;padding:0!important;}
+header>.header-actions>a.auth-link:hover,
+header>.header-actions>a.login-link:hover,
+header>.header-actions>a.tb-auth:hover,
+header>.header-actions>a.auth-link:focus-visible,
+header>.header-actions>.nav-toggle:hover,
+header>.header-actions>.nav-toggle:focus-visible,
+header>.header-actions>.bell-btn:hover,
+header>.header-actions>.bell-btn:focus-visible,
+header>.header-actions>.pwa-install:hover,
+header>.header-actions>.pwaInstall:hover,
+header>.header-actions>.tb-back:hover,
+header>.header-actions>.tb-back:focus-visible{
+  background:#F1EAFE!important;border-color:#3F1676!important;color:#3F1676!important;
+}
+header>.header-actions>.nav-toggle:active,
+header>.header-actions>.bell-btn:active,
+header>.header-actions>.tb-back:active{transform:scale(.95)!important;}
+/* الزرار البرتقالي: نفس المقاس بالظبط، لون البراند بس */
+header>.header-actions>a.header-btn{background:#f49b36!important;border-color:#f49b36!important;color:#fff!important;font-weight:800!important;}
+header>.header-actions>a.header-btn:hover{background:#e78c24!important;border-color:#e78c24!important;color:#fff!important;}
+/* سهم الرجوع: دايرة نضيفة، ملزوق على أقصى شمال الهيدر، ورأسه ناحية الشمال */
+header>.header-actions>.tb-back{border-radius:50%!important;order:99!important;}
+header>.header-actions>.tb-back svg{width:18px!important;height:18px!important;display:block!important;}
+
+.bell-btn{position:relative;}
 .tb-tabs{max-width:100vw!important;box-sizing:border-box!important;}
 .tb-tab{min-width:0!important;}
 .tb-tab b{white-space:nowrap!important;}
 
 @media (max-width:640px){
   header>.header-actions{gap:6px!important;}
-  header .header-btn{display:none!important;}
-  header>.header-actions{gap:4px!important;}
-  header .bell-btn{width:40px!important;height:40px!important;}
-  header .login-link{padding:9px 12px!important;font-size:13px!important;}
+  /* لو فيه سهم رجوع: نفضّي مساحة بإخفاء زرار التثبيت عشان الهيدر ما يتزحلقش بره الشاشة */
+  html.tb-has-back header>.header-actions>.pwa-install,
+  html.tb-has-back header>.header-actions>.pwaInstall{display:none!important;}
+  html.tb-has-back header>.header-actions{gap:5px!important;}
+  /* اللوجو بنفس المقاس في كل الصفحات على الموبايل (كان بيكبر في order.html ويزنق السهم) */
+  html.tb-has-back header>.logo img,
+  html.tb-has-back header>a.logo img{max-height:24px!important;width:auto!important;}
+  html.tb-has-back header>.header-actions>a.auth-link,
+  html.tb-has-back header>.header-actions>a.login-link,
+  html.tb-has-back header>.header-actions>a.tb-auth{padding:0 11px!important;font-size:12.5px!important;flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+  header>.header-actions>a.header-btn{display:none!important;}
+  header>.header-actions>a.auth-link,
+  header>.header-actions>a.login-link,
+  header>.header-actions>a.tb-auth{height:40px!important;min-height:40px!important;padding:0 13px!important;font-size:13px!important;border-radius:11px!important;}
+  header>.header-actions>.nav-toggle,
+  header>.header-actions>.bell-btn{width:40px!important;height:40px!important;min-height:40px!important;border-radius:11px!important;}
+  header>.header-actions>.pwa-install,
+  header>.header-actions>.pwaInstall{height:40px!important;min-height:40px!important;padding:0 12px!important;font-size:12.5px!important;border-radius:11px!important;}
+  header>.header-actions>.tb-back{width:40px!important;height:40px!important;min-height:40px!important;border-radius:50%!important;}
+  header>.header-actions>.tb-back svg{width:17px!important;height:17px!important;}
 }
-
-header .login-link{text-decoration:none!important;color:#4C1D95!important;font-weight:700!important;font-size:15px!important;padding:11px 18px!important;border:2px solid #E4DBF7!important;border-radius:8px!important;white-space:nowrap!important;background:#fff!important;line-height:1.2!important;}
-header .login-link:hover{border-color:#4C1D95!important;}
-@media (max-width:640px){header .login-link{padding:9px 12px!important;font-size:13px!important;}}
-
-/* البار السفلي: نفس العرض بالظبط على كل الصفحات (سكرول بار ولا لأ) */
-@media (min-width:861px){
-  .tb-tabs{inset-inline:0!important;max-width:660px!important;margin-inline:auto!important;}
-  .tb-tab{flex:1 1 0!important;min-width:0!important;}
+@media (max-width:360px){
+  header>.header-actions{gap:5px!important;}
+  header>.header-actions>.nav-toggle,
+  header>.header-actions>.bell-btn,
+  header>.header-actions>.tb-back{width:36px!important;height:36px!important;min-height:36px!important;}
+  header>.header-actions>.tb-back{width:34px!important;height:34px!important;min-height:34px!important;}
 }
-/* سهم الرجوع: ملزوق على الطرف الشمال مش في النص */
-header .header-actions .tb-back{order:99!important;margin:0!important;}
-@media (max-width:430px){
-  html.tb-has-back header .header-actions{gap:3px!important;}
-  html.tb-has-back header .login-link{padding:8px 9px!important;font-size:12px!important;}
-}
-@media (max-width:430px){
-  html.tb-has-back header .pwa-install{display:none!important;}
-  html.tb-has-back header .header-actions .tb-back{width:32px!important;height:32px!important;}
 }
 .hb-name{display:block!important;text-align:center;}
 .hb-name .hb-nm{display:inline;}

@@ -89,7 +89,8 @@ function devErr(e) {
   .msg-thread { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .msg-thread[hidden] { display: none; }
   .th-head { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-bottom: 1px solid #EFEAF9; background: #fff; flex: 0 0 auto; }
-  .th-back { display: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #E4DBF7; background: #fff; color: #3F1676; font-size: 17px; line-height: 1; cursor: pointer; font-family: inherit; flex: 0 0 auto; }
+  .th-back { display: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #E4DBF7; background: #fff; color: #3F1676; font-size: 17px; line-height: 1; cursor: pointer; font-family: inherit; flex: 0 0 auto; align-items: center; justify-content: center; padding: 0; transition: border-color .16s, background .16s; }
+  .th-back:hover, .th-back:active { border-color: #3F1676; background: #F1EAFE; }
   .th-av { width: 40px; height: 40px; border-radius: 50%; background: #EDE7FB; color: #3F1676; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex: 0 0 auto; overflow: hidden; }
   .th-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .th-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -212,7 +213,7 @@ html,body{max-width:100%;overflow-x:hidden;}
       </div>
       <div class="msg-thread" id="threadBox" hidden>
         <div class="th-head">
-          <button type="button" class="th-back" id="thBack" aria-label="رجوع">&#8594;</button>
+          <button type="button" class="th-back" id="thBack" aria-label="رجوع">&#8592;</button>
           <div class="th-av" id="thAv"></div>
           <div class="th-meta">
             <a class="th-name" id="thName" href="#"></a>
