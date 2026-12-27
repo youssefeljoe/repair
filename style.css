@@ -576,8 +576,8 @@ header>.header-actions>*{flex:0 0 auto!important;}
 header>h3{display:none!important;}
 .bell-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #E4DBF7;border-radius:10px;background:#fff;color:#3F1676;padding:0;position:relative;cursor:pointer;flex:0 0 auto;}
 .tb-tabs{max-width:100vw!important;box-sizing:border-box!important;}
-.tb-tab{min-width:0!important;overflow:hidden!important;}
-.tb-tab b{max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}
+.tb-tab{min-width:0!important;}
+.tb-tab b{white-space:nowrap!important;}
 
 @media (max-width:640px){
   header>.header-actions{gap:6px!important;}
@@ -590,3 +590,19 @@ header>h3{display:none!important;}
 header .login-link{text-decoration:none!important;color:#4C1D95!important;font-weight:700!important;font-size:15px!important;padding:11px 18px!important;border:2px solid #E4DBF7!important;border-radius:8px!important;white-space:nowrap!important;background:#fff!important;line-height:1.2!important;}
 header .login-link:hover{border-color:#4C1D95!important;}
 @media (max-width:640px){header .login-link{padding:9px 12px!important;font-size:13px!important;}}
+
+/* البار السفلي: نفس العرض بالظبط على كل الصفحات (سكرول بار ولا لأ) */
+@media (min-width:861px){
+  .tb-tabs{inset-inline:0!important;max-width:660px!important;margin-inline:auto!important;}
+  .tb-tab{flex:1 1 0!important;min-width:0!important;}
+}
+/* سهم الرجوع: ملزوق على الطرف الشمال مش في النص */
+header .header-actions .tb-back{order:99!important;margin:0!important;}
+@media (max-width:430px){
+  html.tb-has-back header .header-actions{gap:3px!important;}
+  html.tb-has-back header .login-link{padding:8px 9px!important;font-size:12px!important;}
+}
+@media (max-width:430px){
+  html.tb-has-back header .pwa-install{display:none!important;}
+  html.tb-has-back header .header-actions .tb-back{width:32px!important;height:32px!important;}
+}

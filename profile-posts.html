@@ -98,7 +98,7 @@ function devErr(e) {
   .p-body { font-size:14px; line-height:1.75; color:#22153D; white-space:pre-wrap; word-break:break-word; }
   .p-media { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:10px; }
   .p-media.one { grid-template-columns:1fr; }
-  .p-media img { width:100%; height:150px; object-fit:cover; border-radius:10px; display:block; background:#F3EDFF; }
+  .p-media img { width:100%; height:auto; max-height:560px; object-fit:contain; border-radius:10px; display:block; background:#F3EDFF; }
   .p-media.one img { height:210px; }
   .p-file { display:flex; align-items:center; gap:8px; background:#F7F3FF; border:1px solid #E4DBF7; border-radius:10px; padding:10px 12px; text-decoration:none; color:#3F1676; font-size:12.5px; font-weight:700; }
   .p-file span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -349,11 +349,32 @@ function devErr(e) {
   });
 
   /* ================== البوستات ================== */
+  /* صاحب البروفايل اللي مفتوح: ?id= بتاعه، وإلا اللي داخل بنفسه.
+     الفلترة دايمًا على صاحب البروفايل — مش على اللي فاتح الصفحة. */
+  function profileOwnerId() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var v = q.get('id') || q.get('user') || q.get('u');
+      if (v) return String(v);
+    } catch (e) {}
+    return me ? String(me.id) : '';
+  }
+
   async function loadFeed() {
     feed.innerHTML = '';
-    var r;
-    try { r = await sb.from('public_posts').select('*').order('created_at', { ascending: false }).limit(40); }
+    var owner = profileOwnerId();
+    if (!owner) {
+      feed.innerHTML = '<div class="empty">لازم تسجل دخول عشان تشوف البروفايل.</div>';
+      return;
+    }
+    var r = null;
+    try { r = await sb.from('public_posts').select('*').eq('author_id', owner).order('created_at', { ascending: false }).limit(40); }
     catch (e) { r = null; }
+    if (r && r.error) {
+      /* لو الـview مش فيه author_id: بنجيب ونفلتر هنا — الفلترة بتحصل في الحالتين */
+      try { r = await sb.from('public_posts').select('*').order('created_at', { ascending: false }).limit(300); } catch (e) { r = null; }
+      if (r && r.data) r.data = r.data.filter(function (p) { return String(p.author_id) === owner; });
+    }
     if (!r || r.error) {
       feed.innerHTML = '<div class="empty">البوستات لسه مش متظبطة على السيرفر. (محتاجة SQL البوستات يتنفّذ في سوبابيز)</div>';
       return;
