@@ -148,34 +148,6 @@ window.admNum = function (v) {
     #pwaInstall { padding:0 !important; width:42px !important; justify-content:center !important; }
     #pwaInstall span { display:none !important; }
   }
-
-  /* ===== العروض ===== */
-  .of-two { display:flex; gap:12px; flex-wrap:wrap; }
-  .of-two > div { flex:1; min-width:150px; }
-  .of-list { display:flex; flex-direction:column; gap:10px; }
-  .of-row { background:#fff; border:1px solid #EFEAF9; border-radius:12px; padding:12px 14px; }
-  .of-row .t { font-size:14.5px; font-weight:800; color:#2E115E; margin-bottom:4px; }
-  .of-row .b { font-size:13px; color:#4B4560; line-height:1.7; white-space:pre-wrap; }
-  .of-row .m { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; font-size:11.5px; color:#8A83A3; }
-  .of-tag { font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:#EDE7FB; color:#3F1676; }
-  .of-tag.f { background:#FEE2E2; color:#991B1B; }
-  .of-tag.ok { background:#DCFCE7; color:#166534; }
-  .of-tag.wait { background:#FEF3C7; color:#92400E; }
-  .of-acts { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-  .of-btn { border:none; border-radius:9px; padding:8px 16px; font-family:inherit; font-weight:800; font-size:12.5px; cursor:pointer; }
-  .of-btn.ok { background:#15803D; color:#fff; }
-  .of-btn.no { background:#FEE2E2; color:#991B1B; }
-  .of-btn.pull { background:#fff; color:#991B1B; border:1.5px solid #FECACA; }
-  .of-btn:disabled { opacity:.5; cursor:default; }
-  .of-img { width:74px; height:74px; border-radius:10px; object-fit:cover; border:1px solid #E4DBF7; background:#F7F3FF; flex:0 0 auto; }
-  .of-head { display:flex; gap:12px; align-items:flex-start; }
-  .of-filebar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .of-file { display:inline-flex; align-items:center; gap:6px; border:1.5px solid #E4DBF7; color:#3F1676; background:#fff; border-radius:10px; padding:9px 14px; font-size:12.5px; font-weight:800; cursor:pointer; }
-  .of-file:hover { border-color:#3F1676; background:#F7F3FF; }
-  .of-file input { display:none; }
-  .of-fname { font-size:12px; color:#8A83A3; }
-  .of-sel { border:1px solid #E4DBF7; border-radius:9px; padding:7px 10px; font-family:inherit; font-size:12px; font-weight:700; background:#fff; color:#2E115E; }
-  .of-img { object-fit: contain; background:#F6F4FA; }
 </style>
 <style>
   /* ===== قسم الصفحة الرئيسية ===== */
@@ -304,6 +276,7 @@ window.admNum = function (v) {
     .find-row .m { max-width:100%; flex:1 1 100%; }
   }
 </style>
+<link rel="stylesheet" href="fonts.css">
 </head>
 
 <body>
@@ -338,7 +311,6 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-panel="verify">التوثيق</button>
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
     <button type="button" class="adm-tab" data-panel="notices">التنبيهات</button>
-    <button type="button" class="adm-tab" data-panel="offers">العروض <span class="acc-badge" id="ofPendBadge"></span></button>
     <button type="button" class="adm-tab" data-panel="brand" data-owner="1">الهوية</button>
     <button type="button" class="adm-tab" data-panel="nav" data-owner="1">القائمة</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
@@ -676,69 +648,6 @@ window.admNum = function (v) {
       </div>
     </section>
 
-    <!-- ================= العروض ================= -->
-    <section class="adm-panel" id="panel-offers">
-      <h2 class="adm-h">العروض</h2>
-      <p class="adm-sub">عرضك بيظهر على طول في الموقع والبومر. عروض الفنيين والمراكز بتستنى موافقتك أو موافقة مشرف، ومش بتظهر في أي مكان قبل كده. أقصى مدة ٧ أيام، وبيتسحب لوحده لما تخلص.</p>
-
-      <div class="cn-box" data-owner="1">
-        <h3>إضافة عرض جديد</h3>
-        <label for="ofTitle">عنوان العرض</label>
-        <input type="text" id="ofTitle" maxlength="80" placeholder="مثال: خصم ١٥٪ على صيانة الغسالات">
-        <label for="ofBody">نص العرض</label>
-        <textarea id="ofBody" rows="3" maxlength="600" placeholder="اكتب تفاصيل العرض…"></textarea>
-        <div class="of-two">
-          <div>
-            <label for="ofDiscount">الخصم</label>
-            <input type="text" id="ofDiscount" maxlength="20" placeholder="15% أو 100 جنيه">
-          </div>
-          <div>
-            <label for="ofPlace">يظهر فين؟</label>
-            <select id="ofPlace" class="nt-sel">
-              <option value="both" selected>الرائج + العروض</option>
-              <option value="trending">الرائج بس</option>
-              <option value="offers">صفحة العروض بس</option>
-            </select>
-          </div>
-          <div>
-            <label for="ofDays">المدة</label>
-            <select id="ofDays" class="nt-sel">
-              <option value="1">يوم واحد</option>
-              <option value="2">يومين</option>
-              <option value="3">٣ أيام</option>
-              <option value="4">٤ أيام</option>
-              <option value="5">٥ أيام</option>
-              <option value="6">٦ أيام</option>
-              <option value="7" selected>٧ أيام (الأقصى)</option>
-            </select>
-          </div>
-        </div>
-        <label for="ofImage">صورة العرض (اختياري)</label>
-        <div class="of-filebar">
-          <label class="of-file">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M21 16l-5-5-6 6"></path></svg>
-            اختار صورة
-            <input type="file" id="ofImage" accept="image/*">
-          </label>
-          <span class="of-fname" id="ofImageName"></span>
-        </div>
-        <button type="button" class="cn-save" id="ofAdd">نشر العرض</button>
-        <span class="cn-msg" id="ofMsg"></span>
-      </div>
-
-      <div class="cn-box">
-        <h3>مستني موافقة</h3>
-        <p class="cn-hint" id="ofPendHint">جاري التحميل...</p>
-        <div id="ofPendList" class="of-list"></div>
-      </div>
-
-      <div class="cn-box">
-        <h3>العروض الشغالة</h3>
-        <p class="cn-hint" id="ofLiveHint">جاري التحميل...</p>
-        <div id="ofLiveList" class="of-list"></div>
-      </div>
-    </section>
-
     <section class="adm-panel" id="panel-account">
       <h2 class="adm-h">حسابي</h2>
       <p class="adm-sub">تغيير إيميل الأدمن أو الباسورد من هنا.</p>
@@ -794,7 +703,7 @@ window.admNum = function (v) {
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'offers', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -2710,7 +2619,6 @@ window.__codeLine = function (v, extraCss) {
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       if (b.closest('#admFind') || b.closest('#panel-account')) continue;
-      if (b.classList.contains('of-staff')) continue;
       b.classList.add('ro-off');
       b.setAttribute('aria-disabled', 'true');
     }
@@ -2757,7 +2665,6 @@ window.__codeLine = function (v, extraCss) {
     var b = t.closest('button, a[href], [role="button"]');
     if (!b) return;
     if (b.closest('#admFind') || b.closest('.adm-side') || b.closest('#panel-account') || b.closest('header')) return;
-    if (b.classList.contains('of-staff')) return;
     // مقفول: مفيش تنفيذ ومفيش رسالة — الزرار نفسه بيتقفل
     e.preventDefault();
     e.stopPropagation();
@@ -2956,241 +2863,6 @@ window.__codeLine = function (v, extraCss) {
     load();
   }, 150);
   setTimeout(function () { clearInterval(boot); load(); }, 7000);
-})();
-</script>
-<script>
-/* ================= العروض: إضافة + طابور موافقة + سحب ================= */
-(function () {
-  'use strict';
-  function sb() { try { return supabaseClient; } catch (e) { return window.supabaseClient; } }
-  var $ = function (id) { return document.getElementById(id); };
-  function el(tag, cls, txt) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (txt != null) n.textContent = txt;
-    return n;
-  }
-  function when(iso) {
-    try {
-      var d = new Date(iso);
-      return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }) + ' · ' +
-             d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    } catch (e) { return ''; }
-  }
-  function left(iso) {
-    var t = Date.parse(iso || '');
-    if (!t) return '';
-    var d = Math.ceil((t - Date.now()) / 86400000);
-    if (d <= 0) return 'بيخلص النهاردة';
-    return 'باقي ' + d + ' يوم';
-  }
-  var LBL = { admin: 'الإدارة', technician: 'فني', center: 'مركز', merchant: 'تاجر' };
-  var MSG = {
-    no_session: 'الجلسة انتهت — سجّل دخول تاني.',
-    not_publisher: 'النشر متاح للفنيين والمراكز والإدارة بس.',
-    one_active: 'عندك عرض شغال أو مستني موافقة — لازم يخلص أو يتسحب الأول.',
-    weekly_limit: 'ينفع عرض واحد كل ٧ أيام.',
-    duplicate: 'فيه عرض بنفس العنوان اتنشر قبل كده.',
-    not_staff: 'مش مسموح.',
-    not_found: 'العرض مش موجود.',
-    'العنوان قصير جدًا': 'العنوان قصير — ٥ حروف على الأقل.',
-    'نص العرض قصير جدًا': 'نص العرض قصير — ١٥ حرف على الأقل.'
-  };
-
-  function say(t, ok) {
-    var m = $('ofMsg');
-    if (!m) return;
-    m.textContent = t || '';
-    m.style.color = ok ? '#15803D' : '#B91C1C';
-  }
-
-  async function uploadImage(file) {
-    if (!file) return null;
-    if (file.size > 3 * 1024 * 1024) throw new Error('الصورة أكبر من ٣ ميجا');
-    var c = sb();
-    var ext = String(file.name || 'x.jpg').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    var path = 'offers/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-    var up = await c.storage.from('post-images').upload(path, file, { upsert: false });
-    if (up && up.error) throw up.error;
-    var pub = c.storage.from('post-images').getPublicUrl(path);
-    return (pub && pub.data && pub.data.publicUrl) || null;
-  }
-
-  async function addOffer() {
-    var btn = $('ofAdd');
-    if (!btn || btn.disabled) return;
-    var title = ($('ofTitle').value || '').trim();
-    var body = ($('ofBody').value || '').trim();
-    var disc = ($('ofDiscount').value || '').trim();
-    var days = parseInt($('ofDays').value, 10) || 7;
-    var place = ($('ofPlace') && $('ofPlace').value) || 'both';
-    if (title.length < 5) { say('العنوان قصير — اكتب ٥ حروف على الأقل.', false); return; }
-    if (body.length < 15) { say('نص العرض قصير — اكتب ١٥ حرف على الأقل.', false); return; }
-    btn.disabled = true;
-    say('بننشر…', true);
-    try {
-      var img = null;
-      var f = $('ofImage').files && $('ofImage').files[0];
-      if (f) img = await uploadImage(f);
-      var r = await sb().rpc('offer_submit', { p_title: title, p_body: body, p_discount: disc || null, p_days: days, p_image: img, p_placement: place });
-      if (r && r.error) throw r.error;
-      var j = (r && r.data) || {};
-      if (!j.ok) { say(MSG[j.error] || ('ما اتنشرش. ' + (j.error || '')), false); btn.disabled = false; return; }
-      say(j.status === 'approved' ? 'اتنشر ✓ وظاهر في الموقع.' : 'دخل طابور الموافقة ✓', true);
-      $('ofTitle').value = ''; $('ofBody').value = ''; $('ofDiscount').value = '';
-      try { $('ofImage').value = ''; } catch (e) {}
-      load();
-    } catch (e) {
-      say('مش عارف ينشر دلوقتي.' + (e && e.message ? ' (' + e.message + ')' : ''), false);
-    }
-    btn.disabled = false;
-  }
-
-  function rowBase(o) {
-    var row = el('div', 'of-row');
-    var head = el('div', 'of-head');
-    if (o.image_url) {
-      var im = document.createElement('img');
-      im.className = 'of-img'; im.src = o.image_url; im.alt = '';
-      head.appendChild(im);
-    }
-    var txt = el('div', '');
-    txt.style.flex = '1';
-    txt.style.minWidth = '0';
-    txt.appendChild(el('div', 't', o.title || ''));
-    txt.appendChild(el('div', 'b', o.body || ''));
-    var m = el('div', 'm');
-    m.appendChild(el('span', 'of-tag', LBL[o.publisher_type] || 'إدارة'));
-    if (o.publisher_name) m.appendChild(el('span', '', o.publisher_name));
-    if (o.discount) m.appendChild(el('span', 'of-tag', o.discount));
-    if (o.duration_days) m.appendChild(el('span', '', o.duration_days + ' يوم'));
-    m.appendChild(el('span', '', when(o.created_at)));
-    txt.appendChild(m);
-    head.appendChild(txt);
-    row.appendChild(head);
-    return { row: row, meta: m };
-  }
-
-  function paintFlags(meta, flags) {
-    (flags || []).forEach(function (f) {
-      meta.appendChild(el('span', 'of-tag f', f));
-    });
-  }
-
-  async function loadPending() {
-    var box = $('ofPendList'), hint = $('ofPendHint'), badge = $('ofPendBadge');
-    if (!box) return;
-    var r = await sb().rpc('offers_pending');
-    box.innerHTML = '';
-    if (r && r.error) { hint.textContent = 'مش قادر أقرا العروض — تأكد إن 07-offers-workflow اتشغّل في سوبابيز.'; return; }
-    var list = (r && r.data) || [];
-    if (badge) badge.textContent = list.length ? String(list.length) : '';
-    hint.textContent = list.length ? (list.length + ' عرض مستني قرارك') : 'مفيش عروض مستنية.';
-    list.forEach(function (o) {
-      var parts = rowBase(o);
-      paintFlags(parts.meta, o.auto_flags);
-      var acts = el('div', 'of-acts');
-      var pl = document.createElement('select');
-      pl.className = 'of-sel';
-      pl.innerHTML = '<option value="both">الرائج + العروض</option>' +
-                     '<option value="trending">الرائج بس</option>' +
-                     '<option value="offers">العروض بس</option>';
-      pl.value = o.placement || 'both';
-      var ok = el('button', 'of-btn ok of-staff', 'موافقة');
-      ok.type = 'button';
-      var no = el('button', 'of-btn no of-staff', 'رفض');
-      no.type = 'button';
-      ok.addEventListener('click', function () { decide(o.id, true, '', ok, no, pl.value); });
-      no.addEventListener('click', function () {
-        var why = window.prompt('سبب الرفض (هيظهر لصاحب العرض):', '');
-        if (why === null) return;
-        why = String(why).trim();
-        if (!why) { alert('اكتب سبب الرفض — لازم يبان لصاحبه.'); return; }
-        decide(o.id, false, why, ok, no, pl.value);
-      });
-      acts.appendChild(pl);
-      acts.appendChild(ok);
-      acts.appendChild(no);
-      parts.row.appendChild(acts);
-      box.appendChild(parts.row);
-    });
-  }
-
-  async function decide(id, approve, reason, okBtn, noBtn, placement) {
-    if (okBtn) okBtn.disabled = true;
-    if (noBtn) noBtn.disabled = true;
-    var r = await sb().rpc('offer_moderate', { p_id: id, p_approve: approve, p_reason: reason || null, p_placement: placement || 'both' });
-    if (r && r.error) {
-      alert('مش قادر أحفظ القرار — تأكد إن 07-offers-workflow اتشغّل. ' + (r.error.message || ''));
-      if (okBtn) okBtn.disabled = false;
-      if (noBtn) noBtn.disabled = false;
-      return;
-    }
-    var j = (r && r.data) || {};
-    if (!j.ok) {
-      alert(MSG[j.error] || 'القرار ما اتحفظش.');
-      if (okBtn) okBtn.disabled = false;
-      if (noBtn) noBtn.disabled = false;
-      return;
-    }
-    load();
-  }
-
-  async function loadLive() {
-    var box = $('ofLiveList'), hint = $('ofLiveHint');
-    if (!box) return;
-    var r = await sb().from('offers')
-      .select('id,title,body,image_url,discount,publisher_type,publisher_name,created_at,duration_days,status,is_active,featured,approved_at,expires_at,placement')
-      .eq('status', 'approved')
-      .eq('is_active', true)
-      .order('approved_at', { ascending: false })
-      .limit(40);
-    box.innerHTML = '';
-    if (r && r.error) { hint.textContent = 'مش قادر أقرا العروض.'; return; }
-    var list = ((r && r.data) || []).filter(function (o) {
-      var t = Date.parse(o.expires_at || '');
-      return !t || t > Date.now();
-    });
-    hint.textContent = list.length ? (list.length + ' عرض شغال') : 'مفيش عروض شغالة دلوقتي.';
-    list.forEach(function (o) {
-      var parts = rowBase(o);
-      parts.meta.appendChild(el('span', 'of-tag ok', 'شغال'));
-      parts.meta.appendChild(el('span', '', o.placement === 'trending' ? 'الرائج بس' : (o.placement === 'offers' ? 'العروض بس' : 'الرائج + العروض')));
-      if (o.expires_at) parts.meta.appendChild(el('span', '', left(o.expires_at)));
-      if (o.featured) parts.meta.appendChild(el('span', 'of-tag', 'مثبّت'));
-      var acts = el('div', 'of-acts');
-      var pull = el('button', 'of-btn pull of-staff', 'سحب العرض');
-      pull.type = 'button';
-      pull.addEventListener('click', async function () {
-        if (!confirm('تسحب العرض ده من الموقع دلوقتي؟')) return;
-        pull.disabled = true;
-        var x = await sb().rpc('offer_pull', { p_id: o.id });
-        if (x && x.error) { alert('مش قادر أسحبه. ' + (x.error.message || '')); pull.disabled = false; return; }
-        load();
-      });
-      acts.appendChild(pull);
-      parts.row.appendChild(acts);
-      box.appendChild(parts.row);
-    });
-  }
-
-  function load() { loadPending(); loadLive(); }
-
-  var boot = setInterval(function () {
-    if (typeof window.ADM_ROLE === 'undefined') return;
-    clearInterval(boot);
-    var btn = $('ofAdd');
-    if (btn) btn.addEventListener('click', addOffer);
-    var fi = $('ofImage');
-    if (fi) fi.addEventListener('change', function () {
-      var nm = $('ofImageName');
-      if (nm) nm.textContent = (this.files && this.files[0]) ? this.files[0].name : '';
-    });
-    var tab = document.querySelector('.adm-tab[data-panel="offers"]');
-    if (tab) tab.addEventListener('click', function () { setTimeout(load, 30); });
-    load();
-  }, 150);
-  setTimeout(function () { clearInterval(boot); }, 8000);
 })();
 </script>
 </body>

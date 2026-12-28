@@ -536,7 +536,9 @@ footer {
 .status-badge.status-cancelled { background: #f1f5f9; color: #6B6480; }
 
 /* ===== بانر الرئيسية: الرائج + أقوى العروض ===== */
-.hb{position:relative;margin:12px 12px 0;background:radial-gradient(120% 90% at 90% 0%,#5B2BA6 0%,#3F1676 45%,#220C48 100%);border-radius:22px;box-shadow:0 14px 32px rgba(34,12,72,.26);overflow:hidden}
+.hb{position:relative;margin:12px 12px 0;background:radial-gradient(120% 90% at 90% 0%,#5B2BA6 0%,#3F1676 45%,#220C48 100%);border-radius:22px;box-shadow:0 14px 32px rgba(34,12,72,.26);overflow:visible}
+.hb>.hb-vp{overflow:hidden}
+.hb-strip .hero-search .results{z-index:120}
 .hb-ofs{background:linear-gradient(135deg,#4A1C88 0%,#3F1676 58%,#220C48 100%)}
 .hb-src{display:none!important}
 .hb-head{padding:16px 16px 0;display:flex;align-items:center}

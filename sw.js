@@ -8,7 +8,7 @@
    ينزّل نسخة جديدة بدل القديمة.
    ============================================================ */
 
-const VERSION = 'repair-2026-12-28-1';   /* خلي الاسم بيبدأ بـ repair- */
+const VERSION = 'repair-2026-12-28-2';   /* خلي الاسم بيبدأ بـ repair- */
 const CACHE_NAME = VERSION;
 
 /* مفتاح البوش العام (نفس اللي في push.js) — بيتحط بعد ما تعمل المفاتيح */
@@ -50,7 +50,11 @@ const PRECACHE = [
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './fonts.css',
+  './fonts/cairo-arabic.woff2',
+  './fonts/cairo-latin-ext.woff2',
+  './fonts/cairo-latin.woff2',
 ];
 
 /* ============ 1) التنزيل ============ */
