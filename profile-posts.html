@@ -103,6 +103,8 @@ function devErr(e) {
   .of-img-prev .ofpv-disc:empty { display:none; }
   .of-img-prev .ofpv-ttl { position:absolute; inset-inline:12px; bottom:11px; color:#fff; font-weight:900; font-size:16px; line-height:1.35; text-shadow:0 2px 10px rgba(0,0,0,.5); }
   .of-img-prev button { position:absolute; top:8px; inset-inline-end:8px; width:26px; height:26px; border:none; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:15px; line-height:1; cursor:pointer; z-index:2; }
+  .of-img-err { background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B; font-size:12px; font-weight:700; line-height:1.9; border-radius:12px; padding:10px 12px; }
+  .of-img-err b { font-weight:900; }
   .composer.offer-mode .cmp-file { display:none; }
   .composer.offer-mode #postBody { display:none; }
   /* كارت العرض: صورة غلاف مالية الكارت */
@@ -261,8 +263,9 @@ function devErr(e) {
             <input type="file" id="ofImg" accept="image/*">
           </label>
           <div class="of-img-prev" id="ofImgPrev"><img alt=""><span class="ofpv-shade"></span><span class="ofpv-disc" id="ofpvDisc"></span><span class="ofpv-ttl" id="ofpvTtl">عنوان العرض</span><button type="button" aria-label="شيل الصورة" id="ofpvX" hidden>×</button></div>
+          <div class="of-img-err" id="ofImgErr" hidden></div>
         </div>
-        <p class="of-hint">صورة العرض بتتقص تلقائي على مقاس كارت الرئيسية <span dir="ltr">1200×675</span>. العرض بيتبعت للإدارة الأول، وبيظهر في البروفايل وصفحة العروض و«الرائج» بعد الموافقة. أقصى مدة ٧ أيام. من غير أرقام تليفون أو لينكات — التواصل من الموقع.</p>
+        <p class="of-hint">صورة العرض لازم تكون <span dir="ltr">1200×675</span> (١٦:٩) أو قريبة من النسبة دي — الصور البعيدة عن ١٦:٩ بترفض ومبتتقصّش. العرض بيتبعت للإدارة الأول، وبيظهر في البروفايل وصفحة العروض و«الرائج» بعد الموافقة. أقصى مدة ٧ أيام. من غير أرقام تليفون أو لينكات — التواصل من الموقع.</p>
       </div>
       <textarea id="postBody" placeholder="اكتب حاجة… نص، صورة، أو ملف" maxlength="4000"></textarea>
       <div class="cmp-files" id="cmpFiles"></div>
@@ -432,14 +435,24 @@ function devErr(e) {
     });
   });
 
-  /* ===== صورة العرض: بتتقص وتتصغّر على مقاس كارت الرئيسية ١٢٠٠×٦٧٥ (١٦:٩) ===== */
+  /* ===== صورة العرض: ١٢٠٠×٦٧٥ (١٦:٩) — القريب من النسبة بيتقص، والبعيد بيترفض ===== */
   var OF_W = 1200, OF_H = 675;
+  /* ١٦:٩ = 1.778 · بنقبل من 1.55 لـ 2.05 (يعني ١٦:١٠ و18:9 بيعدّوا)
+     وبنرفض 4:3 و3:4 و1:1 و3:2 — دي بتتقص كتير */
+  var OF_R_MIN = 1.55, OF_R_MAX = 2.05;
   var offerImgBlob = null, offerImgUrl = '';
   function cropOfferImage(file) {
     return new Promise(function (resolve) {
       var u = URL.createObjectURL(file);
       var im = new Image();
       im.onload = function () {
+        var r = im.width / im.height;
+        /* نسبة بعيدة عن ١٦:٩ → مش بنقصها خالص، بنرجع المقاس ونرفضها */
+        if (!(r >= OF_R_MIN && r <= OF_R_MAX)) {
+          try { URL.revokeObjectURL(u); } catch (e) {}
+          resolve({ w: im.width, h: im.height, ratio: r });
+          return;
+        }
         var sc = Math.max(OF_W / im.width, OF_H / im.height);
         var dw = im.width * sc, dh = im.height * sc;
         var c = document.createElement('canvas');
@@ -448,12 +461,24 @@ function devErr(e) {
         ctx.fillStyle = '#F3EDFF'; ctx.fillRect(0, 0, OF_W, OF_H);
         ctx.drawImage(im, (OF_W - dw) / 2, (OF_H - dh) / 2, dw, dh);
         try { URL.revokeObjectURL(u); } catch (e) {}
-        if (c.toBlob) c.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.9);
-        else resolve(null);
+        if (c.toBlob) c.toBlob(function (b) { resolve({ blob: b, w: im.width, h: im.height, ratio: r }); }, 'image/jpeg', 0.9);
+        else resolve({ blob: null, w: im.width, h: im.height, ratio: r });
       };
       im.onerror = function () { try { URL.revokeObjectURL(u); } catch (e) {} resolve(null); };
       im.src = u;
     });
+  }
+  function showImgErr(html) {
+    var e = document.getElementById('ofImgErr');
+    if (!e) return;
+    e.innerHTML = html;
+    e.hidden = false;
+  }
+  function hideImgErr() {
+    var e = document.getElementById('ofImgErr');
+    if (!e) return;
+    e.hidden = true;
+    e.textContent = '';
   }
   /* معاينة كارت العرض: نفس مقاس ١٦:٩ ونفس الشكل اللي بيظهر في الرئيسية والبروفايل */
   function previewDisc() {
@@ -489,6 +514,7 @@ function devErr(e) {
     if (inp) inp.value = '';
     var lbl = document.getElementById('ofImgLbl');
     if (lbl) lbl.textContent = 'صورة العرض';
+    hideImgErr();
   }
   (function () {
     var inp = document.getElementById('ofImg');
@@ -498,8 +524,18 @@ function devErr(e) {
       if (!f) return;
       if (!/^image\//.test(String(f.type || ''))) { note('اختار صورة للعرض.', true); this.value = ''; return; }
       note('بنظبط مقاس الصورة…');
-      var b = await cropOfferImage(f);
-      if (!b) { note('مش قادر أقرا الصورة دي — جرّب صورة تانية.', true); this.value = ''; return; }
+      var res = await cropOfferImage(f);
+      if (!res || !res.blob) {
+        clearOfferImg();
+        this.value = '';
+        note('');
+        showImgErr(res && res.w && res.h
+          ? ('<b>الصورة دي مقاسها <span dir="ltr">' + res.w + '×' + res.h + '</span> — بعيدة عن ١٦:٩.</b><br>' +
+             'المطلوب <span dir="ltr">1200×675</span> (١٦:٩) أو قريب منه — اختار صورة تانية بنفس النسبة.')
+          : 'مش قادر أقرا الصورة دي — جرّب صورة تانية.');
+        return;
+      }
+      var b = res.blob;
       offerImgBlob = b;
       if (offerImgUrl) { try { URL.revokeObjectURL(offerImgUrl); } catch (e) {} }
       offerImgUrl = URL.createObjectURL(b);
@@ -509,6 +545,7 @@ function devErr(e) {
       var xx = document.getElementById('ofpvX');
       if (xx) xx.hidden = false;
       paintOfferPreview();
+      hideImgErr();
       document.getElementById('ofImgLbl').textContent = 'تغيير صورة العرض';
       note('الصورة اتظبطت على مقاس كارت الرئيسية ✓');
     });
