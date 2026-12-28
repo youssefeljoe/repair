@@ -2027,13 +2027,16 @@
     ".tb-tab .ti .tb-av-ph{width:100%;height:100%;border-radius:50%;border:none;}" +
     ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:#F1EAFE!important;}" +
     ".tb-tab.tb-av-tab .ti img.tb-av{width:22px!important;height:22px!important;}" +
-    ".tb-tab.tb-up .ti{background:linear-gradient(150deg,#5A18F2 0%,#481A8F 55%,#3F1676 100%);color:#fff;transform:translateY(-14px);box-shadow:0 8px 18px rgba(76,29,149,.42),inset 0 1px 0 rgba(255,255,255,.35);}" +
-    ".tb-tab.tb-up b{color:#3F1676;}.tb-tab.on::after{display:none;}" +
+    ".tb-tab.on .ti{color:#3F1676!important;transform:scale(1.16);}" +
+    ".tb-tab.tb-av-tab.on .ti{transform:scale(1.16)!important;}" +
+    ".tb-tab.on b{color:#3F1676!important;}.tb-tab.on::after{display:none;}" +
     "html.tb-has-tabs body{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))!important;}" + "}" +
-    "@media (min-width:861px){.tb-tabs{inset-inline:auto;left:50%;transform:translateX(-50%);bottom:18px;width:auto;max-width:520px;border:1px solid #E4D8FB;border-radius:999px;padding:7px 10px;gap:4px;box-shadow:0 12px 34px rgba(76,29,149,.18);}" +
-    ".tb-tab{flex:0 0 auto;flex-direction:row;gap:7px;padding:8px 16px;border-radius:999px;min-height:0;}" +
-    ".tb-tab b{font-size:12.5px;}.tb-tab.on{background:#F1EAFE !important;}.tb-tab.on::after{display:none;}" +
-    ".tb-tab.tb-up .ti{transform:none;color:inherit;}" +
+    "@media (min-width:861px){.tb-tabs{box-sizing:border-box;inset-inline:0;left:0;right:0;bottom:10px;width:auto;max-width:660px;margin-inline:auto;border:1px solid #EFE7FB;border-radius:28px;padding:6px 8px 11px;gap:2px;box-shadow:0 18px 44px rgba(40,16,90,.30),0 4px 12px rgba(40,16,90,.14),inset 0 1px 0 #fff;}" +
+    ".tb-tab{flex:1 1 0;flex-direction:column;gap:3px;padding:6px 2px;min-height:46px;border-radius:12px;}" +
+    ".tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
+    ".tb-tab b{font-size:10.5px;line-height:1;}.tb-tab.on{background:none !important;}.tb-tab.on::after{display:none;}" +
+    ".tb-tab.on .ti{transform:scale(1.16);color:#3F1676!important;}" +
+    ".tb-tab.tb-av-tab.on .ti{transform:scale(1.16)!important;}" +
     "html.tb-has-tabs body{padding-bottom:104px!important;}}";
 
   var TABS = [
@@ -2145,11 +2148,14 @@
   function buildTabs() {
     try {
       if (!document.body || document.getElementById('tbTabs')) return;
+      try { injectHdrPin(); } catch (e) {}
       var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
       if (here === '') here = 'index.html';
       var hit = null;
       for (var i = 0; i < TABS.length; i++) { if (TABS[i].p.indexOf(here) !== -1) { hit = TABS[i]; break; } }
-      if (!hit) return;   // الصفحة مش من التابات → مفيش بار سفلي
+      // البار بيتضاف في كل صفحة فيها الهيدر الموحّد، حتى لو الصفحة مش من التابات
+      var unified = document.documentElement.className.indexOf('tb-hdrstd') !== -1;
+      if (!hit && !unified) return;
 
       if (!document.getElementById('tbTabsCss')) {
         var st = document.createElement('style');
@@ -2166,7 +2172,7 @@
         a.className = 'tb-tab' + (it === hit ? ' on' : '') + (it.mid ? ' tb-mid' : '');
         a.href = it.h;
         if (it === hit) a.setAttribute('aria-current', 'page');
-        if ((RAISE === 'active' && it === hit) || (RAISE === 'home' && it.mid)) a.className += ' tb-up';
+        /* مفيش رفع للتاب النشط: العلامة = أيقونة أكبر سنة + لون بنفسجي */
         a.innerHTML = '<span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + it.d + '"/></svg></span><b>' + it.t + '</b>';
         nav.appendChild(a);
       });
