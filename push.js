@@ -2,7 +2,7 @@
    REPAIR — إشعارات البوش (اللي بتوصل في شريط التليفون)
    1) بيطلب من المستخدم يفعّل الإشعارات مرة واحدة
    2) بيحفظ اشتراكه في سوبابيز (جدول push_subscriptions)
-   3) بيبعت للفنكشن push-send لما يحصل حدث (طلب جديد / رد / تغيير حالة)
+   3) البوش نفسه بيتبعت من السيرفر (تريجر على جدول notifications → push-notify)
 
    الاستخدام من أي صفحة:
      repairPush.notify(requestId, 'update')   أو  'chat'  أو  'new_order'
@@ -242,17 +242,11 @@
 
   /* ---------- إرسال حدث للسيرفر ---------- */
   function notify(requestId, kind, info) {
-    whenClient(function (client) {
-      try {
-        client.functions.invoke(FUNCTION_NAME, {
-          body: {
-            request_id: requestId ? String(requestId) : null,
-            kind: kind || 'update',
-            device: (info && info.device) ? String(info.device) : ''
-          }
-        }).catch(function () {});
-      } catch (e) {}
-    });
+    /* البوش بقى بيتبعت من السيرفر: كل صف جديد في جدول notifications بينادي
+       الـEdge Function push-notify من الداتابيز نفسها (القسم ٢٤ في ملف الـSQL).
+       فالمتصفح مش محتاج يبعت حاجة — الدالة سايبينها عشان النداءات القديمة
+       في الصفحات ما تكسرش. */
+    return;
   }
 
   /* ---------- التشغيل ---------- */
