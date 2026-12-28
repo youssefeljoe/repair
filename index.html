@@ -1943,6 +1943,9 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
 
         // بيبني جرس الإشعارات مرة واحدة (زرار + بانل + خلفية) ويرجّع true لو جاهز
         function ensureBell() {
+            /* الجرس بقى واحد لكل الموقع في notifications.js (بيتحمّل من topbar.js)
+               — الكود القديم بتاع جرس الرئيسية اتقفل من هنا عشان مايبقاش فيه جرسين. */
+            return false;
             if (document.getElementById('notifBell')) return true;
             var holder = document.querySelector('.header-actions');
             if (!holder) return false;

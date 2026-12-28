@@ -367,7 +367,7 @@ async function loadRepairRequests() {
 })();
 
 
-// ================= جرس الإشعارات + الشات (للإدارة) =================
+// ================= محادثة الطلبات (للإدارة) =================
 (function () {
   var SEEN_KEY = 'admin_chat_seen';
 
@@ -379,20 +379,6 @@ async function loadRepairRequests() {
   }
 
   var css = ''
-    + '.ad-bell{position:relative;background:#fff;border:2px solid #E4DBF7;color:#3F1676;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-inline-start:10px}'
-    + '.ad-bell:hover{border-color:#3F1676}'
-    + '.ad-bell.ring{animation:adRing .6s ease-in-out}'
-    + '@keyframes adRing{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}}'
-    + '.ad-count{position:absolute;top:-6px;inset-inline-start:-6px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;min-width:19px;height:19px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff}'
-    + '.ad-panel{position:fixed;top:86px;inset-inline-start:8%;width:330px;max-width:calc(100vw - 32px);background:#fff;border:1px solid #EAE4F7;border-radius:16px;box-shadow:0 14px 40px rgba(20,10,40,.18);z-index:9000;display:none;overflow:hidden}'
-    + '.ad-panel.on{display:block}'
-    + '.ad-phead{padding:14px 16px;font-weight:700;color:#2E115E;border-bottom:1px solid #F1ECFA;font-size:14px}'
-    + '.ad-plist{max-height:340px;overflow-y:auto}'
-    + '.ad-item{display:block;width:100%;text-align:start;background:#fff;border:none;border-bottom:1px solid #F6F3FD;padding:12px 16px;font-family:inherit;cursor:pointer}'
-    + '.ad-item:hover{background:#F8F6FE}'
-    + '.ad-item b{display:block;color:#220C48;font-size:14px;margin-bottom:3px}'
-    + '.ad-item span{display:block;color:#6B6480;font-size:12.5px;line-height:1.6}'
-    + '.ad-item em{display:block;color:#9A93B0;font-size:11px;font-style:normal;margin-top:4px}'
     + '.ad-empty{padding:26px 16px;text-align:center;color:#8A83A3;font-size:13.5px}'
     + '.ad-ov{position:fixed;inset:0;background:rgba(20,10,40,.55);display:none;align-items:flex-end;justify-content:center;z-index:10000}'
     + '.ad-ov.on{display:flex}'
@@ -411,30 +397,6 @@ async function loadRepairRequests() {
   st.textContent = css;
   document.head.appendChild(st);
 
-  var bell = document.createElement('button');
-  bell.type = 'button';
-  bell.className = 'ad-bell';
-  bell.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg><span class="ad-count" style="display:none">0</span>';
-
-  var header = document.querySelector('header');
-  var actions = document.querySelector('.header-actions');
-  if (actions) {
-    actions.insertBefore(bell, actions.firstChild);
-  } else if (header) {
-    header.appendChild(bell);
-  } else {
-    bell.style.position = 'fixed';
-    bell.style.top = '14px';
-    bell.style.insetInlineStart = '14px';
-    bell.style.zIndex = '9500';
-    document.body.appendChild(bell);
-  }
-
-  var panel = document.createElement('div');
-  panel.className = 'ad-panel';
-  panel.innerHTML = '<div class="ad-phead">الإشعارات والشات</div><div class="ad-plist" id="adList"></div>';
-  document.body.appendChild(panel);
-
   var ov = document.createElement('div');
   ov.className = 'ad-ov';
   ov.innerHTML = '<div class="ad-box"><div class="ad-head"><b>المحادثة<span id="adSub"></span></b><button type="button" class="ad-close" id="adClose">×</button></div><div class="ad-body" id="adBody"></div><div class="ad-note">الإدارة بتقرأ المحادثة بس، مش بتبعت رسائل.</div></div>';
@@ -449,130 +411,6 @@ async function loadRepairRequests() {
   function devOf(rid) {
     var r = (window.allRequests || allRequests || []).filter(function (x) { return String(x.id) === String(rid); })[0];
     return r ? (r.device_type || '') : '';
-  }
-
-  var lastData = [];
-
-  async function refresh() {
-    var list = document.getElementById('adList');
-    var cnt = bell.querySelector('.ad-count');
-    if (!list) return;
-
-    var res = await supabaseClient
-      .from('request_messages')
-      .select('request_id, sender_role, sender_name, body, created_at')
-      .order('created_at', { ascending: false })
-      .limit(60);
-
-    if (res.error || !res.data) {
-      list.innerHTML = '<div class="ad-empty">الشات لسه مش متظبط.<br>شغّل chat-sql.txt في Supabase.</div>';
-      if (cnt) cnt.style.display = 'none';
-      return;
-    }
-
-    lastData = res.data;
-
-    // لوجوهات مراكز مستنية موافقة المالك
-    var pendCount = 0;
-    try {
-      var pr = await supabaseClient.rpc('admin_logo_queue');
-      if (pr && !pr.error && pr.data && pr.data.ok === true && pr.data.items) pendCount = pr.data.items.length;
-    } catch (e) {}
-
-    // طلبات توثيق بالبطاقة مستنية المراجعة
-    var cardCount = 0;
-    try {
-      var cr = await supabaseClient.from('card_verifications').select('id').eq('status', 'pending').limit(50);
-      if (cr && !cr.error && cr.data) cardCount = cr.data.length;
-    } catch (e) {}
-
-    var unseen = res.data.filter(function (m) { return (m.created_at || '') > seenAll(); });
-    if (unseen.length || pendCount || cardCount) {
-      var totalNew = unseen.length + pendCount + cardCount;
-      cnt.textContent = totalNew > 9 ? '9+' : String(totalNew);
-      cnt.style.display = 'flex';
-      if (!bell.dataset.rung) {
-        bell.classList.add('ring');
-        bell.dataset.rung = '1';
-        setTimeout(function () { bell.classList.remove('ring'); }, 700);
-      }
-    } else {
-      cnt.style.display = 'none';
-    }
-
-    list.innerHTML = '';
-
-    if (cardCount > 0) {
-      var cbtn = document.createElement('button');
-      cbtn.type = 'button';
-      cbtn.className = 'ad-item';
-      var cb1 = document.createElement('b');
-      cb1.textContent = 'طلبات توثيق بالبطاقة مستنية (' + cardCount + ')';
-      var cb2 = document.createElement('span');
-      cb2.textContent = 'اضغط للمراجعة — الصور والبيانات والحكم في صفحة واحدة.';
-      cbtn.appendChild(cb1);
-      cbtn.appendChild(cb2);
-      cbtn.addEventListener('click', function () {
-        panel.classList.remove('on');
-        var tb = document.querySelector('.adm-tab[data-panel="verify"]');
-        if (tb) tb.click();
-        setTimeout(function () {
-          var sub = document.querySelector('.vrf-tab[data-vtype="cards"]');
-          if (sub) sub.click();
-        }, 700);
-      });
-      list.appendChild(cbtn);
-    }
-
-    if (pendCount > 0) {
-      var pbtn = document.createElement('button');
-      pbtn.type = 'button';
-      pbtn.className = 'ad-item';
-      var pb1 = document.createElement('b');
-      pb1.textContent = 'لوجوهات مراكز محتاجة موافقة (' + pendCount + ')';
-      var pb2 = document.createElement('span');
-      pb2.textContent = 'اضغط للمراجعة — موافقة أو رفض. اللوجو ما بيظهرش على الموقع غير بعد الموافقة.';
-      pbtn.appendChild(pb1);
-      pbtn.appendChild(pb2);
-      pbtn.addEventListener('click', function () {
-        panel.classList.remove('on');
-        var tb = document.querySelector('.adm-tab[data-panel="centers"]');
-        if (tb) tb.click();
-        setTimeout(function () {
-          var b = document.getElementById('ctrLogoPending');
-          if (b && b.style.display !== 'none' && b.scrollIntoView) b.scrollIntoView({ block: 'center' });
-        }, 900);
-      });
-      list.appendChild(pbtn);
-    }
-
-    if (!res.data.length) {
-      if (!pendCount) list.innerHTML = '<div class="ad-empty">مفيش رسائل لسه</div>';
-      return;
-    }
-
-    var done = {};
-    res.data.forEach(function (m) {
-      var rid = String(m.request_id);
-      if (done[rid]) return;
-      done[rid] = true;
-
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ad-item';
-      var t1 = document.createElement('b');
-      t1.textContent = nameOf(rid) + (m.sender_role === 'technician' ? ' — من الفني' : ' — من العميل');
-      var t2 = document.createElement('span');
-      t2.textContent = esc(m.body).slice(0, 60);
-      var t3 = document.createElement('em');
-      t3.textContent = devOf(rid) + (m.created_at ? ' — ' + new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '');
-      b.appendChild(t1); b.appendChild(t2); b.appendChild(t3);
-      b.addEventListener('click', function () {
-        panel.classList.remove('on');
-        openThread(rid);
-      });
-      list.appendChild(b);
-    });
   }
 
   async function openThread(rid) {
@@ -605,21 +443,7 @@ async function loadRepairRequests() {
     });
     body.scrollTop = body.scrollHeight;
     setSeenAll(res.data[res.data.length - 1].created_at || new Date().toISOString());
-    var cnt = bell.querySelector('.ad-count');
-    if (cnt) cnt.style.display = 'none';
   }
-
-  bell.addEventListener('click', function (e) {
-    e.preventDefault();
-    panel.classList.toggle('on');
-    if (panel.classList.contains('on')) refresh();
-  });
-
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest) return;
-    if (e.target.closest('.ad-bell') || e.target.closest('.ad-panel')) return;
-    panel.classList.remove('on');
-  });
 
   document.getElementById('adClose').addEventListener('click', function () {
     ov.classList.remove('on');
@@ -628,8 +452,17 @@ async function loadRepairRequests() {
     if (e.target === ov) ov.classList.remove('on');
   });
 
-  setTimeout(refresh, 1200);
-  setInterval(refresh, 20000);
+  /* الجرس بقى في notifications.js — الملف ده بيفتح المحادثة بس.
+     notifications.js بينده window.admOpenThread(requestId) لما الإدارة تدوس
+     على إشعار رسالة، و?thread=<id> في اللينك بيفتح نفس المحادثة. */
+  window.admOpenThread = function (rid) {
+    try { openThread(String(rid)); } catch (e) {}
+  };
+  try {
+    var q = new URLSearchParams(location.search);
+    var tid = q.get('thread');
+    if (tid) setTimeout(function () { openThread(String(tid)); }, 1500);
+  } catch (e) {}
 })();
 
 

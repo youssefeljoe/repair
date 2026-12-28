@@ -237,30 +237,12 @@ function devErr(e) {
     <a href="#" id="logoutBtn" class="tb-logout">تسجيل خروج</a>
   </nav>
   <div class="header-actions">
-    <button type="button" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-    <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
-    </svg>
-    <span class="bell-count" id="bellCount" style="display:none">0</span>
-    </button>
     <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
     </button>
   </div>
 </header>
 
-<div class="bell-ov" id="bellOv"></div>
-<div class="bell-panel" id="bellPanel">
-  <div class="bell-head">
-    <b>الإشعارات</b>
-    <div class="bell-acts">
-      <button type="button" class="bell-readall" id="bellReadAll">تمييز الكل كمقروء</button>
-      <button type="button" class="bell-x" id="bellClose" aria-label="إغلاق">&times;</button>
-    </div>
-  </div>
-  <div class="bell-list" id="bellList"></div>
-</div>
 
 <div class="cust-wrap">
   <div class="cust-top">
@@ -798,206 +780,14 @@ async function markNewMessages(rows) {
 }
 
 
-// ================== جرس إشعارات العميل ==================
+// ================== الإشعارات ==================
+/* الجرس بقى واحد لكل الموقع وفي ملف لوحده: notifications.js
+   (بيتحمّل من topbar.js). كود الجرس القديم بتاع الصفحة دي اتشال عشان
+   مايبقاش فيه جرسين. الدالة فاضية عشان النداءات القديمة ما تكسرش. */
 let CUST_ROWS = [];
 var RATED = {};
 let custBellTimer = null;
-
-var BELL_ICONS = {
-  new: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>',
-  accepted: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>',
-  in_progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>',
-  done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="M22 4L12 14.01l-3-3"></path></svg>',
-  cancelled: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>',
-  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>'
-};
-
-function bellRead() {
-  try { return JSON.parse(localStorage.getItem('repair_bell_read') || '{}') || {}; }
-  catch (e) { return {}; }
-}
-function bellMark(keys) {
-  const m = bellRead();
-  keys.forEach(function (k) { m[k] = 1; });
-  try { localStorage.setItem('repair_bell_read', JSON.stringify(m)); } catch (e) {}
-}
-var BELL_KEYS = [];
-
-function bellItemEl(o) {
-  const read = !!bellRead()[o.key];
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'bell-item' + (read ? ' read' : '');
-
-  const ico = document.createElement('span');
-  ico.className = 'bell-ico ' + (o.kind || 'chat');
-  ico.innerHTML = BELL_ICONS[o.kind] || BELL_ICONS.chat;
-
-  const txt = document.createElement('span');
-  txt.className = 'bell-txt';
-  const b = document.createElement('b');
-  b.textContent = o.title || '';
-  txt.appendChild(b);
-  if (o.sub) { const sp = document.createElement('span'); sp.textContent = o.sub; txt.appendChild(sp); }
-  if (o.meta) { const em = document.createElement('em'); em.textContent = o.meta; txt.appendChild(em); }
-
-  btn.appendChild(ico);
-  btn.appendChild(txt);
-  if (!read) { const d = document.createElement('span'); d.className = 'bell-dot'; btn.appendChild(d); }
-
-  btn.addEventListener('click', function () {
-    bellMark([o.key]);
-    if (o.onClick) o.onClick();
-  });
-  return btn;
-}
-
-function bellStatusList() {
-  const TXT = {
-    new: 'طلبك وصل ومستني فني يقبله',
-    accepted: 'فني قبل طلبك',
-    in_progress: 'الفني شغال على طلبك دلوقتي',
-    done: 'طلبك اتنفذ — محتاج تقييمك',
-    cancelled: 'الطلب اتلغى'
-  };
-  const out = [];
-  (CUST_ROWS || []).slice(0, 4).forEach(function (r) {
-    const st = r.status || 'new';
-    if (!TXT[st]) return;
-    out.push({
-      key: 'st:' + r.id + ':' + st,
-      kind: st,
-      title: TXT[st],
-      sub: (r.device_type || '') + (r.order_no ? ' — #' + r.order_no : ''),
-      meta: r.created_at ? new Date(r.created_at).toLocaleDateString('ar-EG') : '',
-      onClick: function () {
-        closeBellPanel();
-        const row = document.querySelector('.req-row[data-order="' + String(r.order_no || '') + '"]');
-        if (row) { row.click(); return; }
-        window.location.href = 'customer.html?order=' + encodeURIComponent(String(r.order_no || ''));
-      }
-    });
-  });
-  return out;
-}
-
-async function refreshBell() {
-  const countEl = document.getElementById('bellCount');
-  const listEl = document.getElementById('bellList');
-  if (!countEl || !listEl) return;
-
-  const items = bellStatusList();
-
-  const withTech = (CUST_ROWS || []).filter(function (r) { return r.technician_id; });
-  if (withTech.length) {
-    const ids = withTech.map(function (r) { return String(r.id); });
-    const res = await supabaseClient
-      .from('request_messages')
-      .select('request_id, sender_role, sender_name, body, created_at')
-      .in('request_id', ids)
-      .eq('sender_role', 'technician')
-      .order('created_at', { ascending: false })
-      .limit(40);
-    const data = (res && !res.error && res.data) ? res.data : [];
-    const done = {};
-    data.forEach(function (m) {
-      const rid = String(m.request_id);
-      if (done[rid]) return;
-      done[rid] = true;
-      const req = CUST_ROWS.filter(function (r) { return String(r.id) === rid; })[0];
-      if (!req) return;
-      items.push({
-        key: 'chat:' + rid + ':' + (m.created_at || ''),
-        kind: 'chat',
-        title: 'رسالة من ' + (m.sender_name || 'الفني'),
-        sub: (m.body || '').slice(0, 70),
-        meta: (req.device_type || '') + (m.created_at ? ' — ' + new Date(m.created_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''),
-        onClick: function () {
-          closeBellPanel();
-          openChat(rid, m.sender_name || 'الفني', req.device_type || '');
-        }
-      });
-    });
-  }
-
-  const read = bellRead();
-  BELL_KEYS = items.map(function (o) { return o.key; });
-  const unread = BELL_KEYS.filter(function (k) { return !read[k]; }).length;
-
-  if (unread) {
-    countEl.textContent = unread > 9 ? '9+' : String(unread);
-    countEl.style.display = 'flex';
-    const btn = document.getElementById('bellBtn');
-    if (btn && !btn.dataset.rung) {
-      btn.classList.add('ring');
-      btn.dataset.rung = '1';
-      setTimeout(function () { btn.classList.remove('ring'); }, 700);
-    }
-  } else {
-    countEl.style.display = 'none';
-  }
-
-  listEl.innerHTML = '';
-  const ra = document.getElementById('bellReadAll');
-  if (!items.length) {
-    listEl.innerHTML = '<div class="bell-empty">' + BELL_ICONS.new +
-      'مفيش إشعارات لسه<br><span style="font-size:12px">لما يحصل جديد على طلباتك هيظهر هنا.</span></div>';
-    if (ra) ra.disabled = true;
-    return;
-  }
-  if (ra) ra.disabled = false;
-  items.forEach(function (o) { listEl.appendChild(bellItemEl(o)); });
-}
-
-function openBellPanel() {
-  const p = document.getElementById('bellPanel');
-  const ov = document.getElementById('bellOv');
-  if (!p) return;
-  p.classList.add('on');
-  if (ov) ov.classList.add('on');
-  document.body.classList.add('bell-lock');
-  if (window.innerWidth > 640) {
-    const bell = document.getElementById('bellBtn');
-    if (bell) {
-      const r = bell.getBoundingClientRect();
-      const w = Math.min(400, window.innerWidth - 24);
-      p.style.width = w + 'px';
-      let left = r.left + (r.width / 2) - (w / 2);
-      if (left < 12) left = 12;
-      if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
-      p.style.left = left + 'px';
-      p.style.right = 'auto';
-      p.style.top = (r.bottom + 10) + 'px';
-    }
-  }
-  refreshBell();
-}
-
-function closeBellPanel() {
-  const p = document.getElementById('bellPanel');
-  const ov = document.getElementById('bellOv');
-  if (p) p.classList.remove('on');
-  if (ov) ov.classList.remove('on');
-  document.body.classList.remove('bell-lock');
-}
-
-function bellMarkAllRead() {
-  bellMark(BELL_KEYS);
-  refreshBell();
-}
-
-document.addEventListener('click', function (e) {
-  if (!e.target || !e.target.closest) return;
-  if (e.target.closest('#bellBtn')) {
-    const p = document.getElementById('bellPanel');
-    if (p && p.classList.contains('on')) closeBellPanel(); else openBellPanel();
-    return;
-  }
-  if (e.target.closest('#bellReadAll')) { bellMarkAllRead(); return; }
-  if (e.target.closest('#bellClose')) { closeBellPanel(); return; }
-  if (e.target.id === 'bellOv') { closeBellPanel(); return; }
-  if (!e.target.closest('#bellPanel')) closeBellPanel();
-});
+function refreshBell() {}
 
 document.getElementById('logoutBtn').addEventListener('click', function (e) {
   e.preventDefault();

@@ -1,0 +1,506 @@
+/* =====================================================================
+   REPAIR — جرس الإشعارات الموحّد (ملف واحد لكل الموقع)
+   ---------------------------------------------------------------------
+   ده الملف الوحيد المسؤول عن الجرس: زرار واحد في الهيدر + بانل واحد.
+   بيقرا من جدول notifications في سوبابيز (إشعارات الأحداث) وبيضيف عليه
+   رسايل الإدارة العامة (my_notices) اللي كانت بتظهر في جرس الرئيسية بس.
+
+   مفيش أي جرس تاني في الموقع: الملف ده بيشيل أي جرس قديم (الجرس القديم
+   بتاع الشات في اللوحة، وجرس التوثيق، وجرس صفحة العميل/الفني/المركز).
+
+   الاستخدام: بيتحمّل من topbar.js لوحده على كل صفحة فيها الهيدر الموحّد.
+   ===================================================================== */
+(function () {
+  'use strict';
+  if (window.__REPAIR_NOTIF) return;
+  window.__REPAIR_NOTIF = 1;
+
+  var TABLE = 'notifications';
+  var REFRESH_MS = 60000;          /* كل دقيقة */
+  var LIMIT = 40;                  /* آخر ٤٠ إشعار في اللستة */
+  var READ_KEY = 'repair_bell_read';   /* مقروء رسايل الإدارة (زي الأول) */
+
+  var uid = null;
+  var items = [];                  /* [{key,type,title,body,link,at,unread,notice,id}] */
+  var bell = null, badge = null, panel = null, listEl = null, ov = null, readAllBtn = null;
+  var timer = null, busy = false, opened = false;
+
+  /* ============ أيقونات ============ */
+  var ICON = {
+    bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
+    chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/>',
+    flame: '<path d="M12 2s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S7 9 6 11a6 6 0 0 0 6 9 6 6 0 0 0 6-6c0-5-6-12-6-12z"/>',
+    box: '<path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7z"/><path d="M3 8.5 12 14l9-5.5"/><path d="M12 14v7"/>',
+    seal: '<path d="M12 2.5 14.6 5l3.5-.4.9 3.4 2.9 2-1.7 3.1.6 3.5-3.4 1.1-1.9 3-3.2-1.4-3.2 1.4-1.9-3L3.8 16l.6-3.5L2.7 9.4l2.9-2 .9-3.4L10 5z"/><path d="M9 12.2l2 2 4-4"/>'
+  };
+  function svg(name, size) {
+    var d = ICON[name] || ICON.bell;
+    return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) +
+      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  }
+
+  /* ============ ستايل ============ */
+  var CSS = [
+    '.notif-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:2px solid #E4DBF7;background:#fff;color:#3F1676;cursor:pointer;padding:0;flex:0 0 auto;transition:border-color .15s,background .15s;}',
+    '.notif-bell:hover{border-color:#3F1676;background:#F7F3FF;}',
+    '.notif-bell svg{width:20px;height:20px;display:block;flex:0 0 auto;}',
+    '.notif-bell .nb-c{position:absolute;top:-7px;inset-inline-start:-7px;background:#ef4444;color:#fff;font-family:inherit;font-size:11px;font-weight:800;min-width:19px;height:19px;border-radius:999px;display:none;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;box-sizing:border-box;line-height:1;}',
+    '.nb-panel{position:fixed;top:84px;left:12px;width:400px;max-width:calc(100vw - 24px);max-height:min(74vh,580px);background:#fff;border:1px solid #EAE4F7;border-radius:16px;box-shadow:0 18px 50px rgba(20,10,40,.22);z-index:9600;display:none;flex-direction:column;overflow:hidden;font-family:inherit;}',
+    '.nb-panel.on{display:flex;}',
+    '.nb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #F1ECFA;flex:0 0 auto;}',
+    '.nb-head b{font-size:15px;color:#2E115E;font-weight:800;}',
+    '.nb-head .nb-n{color:#8A83A3;font-size:11.5px;font-weight:700;margin-inline-start:6px;}',
+    '.nb-acts{display:flex;align-items:center;gap:8px;}',
+    '.nb-readall{background:#F5F1FF;border:none;color:#3F1676;font-family:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:9px;cursor:pointer;white-space:nowrap;}',
+    '.nb-readall:hover{background:#EDE7FB;}',
+    '.nb-readall:disabled{opacity:.45;cursor:default;}',
+    '.nb-x{width:30px;height:30px;border-radius:50%;border:none;background:#F5F1FF;color:#3F1676;font-size:17px;line-height:1;cursor:pointer;font-family:inherit;flex:0 0 auto;}',
+    '.nb-list{overflow-y:auto;-webkit-overflow-scrolling:touch;}',
+    '.nb-item{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:start;background:#fff;border:none;border-bottom:1px solid #F6F3FD;padding:11px 14px;font-family:inherit;cursor:pointer;}',
+    '.nb-item:hover{background:#FAF8FF;}',
+    '.nb-item.read{opacity:.55;}',
+    '.nb-ico{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#F3EDFF;color:#3F1676;}',
+    '.nb-ico.ok{background:#ECFDF3;color:#15803D;}',
+    '.nb-ico.no{background:#FEF2F2;color:#B91C1C;}',
+    '.nb-ico.hot{background:#FFF4E5;color:#C2410C;}',
+    '.nb-ico.chat{background:#F5F1FF;color:#551EAC;}',
+    '.nb-txt{flex:1;min-width:0;}',
+    '.nb-txt b{display:block;color:#220C48;font-size:13.5px;font-weight:800;line-height:1.45;margin-bottom:2px;}',
+    '.nb-txt span{display:block;color:#6B6480;font-size:12px;line-height:1.6;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}',
+    '.nb-txt em{display:block;color:#9A93B0;font-size:11px;font-style:normal;margin-top:3px;}',
+    '.nb-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#f49b36;margin-top:7px;}',
+    '.nb-empty{padding:34px 18px;text-align:center;color:#8A83A3;font-size:13.5px;line-height:1.9;}',
+    '.nb-foot{padding:9px 14px;border-top:1px solid #F6F3FD;text-align:center;color:#A9A2BE;font-size:11px;flex:0 0 auto;}',
+    '.nb-ov{position:fixed;inset:0;background:rgba(20,10,40,.45);z-index:9590;display:none;}',
+    '.nb-ov.on{display:block;}',
+    'body.nb-lock{overflow:hidden;}',
+    '.nb-nt{position:fixed;inset:0;z-index:9700;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,10,40,.55);}',
+    '.nb-nt.on{display:flex;}',
+    '.nb-nt-card{background:#fff;border-radius:18px;max-width:460px;width:100%;padding:20px 18px 18px;box-shadow:0 24px 60px rgba(20,10,40,.3);position:relative;}',
+    '.nb-nt-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;margin-bottom:10px;background:#F3EDFF;color:#3F1676;}',
+    '.nb-nt-tag.warning{background:#FEF2F2;color:#B91C1C;}',
+    '.nb-nt-tag.update{background:#ECFDF3;color:#15803D;}',
+    '.nb-nt-card h4{margin:0 0 8px;font-size:16.5px;color:#1C0D44;font-weight:800;line-height:1.5;}',
+    '.nb-nt-card p{margin:0;font-size:13.5px;color:#4A4460;line-height:1.9;white-space:pre-line;}',
+    '.nb-nt-when{margin-top:12px;font-size:11.5px;color:#A9A2BE;}',
+    '.nb-nt-x{position:absolute;top:10px;inset-inline-end:10px;width:32px;height:32px;border-radius:50%;border:none;background:#F5F1FF;color:#3F1676;font-size:18px;line-height:1;cursor:pointer;font-family:inherit;}',
+    '@media (max-width:640px){.nb-panel{top:auto!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important;max-height:84vh;border-radius:18px 18px 0 0;}}'
+  ].join('\n');
+
+  function injectCss() {
+    if (document.getElementById('nbCss')) return;
+    var s = document.createElement('style');
+    s.id = 'nbCss';
+    s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  /* ============ سوبابيز ============ */
+  function sb() {
+    try { if (window.supabaseClient) return window.supabaseClient; } catch (e) {}
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) return supabaseClient; } catch (e) {}
+    try {
+      if (window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
+        return window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  /* ============ أدوات ============ */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function readMap() {
+    try { return JSON.parse(localStorage.getItem(READ_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function markKeys(keys) {
+    var m = readMap();
+    (keys || []).forEach(function (k) { m[k] = 1; });
+    try { localStorage.setItem(READ_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function num(n) { return n <= 2 ? '' : String(n) + ' '; }
+  function plural(n, one, two, few) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return few;
+    return one;
+  }
+  function agoText(iso) {
+    if (!iso) return '';
+    var t = Date.parse(iso);
+    if (!t) return '';
+    var diff = Math.max(0, Date.now() - t);
+    var n;
+    if (diff < 60000) return 'دلوقتي';
+    if (diff < 3600000) { n = Math.floor(diff / 60000); return 'من ' + num(n) + plural(n, 'دقيقة', 'دقيقتين', 'دقايق'); }
+    if (diff < 86400000) { n = Math.floor(diff / 3600000); return 'من ' + num(n) + plural(n, 'ساعة', 'ساعتين', 'ساعات'); }
+    if (diff < 604800000) { n = Math.floor(diff / 86400000); return 'من ' + num(n) + plural(n, 'يوم', 'يومين', 'أيام'); }
+    try { return new Date(t).toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }); } catch (e) { return ''; }
+  }
+
+  /* ============ شيل أي جرس قديم ============ */
+  function killOld() {
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll('.bell-btn, #bellBtn, .ad-bell, #vrfBell, .vrf-bell'), function (n) {
+        if (!n || n === bell) return;
+        if (n.parentNode) n.parentNode.removeChild(n);
+      });
+      ['bellPanel', 'bellOv', 'notifPanel', 'adPanel'].forEach(function (id) {
+        var n = document.getElementById(id);
+        if (n && n.parentNode) n.parentNode.removeChild(n);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.bell-panel, .bell-ov, .ad-panel'), function (n) {
+        if (n && n.parentNode && n !== panel) n.parentNode.removeChild(n);
+      });
+    } catch (e) {}
+  }
+
+  /* ============ بناء الجرس ============ */
+  function build() {
+    if (bell) return true;
+    var holder = document.querySelector('header .header-actions') || document.querySelector('.header-actions');
+    if (!holder) return false;
+    injectCss();
+    killOld();
+
+    bell = document.createElement('button');
+    bell.type = 'button';
+    bell.id = 'notifBell';
+    bell.className = 'notif-bell';
+    bell.title = 'الإشعارات';
+    bell.setAttribute('aria-label', 'الإشعارات');
+    bell.innerHTML = svg('bell', 20) + '<span class="nb-c"></span>';
+    badge = bell.querySelector('.nb-c');
+
+    var tg = document.getElementById('navToggle');
+    if (tg && tg.parentNode === holder) holder.insertBefore(bell, tg);
+    else holder.appendChild(bell);
+    try { document.documentElement.className += ' tb-has-bell'; } catch (e) {}
+
+    panel = el('div', 'nb-panel');
+    panel.id = 'nbPanel';
+    var head = el('div', 'nb-head');
+    var ttl = el('div', '', '');
+    var b = el('b', '', 'الإشعارات');
+    var n = el('span', 'nb-n', '');
+    n.id = 'nbCount';
+    ttl.appendChild(b); ttl.appendChild(n);
+    var acts = el('div', 'nb-acts');
+    readAllBtn = el('button', 'nb-readall', 'تمييز الكل كمقروء');
+    readAllBtn.type = 'button';
+    var x = el('button', 'nb-x', '\u00d7');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'إغلاق');
+    acts.appendChild(readAllBtn); acts.appendChild(x);
+    head.appendChild(ttl); head.appendChild(acts);
+    panel.appendChild(head);
+
+    listEl = el('div', 'nb-list');
+    listEl.id = 'nbList';
+    panel.appendChild(listEl);
+    var foot = el('div', 'nb-foot', 'أحدث ' + LIMIT + ' إشعار');
+    panel.appendChild(foot);
+    document.body.appendChild(panel);
+
+    ov = el('div', 'nb-ov');
+    ov.id = 'nbOv';
+    document.body.appendChild(ov);
+
+    bell.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (panel.classList.contains('on')) closePanel(); else openPanel();
+    });
+    x.addEventListener('click', closePanel);
+    ov.addEventListener('click', closePanel);
+    readAllBtn.addEventListener('click', markAll);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closePanel(); closeNotice(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
+      if (e.target.closest('#notifBell') || e.target.closest('#nbPanel')) return;
+      if (panel.classList.contains('on')) closePanel();
+    });
+    window.addEventListener('resize', placePanel);
+
+    return true;
+  }
+
+  function placePanel() {
+    if (!panel || !bell || window.innerWidth <= 640) return;
+    var r = bell.getBoundingClientRect();
+    var w = Math.min(400, window.innerWidth - 24);
+    panel.style.width = w + 'px';
+    var left = r.left + (r.width / 2) - (w / 2);
+    if (left < 12) left = 12;
+    if (left + w > window.innerWidth - 12) left = window.innerWidth - w - 12;
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
+    panel.style.top = (r.bottom + 10) + 'px';
+    panel.style.bottom = 'auto';
+  }
+
+  function openPanel() {
+    if (!panel) return;
+    placePanel();
+    panel.classList.add('on');
+    if (ov) ov.classList.add('on');
+    document.body.classList.add('nb-lock');
+    opened = true;
+    refresh();
+  }
+  function closePanel() {
+    if (panel) panel.classList.remove('on');
+    if (ov) ov.classList.remove('on');
+    document.body.classList.remove('nb-lock');
+  }
+
+  /* ============ إشعار الإدارة العام (مодал) ============ */
+  var ntBox = null;
+  function noticeModal(n) {
+    if (!ntBox) {
+      ntBox = el('div', 'nb-nt');
+      ntBox.id = 'nbNotice';
+      document.body.appendChild(ntBox);
+      ntBox.addEventListener('click', function (e) { if (e.target === ntBox) closeNotice(); });
+    }
+    ntBox.innerHTML = '';
+    var card = el('div', 'nb-nt-card');
+    var x = el('button', 'nb-nt-x', '\u00d7');
+    x.type = 'button';
+    x.addEventListener('click', closeNotice);
+    card.appendChild(x);
+    var lvl = n.level === 'warning' ? 'warning' : (n.level === 'update' ? 'update' : 'info');
+    var tag = el('span', 'nb-nt-tag ' + lvl, lvl === 'warning' ? 'تحذير' : (lvl === 'update' ? 'تحديث' : 'تنبيه'));
+    card.appendChild(tag);
+    card.appendChild(el('h4', '', n.title || 'رسالة من الإدارة'));
+    card.appendChild(el('p', '', n.body || ''));
+    if (n.created_at) card.appendChild(el('div', 'nb-nt-when', agoText(n.created_at)));
+    ntBox.appendChild(card);
+    ntBox.classList.add('on');
+    document.body.classList.add('nb-lock');
+  }
+  function closeNotice() {
+    if (ntBox) ntBox.classList.remove('on');
+    if (!panel || !panel.classList.contains('on')) document.body.classList.remove('nb-lock');
+  }
+
+  /* ============ جلب + رسم ============ */
+  function typeStyle(t) {
+    if (t === 'verify_approved' || t === 'offer_approved') return { ico: 'check', cls: 'ok' };
+    if (t === 'verify_rejected' || t === 'offer_rejected') return { ico: 'x', cls: 'no' };
+    if (t === 'offer_trending') return { ico: 'flame', cls: 'hot' };
+    if (t === 'chat' || t === 'chat_admin') return { ico: 'chat', cls: 'chat' };
+    if (t === 'request_status') return { ico: 'box', cls: '' };
+    return { ico: 'seal', cls: '' };
+  }
+
+  async function refresh() {
+    if (busy) return;
+    var c = sb();
+    if (!c || !uid) return;
+    busy = true;
+    var rows = [];
+    try {
+      var r = await c.from(TABLE)
+        .select('id,type,title,body,link,is_read,created_at')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false })
+        .limit(LIMIT);
+      if (r && !r.error && r.data) rows = r.data;
+    } catch (e) {}
+
+    var notices = [];
+    try {
+      var nr = await c.rpc('my_notices');
+      if (nr && !nr.error && Array.isArray(nr.data)) notices = nr.data;
+    } catch (e) {}
+
+    var read = readMap();
+    var out = [];
+
+    rows.forEach(function (x) {
+      out.push({
+        key: 'n:' + x.id,
+        id: x.id,
+        type: x.type || 'info',
+        title: x.title || 'إشعار',
+        body: x.body || '',
+        link: x.link || '',
+        at: x.created_at,
+        unread: x.is_read !== true,
+        notice: false
+      });
+    });
+    notices.forEach(function (x) {
+      var key = 'an:' + x.id;
+      out.push({
+        key: key,
+        id: x.id,
+        type: 'notice',
+        level: x.level || 'info',
+        title: x.title || 'رسالة من الإدارة',
+        body: x.body || '',
+        link: '',
+        at: x.created_at,
+        unread: !read[key],
+        notice: true
+      });
+    });
+
+    out.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+    items = out;
+    paint();
+    busy = false;
+  }
+
+  function paint() {
+    if (!listEl) return;
+    var unread = items.filter(function (o) { return o.unread; }).length;
+    if (badge) {
+      if (unread) {
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+    var cnt = document.getElementById('nbCount');
+    if (cnt) cnt.textContent = unread ? '(' + (unread > 99 ? '99+' : unread) + ')' : '';
+    if (readAllBtn) readAllBtn.disabled = !unread;
+
+    listEl.innerHTML = '';
+    if (!items.length) {
+      var e = el('div', 'nb-empty', 'مفيش إشعارات لسه');
+      e.appendChild(el('div', '', 'لما يحصل جديد على حسابك أو طلباتك هيظهر هنا.'));
+      listEl.appendChild(e);
+      return;
+    }
+    items.forEach(function (o) {
+      var st = o.notice ? { ico: 'bell', cls: '' } : typeStyle(o.type);
+      var btn = el('button', 'nb-item' + (o.unread ? '' : ' read'));
+      btn.type = 'button';
+      var ic = el('span', 'nb-ico ' + st.cls);
+      ic.innerHTML = svg(st.ico, 17);
+      var tx = el('span', 'nb-txt');
+      tx.appendChild(el('b', '', o.title));
+      if (o.body) tx.appendChild(el('span', '', o.body));
+      tx.appendChild(el('em', '', agoText(o.at)));
+      btn.appendChild(ic);
+      btn.appendChild(tx);
+      if (o.unread) btn.appendChild(el('span', 'nb-dot'));
+      btn.addEventListener('click', function () { open(o); });
+      listEl.appendChild(btn);
+    });
+  }
+
+  async function open(o) {
+    if (!o) return;
+    if (o.notice) {
+      markKeys([o.key]);
+      o.unread = false;
+      paint();
+      noticeModal(o);
+      return;
+    }
+    if (o.unread) {
+      o.unread = false;
+      paint();
+      var c = sb();
+      if (c) {
+        try {
+          c.from(TABLE).update({ is_read: true, read_at: new Date().toISOString() }).eq('id', o.id).then(function () {}, function () {});
+        } catch (e) {}
+      }
+    }
+    closePanel();
+    var link = String(o.link || '');
+    if (!link) return;
+    if (link.indexOf('thread:') === 0) {
+      var rid = link.slice(7);
+      if (typeof window.admOpenThread === 'function') { window.admOpenThread(rid); return; }
+      window.location.href = 'admin.html';
+      return;
+    }
+    window.location.href = link;
+  }
+
+  async function markAll() {
+    var keys = items.filter(function (o) { return o.unread && o.notice; }).map(function (o) { return o.key; });
+    if (keys.length) markKeys(keys);
+    items.forEach(function (o) { o.unread = false; });
+    paint();
+    var c = sb();
+    if (!c || !uid) return;
+    try {
+      await c.from(TABLE).update({ is_read: true, read_at: new Date().toISOString() })
+        .eq('user_id', uid).eq('is_read', false);
+    } catch (e) {}
+  }
+
+  /* ============ التشغيل ============ */
+  /* الجرس بيظهر للحسابات المسجّلة بس. بنستنى الهيدر، وبعدين بنشوف الجلسة،
+     وبعدين بنبني الجرس ونشغّل التحديث الدوري. */
+  function withSession(onUser, onGuest) {
+    var c = sb();
+    if (!c || !c.auth) return;
+    try {
+      c.auth.getSession().then(function (res) {
+        var s = res && res.data ? res.data.session : null;
+        if (s && s.user) { uid = s.user.id; onUser(); }
+        else if (onGuest) onGuest();
+      }, function () {});
+      if (c.auth.onAuthStateChange) {
+        c.auth.onAuthStateChange(function (evt, session) {
+          if (session && session.user) {
+            if (session.user.id === uid && bell) return;
+            uid = session.user.id;
+            if (build()) { refresh(); startTimer(); }
+          } else if (uid) {
+            uid = null;
+            if (bell && bell.parentNode) bell.parentNode.removeChild(bell);
+            bell = null; badge = null;
+            if (timer) { clearInterval(timer); timer = null; }
+          }
+        });
+      }
+    } catch (e) {}
+  }
+
+  function startTimer() {
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () { if (!document.hidden) refresh(); }, REFRESH_MS);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+    window.addEventListener('focus', function () { refresh(); });
+    /* أي صفحة تقدر تقول للجرس يحدّث نفسه بعد عملية (زي قبول عرض) */
+    window.repairBellRefresh = refresh;
+  }
+
+  function start() {
+    var tries = 0;
+    (function attempt() {
+      tries++;
+      var holder = document.querySelector('header .header-actions') || document.querySelector('.header-actions');
+      if (holder) {
+        killOld();                       /* الزوار: بنشيل أي جرس قديم برضه */
+        withSession(function () {
+          if (build()) { refresh(); startTimer(); }
+        });
+        return;
+      }
+      if (tries < 40) setTimeout(attempt, 250);
+    })();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
