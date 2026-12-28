@@ -1343,8 +1343,75 @@
     if (toggle) toggle.setAttribute('aria-expanded', 'false');
   }
 
+  /* بند «فعّل الإشعارات» في قائمة التلات شرط: موجود لكل الحسابات (عميل/فني/مركز/أدمن)
+     وبيختفي لو الإذن متفعّل. بيشتغل بنفس زرار #pushEnable المخفي في الهيدر. */
+  function ensurePushItem() {
+    try {
+      if (!menu) return;
+      var have = menu.querySelector('#navPush');
+      if (pushGranted()) {
+        if (have && have.parentNode) have.parentNode.removeChild(have);
+        return;
+      }
+      if (have) return;
+      var a = makePushLink();
+      var sp = sep();
+      var last = menu.lastElementChild;
+      if (last && (last.id === 'navLogout' || /nav-logout|tb-logout/.test(String(last.className || '')))) {
+        menu.insertBefore(sp, last);
+        menu.insertBefore(a, last);
+      } else {
+        menu.appendChild(sp);
+        menu.appendChild(a);
+      }
+    } catch (e) {}
+  }
+
+  /* صف «فعّل الإشعارات» في صفحات المركز: زرار واحد يوصل لنفس #pushEnable
+     من غير ما يزنق صف الهيدر، وبيختفي لو الإذن متفعّل. */
+  function ensureCentrePushRow() {
+    try {
+      var file = (location.pathname.split('/').pop() || '').toLowerCase();
+      if (file !== 'center.html' && file !== 'center-profile.html') return;
+      var old = document.getElementById('tbPushRow');
+      if (pushGranted()) { if (old && old.parentNode) old.parentNode.removeChild(old); return; }
+      if (old && old.parentNode) return;
+      var host = document.querySelector('main') || document.body;
+      if (!host) return;
+      if (!document.getElementById('tbPushRowCss')) {
+        var st = document.createElement('style');
+        st.id = 'tbPushRowCss';
+        st.textContent = '.tb-push-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;margin:10px 12px 0;padding:10px 12px;background:#F7F3FF;border:1px solid #E4DBF7;border-radius:14px;font-size:12.5px;font-weight:700;color:#3F1676;}' +
+          '.tb-push-row span{opacity:.85;flex:1 1 auto;min-width:0;line-height:1.35}' +
+          '.tb-push-row a{background:#3F1676;color:#fff !important;text-decoration:none !important;padding:9px 13px;border-radius:11px;font-size:12.5px;font-weight:800;white-space:nowrap;flex:0 0 auto;}';
+        (document.head || document.documentElement).appendChild(st);
+      }
+      var row = document.createElement('div');
+      row.id = 'tbPushRow';
+      row.className = 'tb-push-row';
+      var tx = document.createElement('span');
+      tx.textContent = 'محتاج يوصلك إشعار بالطلبات الجديدة؟';
+      var a = document.createElement('a');
+      a.href = '#';
+      a.id = 'navPushCentre';
+      a.textContent = 'فعّل الإشعارات';
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var b = document.getElementById('pushEnable');
+        if (b) b.click();
+        else if (window.Notification && window.Notification.requestPermission) {
+          try { window.Notification.requestPermission(); } catch (err) {}
+        }
+      });
+      row.appendChild(tx);
+      row.appendChild(a);
+      host.insertBefore(row, host.firstChild);
+    } catch (e) {}
+  }
+
   function open() {
     if (!menu) return;
+    try { ensurePushItem(); } catch (e) {}
     menu.classList.add('tb-on');
     if (overlay) overlay.classList.add('tb-on');
     document.body.classList.add('tb-lock');
@@ -1479,6 +1546,9 @@
     // أي حاجة بتتضاف للقائمة بعد التحميل (زي «فعّل الإشعارات») بتترتب في مكانها
     setTimeout(function () { if (menu) normalize(); }, 700);
     setTimeout(function () { if (menu) normalize(); }, 1900);
+    setTimeout(function () { try { ensurePushItem(); } catch (e) {} }, 2100);
+    setTimeout(function () { try { ensureCentrePushRow(); } catch (e) {} }, 900);
+    setTimeout(function () { try { ensureCentrePushRow(); } catch (e) {} }, 2600);
     window.addEventListener('load', function () { if (menu) normalize(); });
     loadNavLinks();
     try { loadContactLink(); } catch (e) {}
@@ -1508,7 +1578,10 @@
         'html.tb-hdrstd header>.header-actions>.nav-toggle{width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;box-sizing:border-box!important;}' +
         'html.tb-hdrstd header>.header-actions>.notif-bell,html.tb-hdrstd header>.header-actions>.bell-btn{width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;box-sizing:border-box!important;}' +
         'html.tb-hdrstd header>.header-actions>.pwa-install:not([data-ready]),html.tb-hdrstd header>.header-actions>#pwaInstall:not([data-ready]){display:none!important;}' +
-        '@media(max-width:860px){html.tb-has-bell header>.header-actions>.pwa-install,html.tb-has-bell header>.header-actions>#pwaInstall{display:none!important;}}' +
+        'html.tb-hdrstd header>.header-actions>#pushEnable,html.tb-hdrstd header>.header-actions>#centerLogout{display:none!important;}' +
+        'html.tb-hdrstd header>.header-actions>a.auth-link,html.tb-hdrstd header>.header-actions>a.login-link,html.tb-hdrstd header>.header-actions>a.tb-auth,html.tb-hdrstd header>.header-actions>.tech-dash,html.tb-hdrstd header>.header-actions>#techDashLink{box-sizing:border-box!important;height:44px!important;min-height:44px!important;min-width:146px!important;padding:0 16px!important;margin:0!important;border:2px solid #E4DBF7!important;border-radius:12px!important;background:#fff!important;color:#3F1676!important;font-family:inherit!important;font-size:14.5px!important;font-weight:800!important;line-height:1!important;letter-spacing:normal!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:nowrap!important;text-decoration:none!important;}' +
+        '@media(max-width:860px){html.tb-has-bell header>.header-actions>.pwa-install,html.tb-has-bell header>.header-actions>#pwaInstall{display:none!important;}' +
+        'html.tb-hdrstd header>.header-actions>a.auth-link,html.tb-hdrstd header>.header-actions>a.login-link,html.tb-hdrstd header>.header-actions>a.tb-auth,html.tb-hdrstd header>.header-actions>.tech-dash,html.tb-hdrstd header>.header-actions>#techDashLink{height:40px!important;min-height:40px!important;min-width:116px!important;padding:0 13px!important;border-radius:11px!important;font-size:13px!important;}}' +
         '@media(min-width:861px){' +
         'html.tb-hdrstd header{height:100px!important;min-height:100px!important;}' +
         'html.tb-hdrstd header>.header-actions{height:44px!important;min-height:44px!important;}' +
@@ -1533,6 +1606,9 @@
     var bell = holder.querySelector('.bell-btn, #bellBtn, .notif-bell, #notifBell');
     if (!bell) return;
     if (bell.nextElementSibling !== tg) holder.insertBefore(bell, tg);
+    // لينك الحساب (لوحة الفني / طلباتي / تسجيل الدخول) يبقى ملاصق للجرس على طول
+    var auth = holder.querySelector('a.auth-link, a.login-link, a.tb-auth, .tech-dash, #techDashLink');
+    if (auth && auth !== bell && auth.nextElementSibling !== bell) holder.insertBefore(auth, bell);
   }
 
   function watchBell() {
@@ -2015,17 +2091,17 @@
     ".tb-tab{flex:1 1 0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;text-decoration:none !important;color:#8A83A3 !important;font-size:10.5px;font-weight:800;border-radius:12px;min-height:46px;-webkit-tap-highlight-color:transparent;background:none !important;border:none !important;}" +
     ".tb-tab .ti{position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;transition:transform .26s cubic-bezier(.34,1.45,.64,1),color .18s;}" +
     ".tb-tab .ti svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}" +
-    ".tb-tab .ti img.tb-av{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;background:#F1EAFE;border:1.5px solid #EFE7FB;}" +
-    ".tb-tab .ti .tb-av-ph{width:24px;height:24px;border-radius:50%;display:block;background:#F1EAFE;border:1.5px solid #EFE7FB;}" +
-    ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:#F1EAFE!important;color:#3F1676!important;}" +
-    ".tb-tab b{position:relative;z-index:2;font-size:10.5px;font-weight:800;line-height:1;transition:color .18s;}" +
+    ".tb-tab .ti img.tb-av{width:24px;height:24px;border-radius:50%;object-fit:cover;display:block;background:#F1EAFE;border:0;}" +
+    ".tb-tab .ti .tb-av-ph{width:24px;height:24px;border-radius:50%;display:block;background:#F1EAFE;border:0;}" +
+    ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:none!important;color:inherit!important;}" +
+    ".tb-tab b{position:relative;z-index:2;font-family:inherit;font-size:10.5px!important;font-weight:800!important;font-style:normal!important;letter-spacing:normal!important;line-height:10.5px!important;text-shadow:none!important;text-transform:none!important;transition:color .18s;}" +
     ".tb-tab.on{color:#3F1676 !important;}" +
     ".tb-tab.on::after{content:'';position:relative;z-index:2;width:16px;height:3px;border-radius:2px;background:#f49b36;margin-top:1px;}" +
     "@media (max-width:860px){" +".tb-tabs{box-sizing:border-box;-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;border:1px solid #EFE7FB;border-radius:28px;width:auto !important;max-width:none !important;left:10px;right:10px;inset-inline:10px;bottom:10px;padding:6px 8px 11px;box-shadow:0 18px 44px rgba(40,16,90,.30),0 4px 12px rgba(40,16,90,.14),inset 0 1px 0 #fff;}" +
     ".tb-tab{padding:6px 2px;}.tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
     ".tb-tab .ti img.tb-av{width:22px!important;height:22px!important;border-radius:50%;object-fit:cover;border:none;}" +
     ".tb-tab .ti .tb-av-ph{width:100%;height:100%;border-radius:50%;border:none;}" +
-    ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:#F1EAFE!important;}" +
+    ".tb-tab.tb-av-tab .ti{transform:none!important;box-shadow:none!important;background:none!important;}" +
     ".tb-tab.tb-av-tab .ti img.tb-av{width:22px!important;height:22px!important;}" +
     ".tb-tab.on .ti{color:#3F1676!important;transform:scale(1.16);}" +
     ".tb-tab.tb-av-tab.on .ti{transform:scale(1.16)!important;}" +
@@ -2034,7 +2110,7 @@
     "@media (min-width:861px){.tb-tabs{box-sizing:border-box;inset-inline:0;left:0;right:0;bottom:10px;width:auto;max-width:660px;margin-inline:auto;border:1px solid #EFE7FB;border-radius:28px;padding:6px 8px 11px;gap:2px;box-shadow:0 18px 44px rgba(40,16,90,.30),0 4px 12px rgba(40,16,90,.14),inset 0 1px 0 #fff;}" +
     ".tb-tab{flex:1 1 0;flex-direction:column;gap:3px;padding:6px 2px;min-height:46px;border-radius:12px;}" +
     ".tb-tab .ti{width:38px;height:38px;border-radius:50%;}.tb-tab .ti svg{width:21px;height:21px;fill:currentColor;stroke:none;}" +
-    ".tb-tab b{font-size:10.5px;line-height:1;}.tb-tab.on{background:none !important;}.tb-tab.on::after{display:none;}" +
+    ".tb-tab b{font-size:10.5px!important;font-weight:800!important;line-height:10.5px!important;letter-spacing:normal!important;text-shadow:none!important;}.tb-tab.on{background:none !important;}.tb-tab.on::after{display:none;}" +
     ".tb-tab.on .ti{transform:scale(1.16);color:#3F1676!important;}" +
     ".tb-tab.tb-av-tab.on .ti{transform:scale(1.16)!important;}" +
     "html.tb-has-tabs body{padding-bottom:104px!important;}}";
