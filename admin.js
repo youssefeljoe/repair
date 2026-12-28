@@ -479,9 +479,16 @@ async function loadRepairRequests() {
       if (pr && !pr.error && pr.data && pr.data.ok === true && pr.data.items) pendCount = pr.data.items.length;
     } catch (e) {}
 
+    // طلبات توثيق بالبطاقة مستنية المراجعة
+    var cardCount = 0;
+    try {
+      var cr = await supabaseClient.from('card_verifications').select('id').eq('status', 'pending').limit(50);
+      if (cr && !cr.error && cr.data) cardCount = cr.data.length;
+    } catch (e) {}
+
     var unseen = res.data.filter(function (m) { return (m.created_at || '') > seenAll(); });
-    if (unseen.length || pendCount) {
-      var totalNew = unseen.length + pendCount;
+    if (unseen.length || pendCount || cardCount) {
+      var totalNew = unseen.length + pendCount + cardCount;
       cnt.textContent = totalNew > 9 ? '9+' : String(totalNew);
       cnt.style.display = 'flex';
       if (!bell.dataset.rung) {
@@ -494,6 +501,28 @@ async function loadRepairRequests() {
     }
 
     list.innerHTML = '';
+
+    if (cardCount > 0) {
+      var cbtn = document.createElement('button');
+      cbtn.type = 'button';
+      cbtn.className = 'ad-item';
+      var cb1 = document.createElement('b');
+      cb1.textContent = 'طلبات توثيق بالبطاقة مستنية (' + cardCount + ')';
+      var cb2 = document.createElement('span');
+      cb2.textContent = 'اضغط للمراجعة — الصور والبيانات والحكم في صفحة واحدة.';
+      cbtn.appendChild(cb1);
+      cbtn.appendChild(cb2);
+      cbtn.addEventListener('click', function () {
+        panel.classList.remove('on');
+        var tb = document.querySelector('.adm-tab[data-panel="verify"]');
+        if (tb) tb.click();
+        setTimeout(function () {
+          var sub = document.querySelector('.vrf-tab[data-vtype="cards"]');
+          if (sub) sub.click();
+        }, 700);
+      });
+      list.appendChild(cbtn);
+    }
 
     if (pendCount > 0) {
       var pbtn = document.createElement('button');

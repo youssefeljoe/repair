@@ -44,6 +44,21 @@
   .avatar { width:110px; height:110px; border-radius:50%; object-fit:cover; background:#EDE7FB; border:3px solid #fff; box-shadow:0 2px 12px rgba(76,29,149,.15); }
   .hint { color:#94a3b8; font-size:12px; margin:-8px 0 14px; line-height:1.7; }
 
+  .me-card { padding:18px 20px; }
+  .me-top { display:flex; align-items:center; gap:14px; }
+  .me-who { flex:1; min-width:0; }
+  .me-name { display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:18px; font-weight:700; color:#1C0D44; }
+  .me-name .vrf svg { width:17px; height:17px; }
+  .me-meta { font-size:12.5px; color:#8A83A3; margin-top:6px; line-height:1.8; }
+  .me-avatar { width:64px; height:64px; border-radius:50%; background:#EDE7FB; border:3px solid #fff; box-shadow:0 2px 10px rgba(76,29,149,.14); display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; color:#6B3BF7; flex:0 0 auto; background-size:cover; background-position:center; }
+  .verify-chip { display:inline-flex; align-items:center; gap:5px; margin-top:8px; padding:6px 12px; border-radius:999px; border:1px solid #D9CDF5; background:#F3EDFF; color:#3F1676; font-size:12.5px; font-weight:700; text-decoration:none; }
+  .verify-chip svg { width:14px; height:14px; display:block; }
+  .verify-chip .caret { font-size:15px; line-height:1; opacity:.65; }
+  .verify-chip[hidden] { display:none; }
+  .verify-chip.wait { background:#F7F9FC; border-color:#E2E8F0; color:#8A83A3; cursor:default; }
+  .ok-banner { display:flex; align-items:center; gap:9px; background:#ECFDF3; border:1px solid #C6EBD2; color:#15803D; border-radius:12px; padding:11px 14px; font-size:13.5px; font-weight:700; margin-bottom:14px; line-height:1.7; }
+  .ok-banner svg { width:18px; height:18px; flex:0 0 auto; }
+
 /* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
 @media (max-width: 640px) {
   input, textarea, select { font-size: 16px !important; }
@@ -57,6 +72,22 @@
     <a href="index.html" class="back-home" aria-label="رجوع للرئيسية" title="الرئيسية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></a>
     <h1>ملفي الشخصي</h1>
     <span aria-hidden="true" style="width:38px;flex:0 0 auto;"></span>
+  </div>
+
+  <div id="okBanner" hidden></div>
+
+  <div class="card me-card">
+    <div class="me-top">
+      <div class="me-avatar" id="meAvatar"></div>
+      <div class="me-who">
+        <div class="me-name"><span id="meNameTop">—</span><span id="meBadge"></span></div>
+        <a id="meVerifyChip" class="verify-chip" href="card-verify.html" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>
+          <span>تحقق الآن</span><span class="caret">‹</span>
+        </a>
+        <div class="me-meta" id="meMeta"></div>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -325,6 +356,95 @@ async function findCustomer() {
   return { row: cust, tech: tech, via: (cust || tech) ? 'user' : 'none' };
 }
 
+
+/* ---------- كارت الاسم + شيب «تحقق الآن» + إشعار الموافقة ---------- */
+async function cardState() {
+  try {
+    var r = await supabaseClient.from('card_verifications')
+      .select('status')
+      .eq('user_id', ME.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (r && !r.error && r.data && r.data.length) return r.data[0];
+  } catch (e) {}
+  return null;
+}
+
+var CHIP_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg><span>تحقق الآن</span><span class="caret">‹</span>';
+
+function showOkBanner() {
+  var box = $('okBanner');
+  if (!box) return;
+  box.hidden = false;
+  box.className = 'ok-banner';
+  box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg><span>تم التحقق بنجاح — حسابك موثّق بالبطاقة.</span>';
+}
+
+async function renderMe() {
+  var nameEl = $('meNameTop');
+  if (!nameEl) return;
+
+  var cust = (ME && ME.__cust) || null;
+  var tech = (ME && ME.__tech) || null;
+  var m = (ME && ME.user_metadata) || {};
+  var nm = (cust && cust.full_name) || (tech && tech.full_name) || m.full_name || ($('pName') && $('pName').value) || 'ملفي';
+  nameEl.textContent = nm;
+
+  var badge = $('meBadge');
+  if (badge) {
+    badge.innerHTML = '';
+    var role = '';
+    if (cust && cust.verified === true) role = 'customer';
+    else if (tech && tech.verified === true) role = tech.center_id ? 'center_tech' : 'tech';
+    if (role) {
+      if (window.vrfHtml) badge.innerHTML = window.vrfHtml(false, role, 'sm');
+      else setTimeout(renderMe, 400);
+    }
+  }
+
+  var av = $('meAvatar');
+  if (av) {
+    var photo = (cust && cust.avatar_url) || (tech && tech.photo_url) || m.avatar_url || '';
+    if (photo) { av.style.backgroundImage = 'url("' + String(photo).replace(/"/g, '') + '")'; av.textContent = ''; }
+    else { av.style.backgroundImage = ''; av.textContent = String(nm || '?').trim().charAt(0); }
+  }
+
+  var metaEl = $('meMeta');
+  if (metaEl) {
+    var bits = [];
+    if (tech && tech.center_id) bits.push('فني تابع لمركز');
+    else if (tech) bits.push('فني حر');
+    else bits.push('عميل');
+    var gov = ($('pGov') && $('pGov').value) || (cust && cust.governorate) || m.governorate || '';
+    var city = ($('pCity') && $('pCity').value) || (cust && cust.city) || m.city || '';
+    if (gov) bits.push(gov);
+    if (city && city !== gov) bits.push(city);
+    metaEl.textContent = bits.join(' · ');
+  }
+
+  var chip = $('meVerifyChip');
+  if (!chip) return;
+  var st = await cardState();
+  if (st && st.status === 'approved') {
+    chip.hidden = true;
+    try {
+      var k = 'repair_card_ok_' + ME.id;
+      if (!localStorage.getItem(k)) { localStorage.setItem(k, '1'); showOkBanner(); }
+    } catch (e) {}
+    return;
+  }
+  chip.hidden = false;
+  if (st && st.status === 'pending') {
+    chip.classList.add('wait');
+    chip.removeAttribute('href');
+    chip.innerHTML = '<span>تحت المراجعة</span>';
+  } else {
+    chip.classList.remove('wait');
+    chip.setAttribute('href', 'card-verify.html');
+    chip.innerHTML = CHIP_HTML;
+  }
+}
+
 async function boot() {
   // بنستنى استرجاع الجلسة الأول (أول حدث من Supabase أو getSession)، وبعدها بنقرر.
   // كده مفيش تحويل لصفحة الدخول قبل ما الجلسة توصل، ومفيش رفة على الريفريش.
@@ -362,6 +482,7 @@ async function boot() {
   ME.__tech = found.tech || null;
   ME.__custVia = found.via;
   fillForm();
+  await renderMe();
 }
 
 // ---------- حفظ البيانات ----------

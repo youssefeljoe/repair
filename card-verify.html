@@ -241,9 +241,6 @@ async function boot() {
   } catch (e) {}
   if (!role) role = String((ME.user_metadata && ME.user_metadata.role) || '').toLowerCase();
 
-  // العميل مالوش دعوة بالتوثيق بالبطاقة
-  if (role === 'customer') { location.replace('cust-profile.html'); return; }
-
   var centerId = null;
   try {
     var c = await supabaseClient.from('centers').select('id,name').eq('user_id', ME.id).maybeSingle();
@@ -258,7 +255,21 @@ async function boot() {
   }
   if (!ACC_NAME) ACC_NAME = (ME.user_metadata && ME.user_metadata.full_name) || '';
 
-  if (ROLE === 'center') $('backLink').setAttribute('href', 'center.html');
+  // التوثيق لكل الأدوار: فني / عميل / مركز
+  if (!centerId) {
+    if (role === 'customer') {
+      ROLE = 'customer';
+      try {
+        var cu = await supabaseClient.from('customers').select('full_name').eq('user_id', ME.id).maybeSingle();
+        if (cu && !cu.error && cu.data && cu.data.full_name) ACC_NAME = cu.data.full_name;
+      } catch (e) {}
+    } else {
+      ROLE = 'technician';
+    }
+  }
+
+  var BACK = ROLE === 'center' ? 'center.html' : (ROLE === 'customer' ? 'cust-profile.html' : 'profile.html');
+  $('backLink').setAttribute('href', BACK);
 
   var last = await lastRow();
   if (last && last.status === 'approved') {
@@ -833,7 +844,7 @@ $('sendBtn').addEventListener('click', async function () {
 });
 
 $('backBtn').addEventListener('click', function () {
-  location.href = (ROLE === 'center') ? 'center.html' : 'profile.html';
+  location.href = (ROLE === 'center') ? 'center.html' : (ROLE === 'customer' ? 'cust-profile.html' : 'profile.html');
 });
 
 window.addEventListener('pagehide', stopCam);

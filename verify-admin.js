@@ -46,6 +46,8 @@
     '.cvr-name{font-size:15px;font-weight:700;color:#1C0D44}',
     '.cvr-type{background:#F3EDFF;color:#3F1676;border:1px solid #D9CDF5;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}',
     '.cvr-when{font-size:12px;color:#8A83A3;margin-inline-start:auto}',
+    '.cvr-ready{background:#ECFDF3;color:#15803D;border:1px solid #C6EBD2;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}',
+    '.cvr-noready{background:#FFF4E5;color:#B45309;border:1px solid #F8D8A8;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}',
     '.cvr-photos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}',
     '.cvr-ph{background:#F7F9FC;border:1px solid #EFEAF9;border-radius:12px;padding:6px;text-align:center}',
     '.cvr-ph img{width:100%;aspect-ratio:1.586;object-fit:cover;border-radius:8px;display:block;background:#EDE7FB}',
@@ -82,11 +84,34 @@
     '.cvr-chip{border:1.5px solid #E4DBF7;background:#fff;color:#2E115E;border-radius:999px;padding:7px 12px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}',
     '.cvr-chip.on{background:#FEF2F2;border-color:#FECACA;color:#B91C1C}',
     '.cvr-rej textarea{width:100%;box-sizing:border-box;border:1.5px solid #E4DBF7;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:13px;line-height:1.9;color:#1C0D44;margin-bottom:10px;resize:vertical}',
-    '.cvr-send{width:100%;background:#fff;color:#B91C1C;border:1.5px solid #FECACA;border-radius:10px;padding:11px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}'
+    '.cvr-send{width:100%;background:#fff;color:#B91C1C;border:1.5px solid #FECACA;border-radius:10px;padding:11px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}',
+    '.cvr-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #EFEAF9;border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;flex-wrap:wrap}',
+    '.cvr-row:hover{border-color:#D9CDF5;background:#FBFAFF}',
+    '.cvr-row-who{flex:1;min-width:190px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.cvr-row-nm{font-size:14.5px;color:#1C0D44}',
+    '.cvr-row-th{display:flex;gap:6px}',
+    '.cvr-th{width:46px;height:46px;border-radius:8px;overflow:hidden;background:#EDE7FB;border:1px solid #EFEAF9}',
+    '.cvr-th img{width:100%;height:100%;object-fit:cover;display:block}',
+    '.cvr-th.none{background:#F7F9FC}',
+    '.cvr-open{padding:9px 16px;border-radius:10px;border:1.5px solid #3F1676;background:#fff;color:#3F1676;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}',
+    '.cvr-ov{position:fixed;inset:0;background:rgba(20,10,40,.6);z-index:12000;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}',
+    '.cvr-sheet{background:#fff;border-radius:18px;width:100%;max-width:720px;padding:16px;box-shadow:0 20px 60px rgba(10,4,30,.35);margin:auto}',
+    '.cvr-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}',
+    '.cvr-top-t{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.cvr-top-t b{font-size:16px;color:#1C0D44}',
+    '.cvr-x{background:#F3EDFF;border:none;color:#3F1676;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;font-family:inherit}',
+    '.cvr-bp{background:#F7F9FC;border:1px solid #EFEAF9;border-radius:12px;padding:6px;text-align:center}',
+    '.cvr-bp img{width:100%;aspect-ratio:1.586;object-fit:cover;border-radius:8px;display:block;background:#EDE7FB;cursor:zoom-in}',
+    '.cvr-bp.sq img{aspect-ratio:1/1}',
+    '.cvr-bp.none img{display:none}',
+    '.cvr-bp.none .cvr-ph-x{display:block}',
+    '.cvr-lb{position:fixed;inset:0;background:rgba(8,4,16,.94);z-index:13000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;cursor:zoom-out}',
+    '.cvr-lb img{max-width:100%;max-height:82vh;object-fit:contain;border-radius:10px}',
+    '.cvr-lb-l{color:#fff;font-size:12.5px;opacity:.85}',
   ].join('\n');
 
   var TYPES = [
-    { key: 'cards', label: 'بطاقات' },
+    { key: 'cards', label: 'طلبات التوثيق' },
     { key: 'admin', label: 'مالك / إدارة' },
     { key: 'verified', label: 'تم التوثيق' },
     { key: 'customer', label: 'عملاء' },
@@ -871,6 +896,8 @@
     return { state: 'diff', why: '' };
   }
 
+  var TYPE_LABEL = { technician: 'فني حر', center_tech: 'فني تابع لمركز', center: 'مركز', customer: 'عميل' };
+
   function cardPhoto(label, path, square) {
     var d = el('div', 'cvr-ph' + (square ? ' sq' : ''));
     var im = document.createElement('img');
@@ -888,6 +915,38 @@
     return d;
   }
 
+  /* صورة كبيرة في صفحة التفاصيل — بتتفتح بالحجم الكامل لما تدوس */
+  function bigPhoto(label, path, square, open) {
+    var d = el('div', 'cvr-bp' + (square ? ' sq' : ''));
+    var im = document.createElement('img');
+    im.alt = label;
+    d.appendChild(im);
+    d.appendChild(el('div', 'cvr-ph-x', 'الصورة اتمسحت'));
+    d.appendChild(el('div', 'cvr-ph-l', label));
+    if (!path) { d.classList.add('none'); return d; }
+    try {
+      supabaseClient.storage.from('card-review').createSignedUrl(path, 1800).then(function (r) {
+        if (r && !r.error && r.data && r.data.signedUrl) {
+          var u = r.data.signedUrl;
+          im.src = u;
+          im.addEventListener('click', function () { open(u, label); });
+        } else d.classList.add('none');
+      }).catch(function () { d.classList.add('none'); });
+    } catch (e) { d.classList.add('none'); }
+    return d;
+  }
+
+  function lightbox(url, label) {
+    var ov = el('div', 'cvr-lb');
+    var im = document.createElement('img');
+    im.src = url;
+    im.alt = label;
+    ov.appendChild(im);
+    ov.appendChild(el('div', 'cvr-lb-l', label + ' — دوس في أي حتة تقفلها'));
+    ov.addEventListener('click', function () { ov.parentNode && ov.parentNode.removeChild(ov); });
+    document.body.appendChild(ov);
+  }
+
   function cardField(label, input) {
     var w = el('div', 'cvr-f');
     w.appendChild(el('label', 'cvr-fl', label));
@@ -900,7 +959,8 @@
     { key: 'photo', label: 'الصورة مش واضحة' },
     { key: 'selfie', label: 'السيلفي مش واضح' },
     { key: 'expired', label: 'البطاقة منتهية' },
-    { key: 'notid', label: 'مش بطاقة رقم قومي' }
+    { key: 'notid', label: 'مش بطاقة رقم قومي' },
+    { key: 'missing', label: 'البيانات ناقصة' }
   ];
 
   function rejectNote(key, acc, cardName) {
@@ -910,24 +970,79 @@
       photo: 'صور البطاقة طلعت مش واضحة. صوّرها تاني في نور أقوى وعلى سطح مستوي.',
       selfie: 'السيلفي مش واضح. صوّره تاني في النور، من غير كاب أو نضارة، وبص في الكاميرا.',
       expired: 'البطاقة منتهية. ابعت بطاقة سارية.',
-      notid: 'اللي اتبعت مش بطاقة رقم قومي. ابعت وش وظهر البطاقة.'
+      notid: 'اللي اتبعت مش بطاقة رقم قومي. ابعت وش وظهر البطاقة.',
+      missing: 'بياناتك ناقصة. كمّل بياناتك (الاسم، الموبايل، العنوان) وابعت التوثيق تاني.'
     })[key] || 'الطلب اترفض.';
   }
 
-  function cardReviewEl(row) {
-    var box = el('div', 'cvr');
+  function tinyThumb(path) {
+    var d = el('div', 'cvr-th');
+    var im = document.createElement('img');
+    im.alt = '';
+    d.appendChild(im);
+    if (!path) { d.classList.add('none'); return d; }
+    try {
+      supabaseClient.storage.from('card-review').createSignedUrl(path, 600).then(function (r) {
+        if (r && !r.error && r.data && r.data.signedUrl) im.src = r.data.signedUrl;
+        else d.classList.add('none');
+      }).catch(function () { d.classList.add('none'); });
+    } catch (e) { d.classList.add('none'); }
+    return d;
+  }
 
-    var head = el('div', 'cvr-head');
-    head.appendChild(el('div', 'cvr-name', txt(row.account_name) || 'من غير اسم'));
-    head.appendChild(el('span', 'cvr-type', row.account_type === 'center' ? 'مركز' : 'فني حر'));
-    head.appendChild(el('div', 'cvr-when', whenText(row.created_at)));
-    box.appendChild(head);
+  /* ---------- صف مختصر في الليستة ---------- */
+  function cardRowEl(row) {
+    var hasAll = !!(row.front_path && row.back_path && row.selfie_path);
+    var r = el('div', 'cvr-row');
+
+    var who = el('div', 'cvr-row-who');
+    who.appendChild(el('b', 'cvr-row-nm', txt(row.account_name) || 'من غير اسم'));
+    who.appendChild(el('span', 'cvr-type', TYPE_LABEL[row.account_type] || 'حساب'));
+    who.appendChild(el('span', hasAll ? 'cvr-ready' : 'cvr-noready', hasAll ? 'جاهز للمراجعة' : 'ناقص صور'));
+    who.appendChild(el('div', 'cvr-when', whenText(row.created_at)));
+    r.appendChild(who);
+
+    var th = el('div', 'cvr-row-th');
+    th.appendChild(tinyThumb(row.front_path));
+    th.appendChild(tinyThumb(row.back_path));
+    th.appendChild(tinyThumb(row.selfie_path));
+    r.appendChild(th);
+
+    var b = el('button', 'cvr-open', 'مراجعة');
+    b.type = 'button';
+    b.addEventListener('click', function (e) { e.stopPropagation(); openCardReview(row); });
+    r.appendChild(b);
+
+    r.addEventListener('click', function () { openCardReview(row); });
+    return r;
+  }
+
+  /* ---------- صفحة التفاصيل الكاملة ---------- */
+  function openCardReview(row) {
+    var ov = el('div', 'cvr-ov');
+    var sheet = el('div', 'cvr-sheet');
+    ov.appendChild(sheet);
+
+    function close() { ov.parentNode && ov.parentNode.removeChild(ov); }
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+
+    var top = el('div', 'cvr-top');
+    var ttl = el('div', 'cvr-top-t');
+    ttl.appendChild(el('b', '', txt(row.account_name) || 'من غير اسم'));
+    ttl.appendChild(el('span', 'cvr-type', TYPE_LABEL[row.account_type] || 'حساب'));
+    ttl.appendChild(el('span', 'cvr-when', whenText(row.created_at)));
+    top.appendChild(ttl);
+    var x = el('button', 'cvr-x', '×');
+    x.type = 'button';
+    x.addEventListener('click', close);
+    top.appendChild(x);
+    sheet.appendChild(top);
 
     var ph = el('div', 'cvr-photos');
-    ph.appendChild(cardPhoto('وش البطاقة', row.front_path));
-    ph.appendChild(cardPhoto('ظهر البطاقة', row.back_path));
-    ph.appendChild(cardPhoto('السيلفي', row.selfie_path, true));
-    box.appendChild(ph);
+    ph.appendChild(bigPhoto('وش البطاقة', row.front_path, false, lightbox));
+    ph.appendChild(bigPhoto('ظهر البطاقة', row.back_path, false, lightbox));
+    ph.appendChild(bigPhoto('السيلفي', row.selfie_path, true, lightbox));
+    sheet.appendChild(ph);
 
     var names = el('div', 'cvr-names');
     var r1 = el('div', 'cvr-nrow');
@@ -939,7 +1054,7 @@
     var cardNameShown = el('b', 'cvr-nv', '—');
     r2.appendChild(cardNameShown);
     names.appendChild(r2);
-    box.appendChild(names);
+    sheet.appendChild(names);
 
     var verdict = el('div', 'cvr-verdict');
     var vMatch = el('button', 'cvr-v', 'متطابق');
@@ -949,7 +1064,7 @@
     verdict.appendChild(vDiff);
     var vWhy = el('span', 'cvr-vwhy', '');
     verdict.appendChild(vWhy);
-    box.appendChild(verdict);
+    sheet.appendChild(verdict);
 
     var state = { v: '' };
     function setVerdict(v) {
@@ -995,7 +1110,7 @@
     inJob.placeholder = 'المهنة';
     data.appendChild(cardField('المهنة', inJob));
 
-    box.appendChild(data);
+    sheet.appendChild(data);
 
     function syncName() {
       var v = txt(inName.value);
@@ -1007,7 +1122,6 @@
     }
     inName.addEventListener('input', syncName);
 
-    // الرقم القومي: بيتكتب كامل، وبيتعرض مقنّع أول ما تسيب الخانة
     var nidFull = '';
     function maskNid(v) {
       v = digits(v);
@@ -1022,7 +1136,7 @@
     inNid.addEventListener('blur', function () { if (digits(nidFull).length === 14) this.value = maskNid(nidFull); });
     inDob.addEventListener('change', function () { ageTxt.textContent = ageFrom(this.value); });
 
-    box.appendChild(el('div', 'cvr-foot',
+    sheet.appendChild(el('div', 'cvr-foot',
       (row.submitted_at ? 'اتقدّم ' + whenText(row.submitted_at) : '') +
       ' · الصور بتتمسح بعد القرار · البيانات بتتمسح مع الحساب بعد ٩٠ يوم خمول'));
 
@@ -1032,12 +1146,11 @@
     bOk.type = 'button'; bNo.type = 'button';
     acts.appendChild(bOk);
     acts.appendChild(bNo);
-    box.appendChild(acts);
+    sheet.appendChild(acts);
 
     var msg = el('div', 'cvr-msg', '');
-    box.appendChild(msg);
+    sheet.appendChild(msg);
 
-    /* ---- لوحة الرفض ---- */
     var rej = el('div', 'cvr-rej');
     rej.style.display = 'none';
     rej.appendChild(el('div', 'cvr-dh', 'سبب الرفض'));
@@ -1051,7 +1164,7 @@
       b.type = 'button';
       b.addEventListener('click', function () {
         picked.key = rs.key;
-        chipsBtns.forEach(function (x) { x.classList.remove('on'); });
+        chipsBtns.forEach(function (z) { z.classList.remove('on'); });
         b.classList.add('on');
         ta.value = rejectNote(rs.key, row.account_name, inName.value);
       });
@@ -1059,17 +1172,15 @@
       chips.appendChild(b);
     });
     rej.appendChild(chips);
-    rej.appendChild(el('div', 'cvr-fl', 'اللي هيشوفه الفني (تعدّل فيه قبل الإرسال):'));
-    ta.placeholder = 'سبب الرفض اللي هيوصل للفني';
+    rej.appendChild(el('div', 'cvr-fl', 'اللي هيشوفه صاحب الحساب (تعدّل فيه قبل الإرسال):'));
+    ta.placeholder = 'سبب الرفض اللي هيوصل لصاحب الحساب';
     rej.appendChild(ta);
     var bSend = el('button', 'cvr-send', 'إرسال الرفض');
     bSend.type = 'button';
     rej.appendChild(bSend);
-    box.appendChild(rej);
+    sheet.appendChild(rej);
 
-    function setBusy(on) {
-      bOk.disabled = on; bNo.disabled = on; bSend.disabled = on;
-    }
+    function setBusy(on) { bOk.disabled = on; bNo.disabled = on; bSend.disabled = on; }
     function fail(text) { setBusy(false); msg.style.color = '#B91C1C'; msg.textContent = text; }
 
     bNo.addEventListener('click', function () {
@@ -1125,7 +1236,7 @@
 
       if (up && up.error) { fail('الحفظ ما تمش: ' + (up.error.message || '')); return; }
 
-      // العلامة: نفس دالة الأدمن اللي في تاب التوثيق
+      // العلامة فوراً: نفس دالة الأدمن اللي في تاب التوثيق
       var kind = '', rowId = null;
       try {
         var t = await supabaseClient.from('technicians').select('id').eq('user_id', row.user_id).maybeSingle();
@@ -1137,6 +1248,12 @@
           if (c && !c.error && c.data && c.data.id) { kind = 'center'; rowId = c.data.id; }
         } catch (e) {}
       }
+      if (!rowId) {
+        try {
+          var cu = await supabaseClient.from('customers').select('id').eq('user_id', row.user_id).maybeSingle();
+          if (cu && !cu.error && cu.data && cu.data.id) { kind = 'customer'; rowId = cu.data.id; }
+        } catch (e) {}
+      }
       if (rowId) {
         try {
           var vr = await supabaseClient.rpc('admin_set_verified', { p_kind: kind, p_id: rowId, p_value: true });
@@ -1144,7 +1261,7 @@
         } catch (e) {}
       } else {
         msg.style.color = '#B45309';
-        msg.textContent = 'اتحفظ، بس مفيش صف فني/مركز مربوط بالحساب ده — اربطه من «بدون حساب» وبعدين وثّقه.';
+        msg.textContent = 'اتحفظ، بس مفيش صف مربوط بالحساب ده — اربطه من «بدون حساب» وبعدين وثّقه.';
       }
 
       var photosGone = await deletePhotos();
@@ -1154,7 +1271,7 @@
       msg.style.color = '#15803D';
       msg.textContent = 'تم التوثيق ✓';
       try { window.dispatchEvent(new CustomEvent('repair:verified', { detail: { value: true } })); } catch (e) {}
-      setTimeout(function () { load(); }, 900);
+      setTimeout(function () { close(); load(); }, 900);
     });
 
     bSend.addEventListener('click', async function () {
@@ -1179,10 +1296,18 @@
       setBusy(false);
       msg.style.color = '#15803D';
       msg.textContent = 'اتبعت الرفض ✓';
-      setTimeout(function () { load(); }, 900);
+      setTimeout(function () { close(); load(); }, 900);
     });
 
-    return box;
+    document.body.appendChild(ov);
+    document.body.style.overflow = 'hidden';
+    var oldClose = close;
+    close = function () {
+      document.body.style.overflow = '';
+      oldClose();
+    };
+    ov.addEventListener('click', function (e) { if (e.target === ov) { document.body.style.overflow = ''; } });
+    inName.focus();
   }
 
   function renderCards(box) {
@@ -1198,12 +1323,12 @@
         : 'مفيش طلبات توثيق بالبطاقة مستنية';
     }
     if (!rows.length) {
-      box.appendChild(el('div', 'vrf-empty', 'مفيش طلبات توثيق بالبطاقة مستنية. لما حد يدوس «تحقق الآن» ويصوّر، هيظهر هنا.'));
+      box.appendChild(el('div', 'vrf-empty', 'مفيش طلبات توثيق بالبطاقة مستنية. لما أي حساب (فني أو عميل أو مركز) يدوس «تحقق الآن» ويصوّر، الطلب هيظهر هنا.'));
       return;
     }
     rows.slice().sort(function (a, b) {
       return String(a.created_at || '').localeCompare(String(b.created_at || ''));
-    }).forEach(function (r) { box.appendChild(cardReviewEl(r)); });
+    }).forEach(function (r) { box.appendChild(cardRowEl(r)); });
   }
 
 

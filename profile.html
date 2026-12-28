@@ -53,6 +53,8 @@
   .verify-chip svg { width:14px; height:14px; display:block; }
   .verify-chip .caret { font-size:15px; line-height:1; opacity:.65; }
   .verify-chip[hidden] { display:none; }
+  .ok-banner { display:flex; align-items:center; gap:9px; background:#ECFDF3; border:1px solid #C6EBD2; color:#15803D; border-radius:12px; padding:11px 14px; font-size:13.5px; font-weight:700; margin-bottom:14px; line-height:1.7; }
+  .ok-banner svg { width:18px; height:18px; flex:0 0 auto; }
   .verify-chip.wait { background:#F7F9FC; border-color:#E2E8F0; color:#8A83A3; cursor:default; }
 
 /* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
@@ -69,6 +71,8 @@
     <h1>ملفي الشخصي</h1>
     <span aria-hidden="true" style="width:38px;flex:0 0 auto;"></span>
   </div>
+
+  <div id="okBanner" hidden></div>
 
   <div class="card me-card">
     <div class="me-top">
@@ -434,6 +438,14 @@ async function cardState() {
 
 var CHIP_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg><span>تحقق الآن</span><span class="caret">‹</span>';
 
+function showOkBanner() {
+  var box = $('okBanner');
+  if (!box) return;
+  box.hidden = false;
+  box.className = 'ok-banner';
+  box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg><span>تم التحقق بنجاح — حسابك موثّق بالبطاقة.</span>';
+}
+
 async function renderMe() {
   var nameEl = $('meNameTop');
   if (!nameEl) return;
@@ -478,7 +490,14 @@ async function renderMe() {
   var chip = $('meVerifyChip');
   if (!chip) return;
   var st = await cardState();
-  if (st && st.status === 'approved') { chip.hidden = true; return; }
+  if (st && st.status === 'approved') {
+    chip.hidden = true;
+    try {
+      var k = 'repair_card_ok_' + ME.id;
+      if (!localStorage.getItem(k)) { localStorage.setItem(k, '1'); showOkBanner(); }
+    } catch (e) {}
+    return;
+  }
   chip.hidden = false;
   if (st && st.status === 'pending') {
     chip.classList.add('wait');
