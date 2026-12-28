@@ -60,6 +60,7 @@
     '.cvr-nrow{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;flex-wrap:wrap}',
     '.cvr-nl{font-size:12px;color:#8A83A3;min-width:66px}',
     '.cvr-nv{font-size:14px;color:#1C0D44;font-weight:700;unicode-bidi:plaintext;text-align:start}',
+    '.cvr-nvh{font-size:12.5px;color:#8A83A3;font-weight:600;line-height:1.8}',
     '.cvr-verdict{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}',
     '.cvr-v{border:1.5px solid #E4DBF7;background:#fff;color:#6B6480;border-radius:999px;padding:6px 14px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}',
     '.cvr-v.on{background:#ECFDF3;border-color:#86E0A8;color:#15803D}',
@@ -963,10 +964,10 @@
     { key: 'missing', label: 'البيانات ناقصة' }
   ];
 
-  function rejectNote(key, acc, cardName) {
-    var A = txt(acc) || '—', C = txt(cardName) || '—';
+  function rejectNote(key, acc) {
+    var A = txt(acc) || '—';
     return ({
-      name: 'الاسم على البطاقة «' + C + '» مش مطابق للاسم على حسابك «' + A + '». عدّل اسمك زي ما هو على البطاقة وابعت تاني.',
+      name: 'الاسم على البطاقة مش مطابق للاسم على حسابك «' + A + '». عدّل اسمك زي ما هو على البطاقة وابعت تاني.',
       photo: 'صور البطاقة طلعت مش واضحة. صوّرها تاني في نور أقوى وعلى سطح مستوي.',
       selfie: 'السيلفي مش واضح. صوّره تاني في النور، من غير كاب أو نضارة، وبص في الكاميرا.',
       expired: 'البطاقة منتهية. ابعت بطاقة سارية.',
@@ -1051,8 +1052,7 @@
     names.appendChild(r1);
     var r2 = el('div', 'cvr-nrow');
     r2.appendChild(el('span', 'cvr-nl', 'على البطاقة'));
-    var cardNameShown = el('b', 'cvr-nv', '—');
-    r2.appendChild(cardNameShown);
+    r2.appendChild(el('span', 'cvr-nvh', 'زي ما هي في صورة الوش — قارنها بالاسم اللي فوق'));
     names.appendChild(r2);
     sheet.appendChild(names);
 
@@ -1075,70 +1075,11 @@
     vMatch.addEventListener('click', function () { setVerdict(state.v === 'match' ? '' : 'match'); });
     vDiff.addEventListener('click', function () { setVerdict(state.v === 'diff' ? '' : 'diff'); });
 
-    var data = el('div', 'cvr-data');
-    data.appendChild(el('div', 'cvr-dh', 'بيانات البطاقة — بتكتبها انت من الصورة'));
-
-    var inName = document.createElement('input');
-    inName.type = 'text';
-    inName.placeholder = 'الاسم زي ما هو على البطاقة';
-    data.appendChild(cardField('الاسم', inName));
-
-    var inNid = document.createElement('input');
-    inNid.type = 'tel';
-    inNid.maxLength = 14;
-    inNid.setAttribute('dir', 'ltr');
-    inNid.setAttribute('inputmode', 'numeric');
-    inNid.placeholder = '14 رقم';
-    data.appendChild(cardField('الرقم القومي', inNid));
-
-    var inDob = document.createElement('input');
-    inDob.type = 'date';
-    inDob.setAttribute('dir', 'ltr');
-    var dobWrap = el('div', 'cvr-dob');
-    dobWrap.appendChild(inDob);
-    var ageTxt = el('span', 'cvr-age', '');
-    dobWrap.appendChild(ageTxt);
-    data.appendChild(cardField('الميلاد / السن', dobWrap));
-
-    var inAddr = document.createElement('input');
-    inAddr.type = 'text';
-    inAddr.placeholder = 'العنوان اللي على البطاقة';
-    data.appendChild(cardField('العنوان', inAddr));
-
-    var inJob = document.createElement('input');
-    inJob.type = 'text';
-    inJob.placeholder = 'المهنة';
-    data.appendChild(cardField('المهنة', inJob));
-
-    sheet.appendChild(data);
-
-    function syncName() {
-      var v = txt(inName.value);
-      cardNameShown.textContent = v || '—';
-      var r = nameVerdict(row.account_name, v);
-      vWhy.textContent = r.why || 'المقارنة بتتجاوز العربي/الإنجليزي والاسم الزيادة. الحكم الأخير ليك.';
-      if (!state.v && r.state) setVerdict(r.state);
-      if (state.v === 'match' && r.state === 'diff') setVerdict('diff');
-    }
-    inName.addEventListener('input', syncName);
-
-    var nidFull = '';
-    function maskNid(v) {
-      v = digits(v);
-      if (v.length !== 14) return v;
-      return v.slice(0, 2) + '•••••' + v.slice(-7);
-    }
-    inNid.addEventListener('input', function () {
-      this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 14);
-      nidFull = this.value;
-    });
-    inNid.addEventListener('focus', function () { this.value = nidFull; });
-    inNid.addEventListener('blur', function () { if (digits(nidFull).length === 14) this.value = maskNid(nidFull); });
-    inDob.addEventListener('change', function () { ageTxt.textContent = ageFrom(this.value); });
+    vWhy.textContent = 'قارن الاسم اللي على صورة البطاقة بالاسم اللي على الحساب. مفيش أي حاجة بتتكتب — الحكم بكلمة واحدة.';
 
     sheet.appendChild(el('div', 'cvr-foot',
       (row.submitted_at ? 'اتقدّم ' + whenText(row.submitted_at) : '') +
-      ' · الصور بتتمسح بعد القرار · البيانات بتتمسح مع الحساب بعد ٩٠ يوم خمول'));
+      ' · مفيش بيانات مكتوبة بتتخزن · الصور بتتمسح أول ما القرار يتاخد'));
 
     var acts = el('div', 'cvr-acts');
     var bOk = el('button', 'cvr-ok', 'موافقة وتوثيق');
@@ -1166,7 +1107,7 @@
         picked.key = rs.key;
         chipsBtns.forEach(function (z) { z.classList.remove('on'); });
         b.classList.add('on');
-        ta.value = rejectNote(rs.key, row.account_name, inName.value);
+        ta.value = rejectNote(rs.key, row.account_name);
       });
       chipsBtns.push(b);
       chips.appendChild(b);
@@ -1211,11 +1152,6 @@
     }
 
     bOk.addEventListener('click', async function () {
-      var nmv = txt(inName.value);
-      var nid = digits(nidFull);
-      if (!nmv) { fail('اكتب الاسم اللي على البطاقة الأول.'); inName.focus(); return; }
-      if (nid.length !== 14) { fail('الرقم القومي لازم يكون 14 رقم.'); inNid.focus(); return; }
-
       setBusy(true);
       msg.style.color = '#697589';
       msg.textContent = 'جاري الحفظ...';
@@ -1223,11 +1159,6 @@
       var by = await reviewerId();
       var up = await supabaseClient.from('card_verifications').update({
         status: 'approved',
-        card_name: nmv,
-        national_id: nid,
-        birth_date: txt(inDob.value) || null,
-        card_address: txt(inAddr.value) || null,
-        job: txt(inJob.value) || null,
         reject_reason: null,
         reject_note: null,
         reviewed_by: by,
@@ -1284,8 +1215,7 @@
       var up = await supabaseClient.from('card_verifications').update({
         status: 'rejected',
         reject_reason: picked.key || 'other',
-        reject_note: txt(ta.value) || rejectNote(picked.key, row.account_name, inName.value),
-        card_name: txt(inName.value) || null,
+        reject_note: txt(ta.value) || rejectNote(picked.key, row.account_name),
         reviewed_by: by,
         reviewed_at: new Date().toISOString()
       }).eq('id', row.id);
@@ -1307,7 +1237,6 @@
       oldClose();
     };
     ov.addEventListener('click', function (e) { if (e.target === ov) { document.body.style.overflow = ''; } });
-    inName.focus();
   }
 
   function renderCards(box) {
