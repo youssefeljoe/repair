@@ -1405,6 +1405,14 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
   .rt-v3 .rt3-poster { flex: 0 0 210px; height: 270px; }
 }
 
+
+  /* صور العروض: تبان كاملة من غير قص — إطار عريض على الديسكتوب ومربع على الموبايل */
+  .rt-card:not(.rt-tech) .im { height: auto; aspect-ratio: 16 / 9; }
+  .rt-card:not(.rt-tech) .im img { object-fit: contain; background: #F6F4FA; }
+  @media (max-width: 640px) { .rt-card:not(.rt-tech) .im { aspect-ratio: 1 / 1; } }
+
+  .hb-meta .hb-pub { display:inline-flex; align-items:center; gap:2px; font-weight:800; }
+  .hb-meta .hb-pub .vrf { margin-inline-start:4px; }
 </style>
 </head>
 <body>
@@ -4074,21 +4082,29 @@ function pickOther() {
 
   /* مصدر العروض الحيّة: العرض مايظهرش غير بعد موافقة الأدمن وقبل ما مدته تخلص.
      الأولوية لـ offers_live (الحساب جوه الداتا)، ولو لسه مش متنزّل نفلتر على الجدول. */
-  async function liveOffers(c, cols, lim) {
-    function q(tbl, strict) {
-      var b = c.from(tbl).select(cols).eq('is_active', true).eq('status', 'approved');
-      if (strict) b = b.eq('status', 'approved').gt('expires_at', new Date().toISOString());
+  async function liveOffers(c, cols, lim, plc) {
+    function q(tbl, strict, noPlace) {
+      var b = c.from(tbl).select(cols).eq('is_active', true).eq('status', 'approved')
+              .gt('expires_at', new Date().toISOString());
+      if (plc && !noPlace) b = b.in('placement', plc === 'offers' ? ['offers', 'both'] : ['trending', 'both']);
+      if (strict) b = b.eq('status', 'approved');
       return b.order('featured', { ascending: false })
               .order('sort_order', { ascending: true })
               .order('created_at', { ascending: false })
               .limit(lim);
     }
+    /* لو عمود placement لسه مش موجود في الداتا، منكسرش الصفحة: بنعيد بدون الفلتر */
+    async function qq(tbl, strict) {
+      var x = await q(tbl, strict, false);
+      if (x && x.error && plc) x = await q(tbl, strict, true);
+      return x;
+    }
     try {
-      var r = await q('offers_live', false);
+      var r = await qq('offers_live', false);
       if (r && !r.error && Array.isArray(r.data) && r.data.length) return r;
-      var r2 = await q('offers', true);
+      var r2 = await qq('offers', true);
       if (r2 && !r2.error && Array.isArray(r2.data)) return r2;
-      var r3 = await q('offers', false);
+      var r3 = await qq('offers', false);
       return r3 || { data: [], error: true };
     } catch (e) { return { data: [], error: true }; }
   }
@@ -4138,7 +4154,7 @@ function pickOther() {
     try {
       /* العروض */
       var offers = [];
-      var r = await liveOffers(c, 'id,title,body,image_url,discount,publisher_type,publisher_name,publisher_verified,featured,sort_order,starts_at,ends_at,is_active', 14);
+      var r = await liveOffers(c, 'id,title,body,image_url,discount,publisher_type,publisher_name,publisher_verified,featured,sort_order,starts_at,ends_at,is_active', 14, 'trending');
       if (r && !r.error && Array.isArray(r.data)) offers = r.data.filter(live);
 
       /* الفنيين المتفوقين */
@@ -4560,21 +4576,29 @@ function pickOther() {
 
   /* مصدر العروض الحيّة: العرض مايظهرش غير بعد موافقة الأدمن وقبل ما مدته تخلص.
      الأولوية لـ offers_live (الحساب جوه الداتا)، ولو لسه مش متنزّل نفلتر على الجدول. */
-  async function liveOffers(c, cols, lim) {
-    function q(tbl, strict) {
-      var b = c.from(tbl).select(cols).eq('is_active', true).eq('status', 'approved');
-      if (strict) b = b.eq('status', 'approved').gt('expires_at', new Date().toISOString());
+  async function liveOffers(c, cols, lim, plc) {
+    function q(tbl, strict, noPlace) {
+      var b = c.from(tbl).select(cols).eq('is_active', true).eq('status', 'approved')
+              .gt('expires_at', new Date().toISOString());
+      if (plc && !noPlace) b = b.in('placement', plc === 'offers' ? ['offers', 'both'] : ['trending', 'both']);
+      if (strict) b = b.eq('status', 'approved');
       return b.order('featured', { ascending: false })
               .order('sort_order', { ascending: true })
               .order('created_at', { ascending: false })
               .limit(lim);
     }
+    /* لو عمود placement لسه مش موجود في الداتا، منكسرش الصفحة: بنعيد بدون الفلتر */
+    async function qq(tbl, strict) {
+      var x = await q(tbl, strict, false);
+      if (x && x.error && plc) x = await q(tbl, strict, true);
+      return x;
+    }
     try {
-      var r = await q('offers_live', false);
+      var r = await qq('offers_live', false);
       if (r && !r.error && Array.isArray(r.data) && r.data.length) return r;
-      var r2 = await q('offers', true);
+      var r2 = await qq('offers', true);
       if (r2 && !r2.error && Array.isArray(r2.data)) return r2;
-      var r3 = await q('offers', false);
+      var r3 = await qq('offers', false);
       return r3 || { data: [], error: true };
     } catch (e) { return { data: [], error: true }; }
   }
@@ -4584,7 +4608,7 @@ function pickOther() {
     var sec = document.getElementById('trending'), track = document.getElementById('rtTrack');
     if (!c || !sec || !track) return;
     try {
-      liveOffers(c, '*', 14).then(function (r) {
+      liveOffers(c, '*', 14, 'trending').then(function (r) {
           if (!r || r.error || !r.data) return;
           var list = r.data.filter(live);
           if (!list.length) return;
@@ -4640,20 +4664,27 @@ function pickOther() {
   }
   var COLS = 'id,title,body,image_url,discount,publisher_type,publisher_name,publisher_verified,featured,sort_order,starts_at,ends_at,is_active';
   async function load(c) {
-    function q(tbl, strict) {
-      var b = c.from(tbl).select(COLS).eq('is_active', true).eq('status', 'approved');
-      if (strict) b = b.eq('status', 'approved').gt('expires_at', new Date().toISOString());
+    function q(tbl, strict, noPlace) {
+      var b = c.from(tbl).select(COLS).eq('is_active', true).eq('status', 'approved')
+              .gt('expires_at', new Date().toISOString());
+      if (!noPlace) b = b.in('placement', ['trending', 'both']);
+      if (strict) b = b.eq('status', 'approved');
       return b.order('featured', { ascending: false })
               .order('sort_order', { ascending: true })
               .order('created_at', { ascending: false })
               .limit(7);
     }
+    async function qq(tbl, strict) {
+      var x = await q(tbl, strict, false);
+      if (x && x.error) x = await q(tbl, strict, true);
+      return x;
+    }
     try {
-      var r = await q('offers_live', false);
+      var r = await qq('offers_live', false);
       if (r && !r.error && r.data && r.data.length) return r.data;
-      var r2 = await q('offers', true);
+      var r2 = await qq('offers', true);
       if (r2 && !r2.error && r2.data) return r2.data;
-      var r3 = await q('offers', false);
+      var r3 = await qq('offers', false);
       return (r3 && r3.data) || [];
     } catch (e) { return []; }
   }
@@ -4768,6 +4799,13 @@ function pickOther() {
     if(!src||!track||!sec) return;
     var i=0, iv=null, built=-1;
 
+    function esc(t){
+      return String(t==null?'':t).replace(/[&<>"']/g,function(c){
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+      });
+    }
+
+    /* نص الكارت من غير ختم التوثيق (الختم SVG وجواه كلمة «موثّق» بتطلع كنص لو اتقرأ لوحده) */
     function data(){
       var out=[];
       [].slice.call(src.children).forEach(function(c){
@@ -4775,13 +4813,23 @@ function pickOther() {
         var name=txt(c.querySelector('.tx b'))||txt(c.querySelector('h3'))||txt(c.querySelector('b'));
         if(!name) return;
         if(/^repair/i.test(name.trim())) return;
-        var meta=txt(c.querySelector('.meta small'))||txt(c.querySelector('.meta'))||txt(c.querySelector('small'));
+        var metaEl=c.querySelector('.meta');
+        var pub='', rest='';
+        if(metaEl){
+          var cl=metaEl.cloneNode(true);
+          var bs=cl.querySelectorAll('.vrf');
+          for(var k=0;k<bs.length;k++) bs[k].remove();
+          var pe=cl.querySelector('.pub');
+          if(pe){ pub=txt(pe); pe.remove(); }
+          rest=txt(cl).replace(/^[\s·،\-]+/,'').replace(/[\s·،\-]+$/,'');
+        }
+        var meta=rest||txt(c.querySelector('.meta small'))||txt(c.querySelector('small'));
         var tag=txt(c.querySelector('.tagtop'));
         var img=c.querySelector('img');
         var href=c.getAttribute('href')||c.getAttribute('data-href')||'';
         var vr=c.querySelector('.vrf');
-        var role=(vr&&vr.getAttribute('data-role'))||'tech';
-        out.push({name:name, meta:meta, tag:tag, img:img?img.src:'', href:href,
+        var role=(vr&&(vr.getAttribute('data-vrf-role')||vr.getAttribute('data-role')))||'tech';
+        out.push({name:name, meta:meta, pub:pub, tag:tag, img:img?img.src:'', href:href,
                   tech:c.classList.contains('rt-tech'), verified:!!vr, role:role});
       });
       return out;
@@ -4794,7 +4842,8 @@ function pickOther() {
       var b=(d.tech&&d.verified&&window.vrfHtml)?window.vrfHtml(false,d.role||'tech',null,true):'';
       if(!b) return d.name;
       var latin=/^[A-Za-z]/.test(String(d.name).trim());
-      return latin ? (b+d.name) : (d.name+b);
+      var nm=esc(d.name);
+      return latin ? (b+nm) : (nm+b);
     }
 
     function slide(d){
@@ -4805,10 +4854,17 @@ function pickOther() {
       if(!h||h.charAt(0)==='#'||h.indexOf('index.html#')===0) h=d.tech?'technicians.html':'offers.html';
       a.href=h;
       var chip=d.tag||(d.tech?'فني':'عرض');
+      var metaHtml='';
+      if(d.pub && !d.tech){
+        var bb=(d.verified&&window.vrfHtml)?window.vrfHtml(false,d.role||'admin','sm',true):'';
+        metaHtml='<small class="hb-meta"><span class="hb-pub">'+esc(d.pub)+bb+'</span>'+(d.meta?' · '+esc(d.meta):'')+'</small>';
+      } else if(d.meta){
+        metaHtml='<small class="hb-meta">'+esc(d.meta)+'</small>';
+      }
       a.innerHTML='<div class="hb-txt">'
         +'<span class="hb-chip">'+chip+'</span>'
         +'<b class="hb-name"><span class="hb-nm">'+nameWithBadge(d)+'</span></b>'
-        +(d.meta?'<small class="hb-meta">'+d.meta+'</small>':'')
+        +metaHtml
         +'<span class="hb-cta">اعرف أكتر &#8249;</span>'
         +'</div>'
         +'<div class="hb-media">'+(d.img?'<img src="'+d.img+'" alt="">':(isOffers?'٪':'؟'))+'</div>';

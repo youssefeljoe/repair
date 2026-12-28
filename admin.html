@@ -174,6 +174,8 @@ window.admNum = function (v) {
   .of-file:hover { border-color:#3F1676; background:#F7F3FF; }
   .of-file input { display:none; }
   .of-fname { font-size:12px; color:#8A83A3; }
+  .of-sel { border:1px solid #E4DBF7; border-radius:9px; padding:7px 10px; font-family:inherit; font-size:12px; font-weight:700; background:#fff; color:#2E115E; }
+  .of-img { object-fit: contain; background:#F6F4FA; }
 </style>
 <style>
   /* ===== قسم الصفحة الرئيسية ===== */
@@ -689,6 +691,14 @@ window.admNum = function (v) {
           <div>
             <label for="ofDiscount">الخصم</label>
             <input type="text" id="ofDiscount" maxlength="20" placeholder="15% أو 100 جنيه">
+          </div>
+          <div>
+            <label for="ofPlace">يظهر فين؟</label>
+            <select id="ofPlace" class="nt-sel">
+              <option value="both" selected>الرائج + العروض</option>
+              <option value="trending">الرائج بس</option>
+              <option value="offers">صفحة العروض بس</option>
+            </select>
           </div>
           <div>
             <label for="ofDays">المدة</label>
@@ -3013,6 +3023,7 @@ window.__codeLine = function (v, extraCss) {
     var body = ($('ofBody').value || '').trim();
     var disc = ($('ofDiscount').value || '').trim();
     var days = parseInt($('ofDays').value, 10) || 7;
+    var place = ($('ofPlace') && $('ofPlace').value) || 'both';
     if (title.length < 5) { say('العنوان قصير — اكتب ٥ حروف على الأقل.', false); return; }
     if (body.length < 15) { say('نص العرض قصير — اكتب ١٥ حرف على الأقل.', false); return; }
     btn.disabled = true;
@@ -3021,7 +3032,7 @@ window.__codeLine = function (v, extraCss) {
       var img = null;
       var f = $('ofImage').files && $('ofImage').files[0];
       if (f) img = await uploadImage(f);
-      var r = await sb().rpc('offer_submit', { p_title: title, p_body: body, p_discount: disc || null, p_days: days, p_image: img });
+      var r = await sb().rpc('offer_submit', { p_title: title, p_body: body, p_discount: disc || null, p_days: days, p_image: img, p_placement: place });
       if (r && r.error) throw r.error;
       var j = (r && r.data) || {};
       if (!j.ok) { say(MSG[j.error] || ('ما اتنشرش. ' + (j.error || '')), false); btn.disabled = false; return; }
@@ -3079,18 +3090,25 @@ window.__codeLine = function (v, extraCss) {
       var parts = rowBase(o);
       paintFlags(parts.meta, o.auto_flags);
       var acts = el('div', 'of-acts');
+      var pl = document.createElement('select');
+      pl.className = 'of-sel';
+      pl.innerHTML = '<option value="both">الرائج + العروض</option>' +
+                     '<option value="trending">الرائج بس</option>' +
+                     '<option value="offers">العروض بس</option>';
+      pl.value = o.placement || 'both';
       var ok = el('button', 'of-btn ok of-staff', 'موافقة');
       ok.type = 'button';
       var no = el('button', 'of-btn no of-staff', 'رفض');
       no.type = 'button';
-      ok.addEventListener('click', function () { decide(o.id, true, '', ok, no); });
+      ok.addEventListener('click', function () { decide(o.id, true, '', ok, no, pl.value); });
       no.addEventListener('click', function () {
         var why = window.prompt('سبب الرفض (هيظهر لصاحب العرض):', '');
         if (why === null) return;
         why = String(why).trim();
         if (!why) { alert('اكتب سبب الرفض — لازم يبان لصاحبه.'); return; }
-        decide(o.id, false, why, ok, no);
+        decide(o.id, false, why, ok, no, pl.value);
       });
+      acts.appendChild(pl);
       acts.appendChild(ok);
       acts.appendChild(no);
       parts.row.appendChild(acts);
@@ -3098,10 +3116,10 @@ window.__codeLine = function (v, extraCss) {
     });
   }
 
-  async function decide(id, approve, reason, okBtn, noBtn) {
+  async function decide(id, approve, reason, okBtn, noBtn, placement) {
     if (okBtn) okBtn.disabled = true;
     if (noBtn) noBtn.disabled = true;
-    var r = await sb().rpc('offer_moderate', { p_id: id, p_approve: approve, p_reason: reason || null });
+    var r = await sb().rpc('offer_moderate', { p_id: id, p_approve: approve, p_reason: reason || null, p_placement: placement || 'both' });
     if (r && r.error) {
       alert('مش قادر أحفظ القرار — تأكد إن 07-offers-workflow اتشغّل. ' + (r.error.message || ''));
       if (okBtn) okBtn.disabled = false;
@@ -3122,7 +3140,7 @@ window.__codeLine = function (v, extraCss) {
     var box = $('ofLiveList'), hint = $('ofLiveHint');
     if (!box) return;
     var r = await sb().from('offers')
-      .select('id,title,body,image_url,discount,publisher_type,publisher_name,created_at,duration_days,status,is_active,featured,approved_at,expires_at')
+      .select('id,title,body,image_url,discount,publisher_type,publisher_name,created_at,duration_days,status,is_active,featured,approved_at,expires_at,placement')
       .eq('status', 'approved')
       .eq('is_active', true)
       .order('approved_at', { ascending: false })
@@ -3137,6 +3155,7 @@ window.__codeLine = function (v, extraCss) {
     list.forEach(function (o) {
       var parts = rowBase(o);
       parts.meta.appendChild(el('span', 'of-tag ok', 'شغال'));
+      parts.meta.appendChild(el('span', '', o.placement === 'trending' ? 'الرائج بس' : (o.placement === 'offers' ? 'العروض بس' : 'الرائج + العروض')));
       if (o.expires_at) parts.meta.appendChild(el('span', '', left(o.expires_at)));
       if (o.featured) parts.meta.appendChild(el('span', 'of-tag', 'مثبّت'));
       var acts = el('div', 'of-acts');

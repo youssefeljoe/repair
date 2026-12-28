@@ -1227,6 +1227,11 @@
   .hero h1 { font-size: 38px !important; }
 }
 
+
+  /* صور العروض: تبان كاملة من غير قص */
+  .ofp-card .im { height: auto; aspect-ratio: 16 / 9; background: #F6F4FA; }
+  .ofp-card .im img { object-fit: contain; }
+  @media (max-width: 640px) { .ofp-card .im { aspect-ratio: 1 / 1; } }
 </style>
 </head>
 <body>
@@ -1459,21 +1464,29 @@
 
   /* مصدر العروض الحيّة: العرض مايظهرش غير بعد موافقة الأدمن وقبل ما مدته تخلص.
      الأولوية لـ offers_live (الحساب جوه الداتا)، ولو لسه مش متنزّل نفلتر على الجدول. */
-  async function liveOffers(c, cols, lim) {
-    function q(tbl, strict) {
-      var b = c.from(tbl).select(cols).eq('is_active', true).eq('status', 'approved');
-      if (strict) b = b.eq('status', 'approved').gt('expires_at', new Date().toISOString());
+  async function liveOffers(c, cols, lim, plc) {
+    function q(tbl, strict, noPlace) {
+      var b = c.from(tbl).select(cols).eq('is_active', true).eq('status', 'approved')
+              .gt('expires_at', new Date().toISOString());
+      if (plc && !noPlace) b = b.in('placement', plc === 'offers' ? ['offers', 'both'] : ['trending', 'both']);
+      if (strict) b = b.eq('status', 'approved');
       return b.order('featured', { ascending: false })
               .order('sort_order', { ascending: true })
               .order('created_at', { ascending: false })
               .limit(lim);
     }
+    /* لو عمود placement لسه مش موجود في الداتا، منكسرش الصفحة: بنعيد بدون الفلتر */
+    async function qq(tbl, strict) {
+      var x = await q(tbl, strict, false);
+      if (x && x.error && plc) x = await q(tbl, strict, true);
+      return x;
+    }
     try {
-      var r = await q('offers_live', false);
+      var r = await qq('offers_live', false);
       if (r && !r.error && Array.isArray(r.data) && r.data.length) return r;
-      var r2 = await q('offers', true);
+      var r2 = await qq('offers', true);
       if (r2 && !r2.error && Array.isArray(r2.data)) return r2;
-      var r3 = await q('offers', false);
+      var r3 = await qq('offers', false);
       return r3 || { data: [], error: true };
     } catch (e) { return { data: [], error: true }; }
   }
@@ -1484,7 +1497,7 @@
     if (!box) return;
     if (!c || !c.from) { box.innerHTML = '<div class="ofp-empty"><b>مش عارفين نجيب العروض دلوقتي</b>جرّب تحديث الصفحة.</div>'; return; }
     try {
-      var r = await liveOffers(c, 'id,title,body,image_url,discount,publisher_type,publisher_name,publisher_verified,featured,sort_order,starts_at,ends_at,is_active', 60);
+      var r = await liveOffers(c, 'id,title,body,image_url,discount,publisher_type,publisher_name,publisher_verified,featured,sort_order,starts_at,ends_at,is_active', 60, 'offers');
       if (!r || r.error) {
         /* الجدول لسه مش موجود: رسالة هادية بدل خطأ */
         box.innerHTML = '<div class="ofp-empty"><b>العروض لسه بتتجهز</b>أول ما تنزل عروض هتلاقيها هنا.</div>';
