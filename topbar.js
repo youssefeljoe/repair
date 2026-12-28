@@ -2116,11 +2116,11 @@
     "html.tb-has-tabs body{padding-bottom:104px!important;}}";
 
   var TABS = [
-    { t: 'الرئيسية',  h: 'index.html',    p: ['', 'index.html'], mid: true, d: 'M12.2 2.6 1.9 11.7h3.2v9.4h5.4v-5.6h3.2v5.6h5.4v-9.4h3.2Z' },
-    { t: 'الخدمات',   h: 'services.html', p: ['services.html', 'order.html'],  d: 'M3 3h7.6v7.6H3Zm10.4 0H21v7.6h-7.6ZM3 13.4h7.6V21H3Zm10.4 0H21V21h-7.6Z' },
-    { t: 'الرسائل',   h: 'messages.html', p: ['messages.html'],  d: 'M20.2 2.4H3.8A1.9 1.9 0 0 0 2 4.3v17.1l3.8-3.8h14.4a1.9 1.9 0 0 0 1.9-1.9V4.3a1.9 1.9 0 0 0-1.9-1.9ZM7 9.4h10v1.9H7Zm0 4h7v1.9H7Z' },
-    { t: 'العروض',    h: 'offers.html',   p: ['offers.html'],   d: 'M20.9 12.1 12.2 20.8a2.1 2.1 0 0 1-2.9 0L3.3 14.8a2.1 2.1 0 0 1-.6-1.5V4.4c0-.7.6-1.3 1.3-1.3h8.9c.6 0 1.1.2 1.5.6l6.5 6.5c.4.4.4 1 0 1.4ZM7.6 8.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z' },
-    { t: 'البروفايل', h: 'profile-posts.html', p: ['profile-posts.html', 'user-profile.html'], d: 'M12 11.5a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4.2 0-7.6 2.2-7.6 5v1.6h15.2v-1.6c0-2.8-3.4-5-7.6-5Z' }
+    { k: 'home', t: 'الرئيسية',  h: 'index.html',    p: ['', 'index.html'], mid: true, d: 'M12.2 2.6 1.9 11.7h3.2v9.4h5.4v-5.6h3.2v5.6h5.4v-9.4h3.2Z' },
+    { k: 'services', t: 'الخدمات',   h: 'services.html', p: ['services.html', 'order.html'],  d: 'M3 3h7.6v7.6H3Zm10.4 0H21v7.6h-7.6ZM3 13.4h7.6V21H3Zm10.4 0H21V21h-7.6Z' },
+    { k: 'messages', t: 'الرسائل',   h: 'messages.html', p: ['messages.html'],  d: 'M20.2 2.4H3.8A1.9 1.9 0 0 0 2 4.3v17.1l3.8-3.8h14.4a1.9 1.9 0 0 0 1.9-1.9V4.3a1.9 1.9 0 0 0-1.9-1.9ZM7 9.4h10v1.9H7Zm0 4h7v1.9H7Z' },
+    { k: 'offers', t: 'العروض',    h: 'offers.html',   p: ['offers.html'],   d: 'M20.9 12.1 12.2 20.8a2.1 2.1 0 0 1-2.9 0L3.3 14.8a2.1 2.1 0 0 1-.6-1.5V4.4c0-.7.6-1.3 1.3-1.3h8.9c.6 0 1.1.2 1.5.6l6.5 6.5c.4.4.4 1 0 1.4ZM7.6 8.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z' },
+    { k: 'profile', t: 'البروفايل', h: 'profile-posts.html', p: ['profile-posts.html', 'user-profile.html'], d: 'M12 11.5a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4.2 0-7.6 2.2-7.6 5v1.6h15.2v-1.6c0-2.8-3.4-5-7.6-5Z' }
   ];
 
   /* ===== صورة البروفايل في تاب «البروفايل» =====
@@ -2221,12 +2221,50 @@
     } catch (e) {}
   }
 
+  /* ترتيب البار السفلي: بيتقرا من إعدادات اللوحة (site_content → bar_order)
+     ولو مفيش، الترتيب الافتراضي: الرئيسية · الخدمات · الرسائل · العروض · البروفايل */
+  var BAR_KEY = 'repair_bar_order';
+  function savedBarOrder() {
+    try { var v = localStorage.getItem(BAR_KEY); if (!v) return null; var a = JSON.parse(v); return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; }
+  }
+  function applyBarOrder() {
+    var order = savedBarOrder();
+    if (!order) return;
+    var byKey = {};
+    TABS.forEach(function (t) { byKey[t.k] = t; });
+    var out = [];
+    order.forEach(function (k) { if (byKey[k]) { out.push(byKey[k]); delete byKey[k]; } });
+    TABS.forEach(function (t) { if (byKey[t.k]) out.push(t); });
+    if (out.length) TABS = out;
+  }
+  function syncBarOrder() {
+    try {
+      var c = (typeof supabaseClient !== 'undefined') ? supabaseClient : window.supabaseClient;
+      if (!c || !c.from) return;
+      c.from('site_content').select('key,value').eq('key', 'bar_order').then(function (r) {
+        var row = r && !r.error && r.data && r.data[0];
+        if (!row || !row.value) return;
+        var arr = null;
+        try { arr = JSON.parse(row.value); } catch (e) { arr = null; }
+        if (!Array.isArray(arr) || !arr.length) return;
+        var cur = savedBarOrder() || [];
+        if (JSON.stringify(cur) === JSON.stringify(arr)) return;
+        try { localStorage.setItem(BAR_KEY, JSON.stringify(arr)); } catch (e) {}
+        applyBarOrder();
+        var old = document.getElementById('tbTabs');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        buildTabs();
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function buildTabs() {
     try {
       if (!document.body || document.getElementById('tbTabs')) return;
       try { injectHdrPin(); } catch (e) {}
       var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
       if (here === '') here = 'index.html';
+      applyBarOrder();
       var hit = null;
       for (var i = 0; i < TABS.length; i++) { if (TABS[i].p.indexOf(here) !== -1) { hit = TABS[i]; break; } }
       // البار بيتضاف في كل صفحة فيها الهيدر الموحّد، حتى لو الصفحة مش من التابات
@@ -2685,6 +2723,7 @@
     try { linkLogo(); } catch (e) {}
     try { stickyHeader(); } catch (e) {}
     try { buildTabs(); } catch (e) {}
+    try { syncBarOrder(); } catch (e) {}
     try { syncAuthLinks(); } catch (e) {}
     try { edgeSwipeBack(); } catch (e) {}
     if (build()) return;

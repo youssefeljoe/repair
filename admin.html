@@ -312,6 +312,7 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
     <button type="button" class="adm-tab" data-panel="notices">التنبيهات</button>
     <button type="button" class="adm-tab" data-panel="brand" data-owner="1">الهوية</button>
+    <button type="button" class="adm-tab" data-panel="posts">المنشورات</button>
     <button type="button" class="adm-tab" data-panel="nav" data-owner="1">القائمة</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
     <button type="button" class="adm-tab" data-panel="customers">العملاء</button>
@@ -469,6 +470,15 @@ window.admNum = function (v) {
 
     <!-- ================= الفنيين ================= -->
 
+    <section class="adm-panel" id="panel-posts">
+      <h2 class="adm-h">المنشورات</h2>
+      <p class="adm-sub">كل منشورات الفنيين والعملاء. تخفي أي منشور عن الموقع، أو تحذفه نهائيًا، أو تفتح بروفايل صاحبه.</p>
+      <div class="bar">
+        <input type="text" id="postSearch" placeholder="ابحث في نص المنشور أو اسم صاحبه">
+        <span class="count" id="postCount"></span>
+      </div>
+      <div id="postList"><p class="cn-hint">جاري التحميل...</p></div>
+    </section>
     <section class="adm-panel" id="panel-nav">
       <h2 class="adm-h">القائمة</h2>
       <p class="adm-sub">كل بنود القائمة الجانبية هنا: الأساسية واللي انت ضفته. تقدر تغيّر اسم أي بند، ترتّبه، تخفيه، وتحذف اللي انت ضفته. البنود الأساسية بتتخفي مش بتتحذف، فتقدر ترجّعها في أي وقت.</p>
@@ -485,6 +495,14 @@ window.admNum = function (v) {
         <button type="button" class="cn-mini" id="navCancel" style="display:none">إلغاء التعديل</button>
         <span class="cn-msg" id="navMsg"></span>
         <p class="cn-hint">لو اللينك جوّه الموقع (#قسم أو صفحة .html) بيتفتح عادي في نفس التاب. لو لينك خارجي بيبدأ بـ http بيتفتح في تاب جديد.</p>
+      </div>
+
+      <div class="cn-box">
+        <h3>ترتيب البار السفلي</h3>
+        <p class="cn-hint">الترتيب من اليمين للشمال: أول بند في القائمة بيظهر على أقصى اليمين. غيّر الترتيب بـ▲▼ واحفظ — التغيير بيظهر لكل الزوار على الموقع.</p>
+        <div id="barOrderList"></div>
+        <button type="button" class="cn-save" id="barOrderSave">حفظ الترتيب</button>
+        <span class="cn-msg" id="barOrderMsg"></span>
       </div>
 
       <div class="cn-box">
@@ -2863,6 +2881,179 @@ window.__codeLine = function (v, extraCss) {
     load();
   }, 150);
   setTimeout(function () { clearInterval(boot); load(); }, 7000);
+})();
+</script>
+
+<script>
+/* ================= منشورات الموقع ================= */
+(function () {
+  var KEY = 'repair_bar_order';
+  var TABS = [
+    { k: 'home', t: 'الرئيسية' },
+    { k: 'services', t: 'الخدمات' },
+    { k: 'messages', t: 'الرسائل' },
+    { k: 'offers', t: 'العروض' },
+    { k: 'profile', t: 'البروفايل' }
+  ];
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function sb() { return (typeof supabaseClient !== 'undefined') ? supabaseClient : window.supabaseClient; }
+
+  /* ---------- ترتيب البار ---------- */
+  var order = TABS.map(function (t) { return t.k; });
+  var listEl, msgEl;
+
+  function labelOf(k) { for (var i = 0; i < TABS.length; i++) if (TABS[i].k === k) return TABS[i].t; return k; }
+
+  function renderOrder() {
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    order.forEach(function (k, i) {
+      var row = el('div', 'acc-row');
+      row.appendChild(el('span', 'who', labelOf(k)));
+      row.appendChild(el('span', 'role', 'مكان ' + (i + 1)));
+      var acts = el('span', 'date');
+      acts.style.cssText = 'display:flex;gap:6px;margin-right:auto';
+      var up = el('button', 'cn-mini', '▲'); up.type = 'button'; up.disabled = i === 0;
+      up.addEventListener('click', function () { if (i > 0) { var x = order.splice(i, 1)[0]; order.splice(i - 1, 0, x); renderOrder(); } });
+      var dn = el('button', 'cn-mini', '▼'); dn.type = 'button'; dn.disabled = i === order.length - 1;
+      dn.addEventListener('click', function () { if (i < order.length - 1) { var x = order.splice(i, 1)[0]; order.splice(i + 1, 0, x); renderOrder(); } });
+      acts.appendChild(up); acts.appendChild(dn);
+      row.appendChild(acts);
+      listEl.appendChild(row);
+    });
+  }
+
+  async function loadOrder() {
+    listEl = document.getElementById('barOrderList');
+    msgEl = document.getElementById('barOrderMsg');
+    if (!listEl) return;
+    var saved = null;
+    try { var r = await sb().from('site_content').select('key,value').eq('key', 'bar_order'); if (r && !r.error && r.data && r.data[0]) saved = JSON.parse(r.data[0].value || 'null'); } catch (e) {}
+    if (Array.isArray(saved) && saved.length) {
+      var out = saved.filter(function (k) { return TABS.some(function (t) { return t.k === k; }); });
+      TABS.forEach(function (t) { if (out.indexOf(t.k) === -1) out.push(t.k); });
+      order = out;
+    }
+    renderOrder();
+  }
+
+  async function saveOrder() {
+    if (!msgEl) return;
+    msgEl.textContent = 'جاري الحفظ...';
+    msgEl.className = 'cn-msg';
+    var r = await sb().from('site_content').upsert([{ key: 'bar_order', value: JSON.stringify(order) }], { onConflict: 'key' });
+    if (r && r.error) { msgEl.textContent = 'مش قادر أحفظ: ' + r.error.message; msgEl.className = 'cn-msg bad'; return; }
+    try { localStorage.setItem(KEY, JSON.stringify(order)); } catch (e) {}
+    msgEl.textContent = 'اتحفظ ✓ — هيظهر لكل الزوار على الموقع.';
+    msgEl.className = 'cn-msg ok';
+  }
+
+  /* ---------- المنشورات ---------- */
+  var posts = [], rowsEl, countEl, searchEl;
+
+  function when(iso) {
+    var t = Date.parse(iso || ''); if (!t) return '';
+    var d = Date.now() - t;
+    if (d < 60000) return 'الآن';
+    if (d < 3600000) return 'من ' + Math.floor(d / 60000) + ' دقيقة';
+    if (d < 86400000) return 'من ' + Math.floor(d / 3600000) + ' ساعة';
+    if (d < 604800000) return 'من ' + Math.floor(d / 86400000) + ' يوم';
+    try { return new Date(t).toLocaleDateString('ar-EG', { day: '2-digit', month: 'long' }); } catch (e) { return ''; }
+  }
+
+  function profileHref(p) {
+    var id = encodeURIComponent(String(p.author_id || ''));
+    return (p.author_role === 'technician' ? 'tech-profile.html?id=' : 'profile-posts.html?id=') + id;
+  }
+
+  function renderPosts() {
+    if (!rowsEl) return;
+    var q = (searchEl && searchEl.value || '').trim().toLowerCase();
+    var list = posts.filter(function (p) {
+      if (!q) return true;
+      return String(p.body || '').toLowerCase().indexOf(q) !== -1 || String(p.author_name || '').toLowerCase().indexOf(q) !== -1;
+    });
+    if (countEl) countEl.textContent = list.length + ' منشور';
+    rowsEl.innerHTML = '';
+    if (!list.length) { rowsEl.appendChild(el('p', 'cn-hint', 'مفيش منشورات.')); return; }
+    list.forEach(function (p) {
+      var row = el('div', 'acc-row');
+      var who = el('a', 'who', p.author_name || 'مستخدم');
+      who.href = profileHref(p);
+      who.style.cssText = 'color:#3F1676;text-decoration:none;font-weight:800';
+      row.appendChild(who);
+      var txt = el('span', 'date', String(p.body || '').replace(/\s+/g, ' ').slice(0, 60) || '(بدون نص)');
+      txt.style.maxWidth = '42%';
+      txt.style.overflow = 'hidden';
+      txt.style.textOverflow = 'ellipsis';
+      txt.style.whiteSpace = 'nowrap';
+      row.appendChild(txt);
+      row.appendChild(el('span', 'role', when(p.created_at)));
+      var hidden = p.is_active === false;
+      row.appendChild(el('span', 'st ' + (hidden ? 'rejected' : 'approved'), hidden ? 'مخفي' : 'ظاهر'));
+
+      var acts = el('span', 'date');
+      acts.style.cssText = 'display:flex;gap:6px;margin-right:auto';
+
+      var tg = el('button', 'cn-mini', hidden ? 'إظهار' : 'إخفاء');
+      tg.type = 'button';
+      tg.addEventListener('click', async function () {
+        tg.disabled = true;
+        var r = await sb().from('posts').update({ is_active: !hidden }).eq('id', p.id);
+        tg.disabled = false;
+        if (r && r.error) { alert('مش قادر أعدّل: ' + r.error.message); return; }
+        p.is_active = !hidden; renderPosts();
+      });
+      acts.appendChild(tg);
+
+      var dl = el('button', 'cn-mini', 'حذف');
+      dl.type = 'button';
+      dl.style.color = '#B91C1C';
+      dl.addEventListener('click', async function () {
+        if (!confirm('تحذف المنشور ده نهائيًا؟')) return;
+        dl.disabled = true;
+        var r = await sb().from('posts').delete().eq('id', p.id);
+        dl.disabled = false;
+        if (r && r.error) { alert('مش قادر أحذف: ' + r.error.message); return; }
+        posts = posts.filter(function (x) { return x.id !== p.id; });
+        renderPosts();
+      });
+      acts.appendChild(dl);
+      row.appendChild(acts);
+      rowsEl.appendChild(row);
+    });
+  }
+
+  async function loadPosts() {
+    rowsEl = document.getElementById('postList');
+    countEl = document.getElementById('postCount');
+    searchEl = document.getElementById('postSearch');
+    if (!rowsEl) return;
+    rowsEl.innerHTML = '';
+    rowsEl.appendChild(el('p', 'cn-hint', 'جاري التحميل...'));
+    var r = await sb().from('public_posts').select('*').order('created_at', { ascending: false }).limit(300);
+    if (r && r.error) {
+      r = await sb().from('posts').select('*').order('created_at', { ascending: false }).limit(300);
+    }
+    if (r && r.error) {
+      rowsEl.innerHTML = '';
+      rowsEl.appendChild(el('p', 'cn-hint', 'مش قادر أقرا المنشورات: ' + r.error.message));
+      return;
+    }
+    posts = r && r.data ? r.data : [];
+    renderPosts();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var t1 = document.querySelector('.adm-tab[data-panel="posts"]');
+    if (t1) t1.addEventListener('click', function () { setTimeout(loadPosts, 80); });
+    var t2 = document.querySelector('.adm-tab[data-panel="nav"]');
+    if (t2) t2.addEventListener('click', function () { setTimeout(loadOrder, 120); });
+    var sv = document.getElementById('barOrderSave');
+    if (sv) sv.addEventListener('click', saveOrder);
+    var ps = document.getElementById('postSearch');
+    if (ps) ps.addEventListener('input', function () { renderPosts(); });
+  });
 })();
 </script>
 </body>

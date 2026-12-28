@@ -79,6 +79,7 @@
         .hero-search .res:last-child { border-bottom: none; }
         .hero-search .res:hover { background: #F7F3FF; }
         .hero-search .res small { color: #94a3b8; font-size: 12px; }
+        .hero-search .res-group { padding:8px 14px 4px; font-size:11px; font-weight:900; color:#8A83A3; letter-spacing:.2px; background:#FBFAFF; border-bottom:1px solid #F3EEFF; }
         .hero-search .res .tag { font-size: 11px; color: #551EAC; background: #F7F3FF; border-radius: 999px; padding: 3px 9px; }
         /* «شوف الخدمات» جنب الزرار الأساسي — زرار بإطار، مش لينك أزرق */
         .hero-ghost { display: inline-flex; align-items: center; justify-content: center; padding: 13px 22px; border-radius: 8px; border: 1.5px solid #3F1676; color: #3F1676; background: #fff; font-weight: bold; font-size: 15px; text-decoration: none; transition: .2s; }
@@ -2915,6 +2916,26 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
   }
   try { loadTechs('id, user_id, full_name, specialty, verified, center_id, code'); } catch (e) {}
 
+  /* الخدمات من جدول services — البحث الشامل بيغطيها زي الفنيين بالظبط */
+  var svcTitles = [];
+  (function loadServices() {
+    var c = null;
+    try { if (typeof supabaseClient !== 'undefined' && supabaseClient) c = supabaseClient; } catch (e) {}
+    if (!c) c = window.supabaseClient || null;
+    if (!c || !c.from) return;
+    try {
+      c.from('services').select('id, name, title').limit(120).then(function (r) {
+        if (r && !r.error && r.data) {
+          r.data.forEach(function (x) {
+            var n = String(x.title || x.name || '').trim();
+            if (n) svcTitles.push(n);
+          });
+        }
+        rerunSearch();
+      }, function () {});
+    } catch (e) {}
+  })();
+
   /* العملاء — من العرض العام بس (اسم وكود)، ومفيش أي بيانات داخلية */
   var customers = [];
   (function loadCustomers() {
@@ -2986,7 +3007,15 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
   function paint() {
     box.innerHTML = '';
+    var lastGroup = '';
     items.forEach(function (f, i) {
+      if (f.group && f.group !== lastGroup) {
+        lastGroup = f.group;
+        var gh = document.createElement('div');
+        gh.className = 'res-group';
+        gh.textContent = f.group;
+        box.appendChild(gh);
+      }
       var row = document.createElement('div');
       row.className = 'res' + (i === active ? ' act' : '');
 
@@ -3018,6 +3047,9 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
 
     var found = [];
     var nq = norm(q);
+    /* «فني شبكات» → نشيل الكلمات العامة عشان نلاقي الفنيين كمان مش الخدمة بس */
+    var qPeople = norm(q).replace(/^(فني|فنى|فنيين|فنيون|مهندس|مهندسه)\s+/, '');
+    if (!qPeople) qPeople = q;
 
     services.forEach(function (s) {
       if (hit(s, q)) found.push({ kind: 'service', label: s, score: norm(s).indexOf(nq) === 0 ? 0 : 2 });
@@ -3030,7 +3062,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       var role = (t.verified === true) ? (t.center_id ? 'center_tech' : 'tech') : '';
       if (codeStr && codeHit(codeStr, q)) {
         byCode.push({ kind: 'tech', label: name, sub: 'ID ' + codeStr, tid: t.id, role: role, uid: t.user_id });
-      } else if (hit(name + ' ' + (t.specialty || ''), q)) {
+      } else if (hit(name + ' ' + (t.specialty || ''), q) || hit(name + ' ' + (t.specialty || ''), qPeople)) {
         byName.push({ kind: 'tech', label: name, sub: (codeStr ? ('ID ' + codeStr) : (t.specialty || '')), tid: t.id, role: role, uid: t.user_id });
       }
     });
@@ -3040,7 +3072,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       var codeStr = c2.code ? String(c2.code) : '';
       if (codeStr && codeHit(codeStr, q)) {
         custs.push({ kind: 'customer', label: c2.name, sub: 'ID ' + codeStr, cid: c2.uid || c2.id, uid: c2.uid });
-      } else if (hit(c2.name, q)) {
+      } else if (hit(c2.name, q) || hit(c2.name, qPeople)) {
         custs.push({ kind: 'customer', label: c2.name, sub: codeStr ? ('ID ' + codeStr) : 'عميل', cid: c2.uid || c2.id, uid: c2.uid });
       }
     });
@@ -3052,6 +3084,21 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       }
     });
 
+    /* تخصصات الفنيين بتدوّر كخدمات كمان: «فني شبكات» يلاقي الخدمة والفنيين */
+    var specSeen = {};
+    techs.forEach(function (t) {
+      var sp = String(t.specialty || '').trim();
+      if (!sp) return;
+      var k = norm(sp);
+      if (specSeen[k]) return;
+      if (hit(sp, q) || hit(sp, qPeople)) { specSeen[k] = 1; found.push({ kind: 'service', label: sp, score: 1, fromSpec: true }); }
+    });
+    svcTitles.forEach(function (n) {
+      var k = norm(n);
+      if (specSeen[k]) return;
+      if (hit(n, q)) { specSeen[k] = 1; found.push({ kind: 'service', label: n, score: norm(n).indexOf(nq) === 0 ? 0 : 2 }); }
+    });
+
     found.sort(function (a, b) { return a.score - b.score; });
     /* نفس الشخص ممكن يكون ليه صف فني وصف عميل بنفس الكود — الفني هو اللي يظهر */
     var techUids = {};
@@ -3060,13 +3107,19 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       custs = custs.filter(function (c) { return !(c.uid && techUids[String(c.uid)]); });
     }
 
-    items = found.concat(byCode, byName, custs, offs).slice(0, 8);
+    found.forEach(function (f) { f.group = 'الخدمات'; });
+    byName.forEach(function (f) { f.group = 'الفنيون'; });
+    custs.forEach(function (f) { f.group = 'العملاء'; });
+    offs.forEach(function (f) { f.group = 'العروض'; });
+    byCode.forEach(function (f) { f.group = 'الأكواد'; });
+    items = found.concat(byName, custs, offs, byCode).slice(0, 12);
     active = -1;
 
     if (!items.length) {
       box.innerHTML =
         '<div class="res" style="cursor:default"><span>مفيش نتائج لـ«' + esc(q) + '»</span><small class="tag">جرّب كلمة تانية</small></div>' +
-        '<a class="res" href="services.html"><span>شوف كل الخدمات</span><small>›</small></a>';
+        '<a class="res" href="services.html"><span>شوف كل الخدمات</span><small>›</small></a>' +
+        '<a class="res" href="order.html"><span>مش لاقي اللي بتدور عليه؟ اطلب فحص جهازك</span><small>›</small></a>';
       box.classList.add('on');
       return;
     }
