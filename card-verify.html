@@ -41,6 +41,14 @@
   .camhint { position:absolute; left:0; right:0; bottom:0; padding:12px 14px 14px; color:#fff; font-size:13.5px; font-weight:700; text-align:center; line-height:1.9; background:linear-gradient(to top,rgba(6,4,12,.85),rgba(6,4,12,0)); }
   .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .12s; }
   .flash.on { opacity:.9; }
+  .review { position:absolute; inset:0; background:#0d0a14; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:16px; z-index:6; }
+  .review img { max-width:100%; max-height:60%; object-fit:contain; border-radius:10px; background:#1a1526; }
+  .review .rv-t { color:#fff; font-size:15px; font-weight:700; text-align:center; }
+  .review .rv-s { color:#c9c2dd; font-size:12.5px; text-align:center; }
+  .review .rv-btns { display:flex; gap:10px; width:100%; margin-top:6px; }
+  .review .rv-btns button { flex:1; padding:13px; border-radius:12px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .review .rv-no { background:rgba(255,255,255,.12); color:#fff; border:1.5px solid rgba(255,255,255,.3); }
+  .review .rv-ok { background:#3F1676; color:#fff; border:1.5px solid #3F1676; }
   .auto { display:flex; align-items:center; gap:12px; margin:14px 0 4px; }
   .ring { width:46px; height:46px; flex:0 0 auto; position:relative; }
   .ring svg { width:46px; height:46px; display:block; transform:rotate(-90deg); }
@@ -625,20 +633,98 @@ async function capture(part) {
 
   setTimeout(function () {
     capturing = false;
-    if (selfie) {
-      stopCam();
-      $('sendBtn').disabled = false;
-      $('autoText2').textContent = 'اتاخدت ✓ — ابعت للمراجعة.';
-      renderTiles();
+    renderTiles();
+    showReview(part);
+  }, 500);
+}
+
+
+/* ---------- مراجعة الصورة: واحدة واحدة قبل ما نكمّل ---------- */
+var reviewEl = null;
+
+function showReview(part) {
+  stopCam();
+  var box = (part === 'selfie') ? $('camBox2') : $('camBox');
+  if (!box || !shots[part]) return;
+  if (reviewEl && reviewEl.parentNode) reviewEl.parentNode.removeChild(reviewEl);
+
+  var d = document.createElement('div');
+  d.className = 'review';
+
+  var im = document.createElement('img');
+  im.src = shots[part].url;
+  im.alt = LABEL[part];
+  d.appendChild(im);
+
+  var t = document.createElement('div');
+  t.className = 'rv-t';
+  t.textContent = LABEL[part] + ' — واضحة؟';
+  d.appendChild(t);
+
+  var sub = document.createElement('div');
+  sub.className = 'rv-s';
+  sub.textContent = part === 'selfie'
+    ? 'لو مش واضحة، صوّرها تاني.'
+    : 'لو مش واضحة أو مش مقصوصة على البطاقة، صوّرها تاني.';
+  d.appendChild(sub);
+
+  var btns = document.createElement('div');
+  btns.className = 'rv-btns';
+
+  var retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'rv-no';
+  retry.textContent = 'صوّر تاني';
+
+  var ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'rv-ok';
+  ok.textContent = 'تمام، كمّل';
+
+  btns.appendChild(retry);
+  btns.appendChild(ok);
+  d.appendChild(btns);
+  box.appendChild(d);
+  reviewEl = d;
+
+  var autoRow = (part === 'selfie') ? $('autoText2').parentNode : $('autoText').parentNode;
+  if (autoRow) autoRow.style.visibility = 'hidden';
+
+  retry.addEventListener('click', function () {
+    if (SUBMITTING) return;
+    d.remove();
+    reviewEl = null;
+    if (autoRow) autoRow.style.visibility = '';
+    try { URL.revokeObjectURL(shots[part].url); } catch (e) {}
+    shots[part] = null;
+    renderTiles();
+    if (part === 'selfie') { $('sendBtn').disabled = true; selfieStep(); }
+    else { showSection('sc1'); setStep(1); say($('msg1'), ''); cardStep(part); }
+  });
+
+  ok.addEventListener('click', function () {
+    if (SUBMITTING) return;
+    d.remove();
+    reviewEl = null;
+    if (autoRow) autoRow.style.visibility = '';
+    renderTiles();
+
+    if (part === 'front') {
+      showSection('sc1');
+      setStep(1);
+      say($('msg1'), 'تمام. اقلب البطاقة وصوّر ضهرها.', '#3F1676');
+      cardStep('back');
       return;
     }
-    if (!shots.front) { cardStep('front'); return; }
-    if (!shots.back) { cardStep('back'); return; }
-    stopCam();
-    $('toSelfie').disabled = false;
-    $('autoText').textContent = 'الصورتين اتاخدوا ✓ — كمّل بالسيلفي.';
-    renderTiles();
-  }, 750);
+    if (part === 'back') {
+      say($('msg1'), 'الوش والضهر اتاخدوا ✓ — كمّل بالسيلفي.', '#15803D');
+      $('toSelfie').disabled = false;
+      $('autoText').textContent = 'الوش والضهر جاهزين — كمّل بالسيلفي.';
+      return;
+    }
+    $('sendBtn').disabled = false;
+    say($('msg2'), 'تمام — ابعت للمراجعة.', '#15803D');
+  });
 }
 
 /* ---------- من المعرض ---------- */
@@ -689,15 +775,7 @@ async function fromGallery(file, part) {
   renderTiles();
   say(msgEl, '');
 
-  if (part === 'selfie') {
-    stopCam();
-    $('sendBtn').disabled = false;
-    return;
-  }
-  if (!shots.front) { cardStep('front'); return; }
-  if (!shots.back) { cardStep('back'); return; }
-  stopCam();
-  $('toSelfie').disabled = false;
+  showReview(part);
 }
 
 $('galBtn').addEventListener('click', function () { $('galFile').click(); });

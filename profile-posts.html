@@ -401,18 +401,10 @@ function devErr(e) {
 
   /* ================== نوع النشر: بوست أو عرض ================== */
   var kind = 'post';
-  var OFFER_OK = false;   /* الدور متوافق + الحساب متوثق بالبطاقة */
-  function offerGate() {
-    var n = document.getElementById('cmpNote');
-    if (!n) return;
-    n.className = 'cmp-note err';
-    n.innerHTML = 'العروض للموثقين بس — وثّق حسابك بالبطاقة الأول. ' +
-      '<a href="card-verify.html" style="color:#3F1676;font-weight:800;text-decoration:underline">وثّق حسابك</a>';
-  }
+  var OFFER_OK = false;   /* الدور متوافق بس — العروض مفتوحة للكل */
   var kindBtns = document.querySelectorAll('#cmpKinds .ck');
   [].forEach.call(kindBtns, function (b) {
     b.addEventListener('click', function () {
-      if (b.getAttribute('data-kind') === 'offer' && !OFFER_OK) { offerGate(); return; }
       kind = b.getAttribute('data-kind') === 'offer' ? 'offer' : 'post';
       [].forEach.call(kindBtns, function (x) { x.classList.toggle('on', x === b); });
       document.getElementById('offerFields').hidden = (kind !== 'offer');
@@ -1056,17 +1048,6 @@ function devErr(e) {
     } catch (e) {}
     return role || 'customer';
   }
-  /* التوثيق: آخر طلب في card_verifications لازم يكون approved (نفس فحص card-verify.html) */
-  async function cardVerified() {
-    if (!me) return false;
-    try {
-      var r = await sb.from('card_verifications').select('status').eq('user_id', me.id)
-                .order('created_at', { ascending: false }).limit(1);
-      if (r && !r.error && r.data && r.data.length) return String(r.data[0].status) === 'approved';
-    } catch (e) {}
-    return false;
-  }
-
   (async function () {
     if (!sb) { document.getElementById('feed').innerHTML = '<div class="empty">محتاج نت… جرّب تحديث الصفحة.</div>'; return; }
     await loadMe();
@@ -1074,8 +1055,7 @@ function devErr(e) {
     var ob = document.querySelector('#cmpKinds .ck[data-kind="offer"]');
     var role = me ? await myRole() : 'guest';
     var canOffer = role === 'tech' || role === 'center';
-    var ver = canOffer ? await cardVerified() : false;
-    OFFER_OK = canOffer && ver;
+    OFFER_OK = canOffer;
     if (ob && !canOffer) ob.style.display = 'none';   /* العميل مش شايف خيار العرض خالص */
   })();
 })();
