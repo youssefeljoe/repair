@@ -161,6 +161,11 @@
 
 <main>
   <div id="view"><div class="state">جاري التحميل...</div></div>
+
+<section id="tbPostsSec" hidden>
+  <h2 class="tb-posts-h">المنشورات</h2>
+  <div id="tbPostsFeed"></div>
+</section>
 </main>
 
 <script src="supabase-js.min.js"></script>
@@ -276,6 +281,7 @@
     if (res.error || !res.data) { state('مش لاقي الفني ده. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
 
     var t = res.data;
+    try { window.__tbProfileUid = t.user_id || t.id; } catch (e) {}
     try { var vmap = await vrfMap('technicians', 'id'); t.__v = !!vmap[String(t.id)]; } catch (e) { t.__v = false; }
     if (t.is_active === false) { state('الفني ده مش متاح دلوقتي. <a href="technicians.html">شوف فنيين تانيين</a>'); return; }
 
@@ -923,5 +929,107 @@
 })();
 </script>
 <script src="branding.js" defer></script>
+
+<style id="tbPostsCss">
+#tbPostsSec{margin:18px auto 0;max-width:760px;padding:0 12px 6px}
+#tbPostsSec h2.tb-posts-h{font-size:16px;font-weight:900;color:#3F1676;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+#tbPostsSec h2.tb-posts-h:after{content:"";width:30px;height:3px;border-radius:2px;background:linear-gradient(90deg,#FBBF24,#F97316)}
+#tbPostsFeed .post{background:#fff;border:1px solid #EFE7FB;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(40,16,90,.06)}
+#tbPostsFeed .p-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#tbPostsFeed .p-av{width:40px;height:40px;border-radius:50%;background:#F3EDFF;color:#3F1676;display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden;flex:0 0 auto}
+#tbPostsFeed .p-av img{width:100%;height:100%;object-fit:cover}
+#tbPostsFeed .p-who{min-width:0}
+#tbPostsFeed .p-who b{font-size:14px;color:#22153D;display:flex;align-items:center;gap:6px}
+#tbPostsFeed .p-who small{font-size:11.5px;color:#8A83A3}
+#tbPostsFeed .p-body{font-size:14px;line-height:1.75;color:#22153D;white-space:pre-wrap;word-break:break-word}
+#tbPostsFeed .p-media{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+#tbPostsFeed .p-media.one{grid-template-columns:1fr}
+#tbPostsFeed .p-media img{width:100%;height:auto;max-height:70vh;object-fit:contain;border-radius:10px;display:block;background:#F3EDFF}
+#tbPostsFeed .p-file{display:flex;align-items:center;gap:8px;background:#F7F3FF;border:1px solid #E4DBF7;border-radius:10px;padding:10px 12px;margin-top:8px;text-decoration:none;color:#3F1676;font-size:12.5px;font-weight:700}
+#tbPostsFeed .p-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tbPostsFeed .tb-posts-empty{color:#8A83A3;font-size:13px;padding:6px 2px}
+</style>
+
+<script id="tbPostsJs">
+/* ===== منشورات صاحب البروفايل — نفس استعلام وكروت profile-posts.html ===== */
+(function () {
+  var feed, sec, started = false;
+  function when(iso) {
+    var t = Date.parse(iso || ''); if (!t) return '';
+    var d = Date.now() - t;
+    if (d < 60000) return 'الآن';
+    if (d < 3600000) return 'من ' + Math.floor(d / 60000) + ' دقيقة';
+    if (d < 86400000) return 'من ' + Math.floor(d / 3600000) + ' ساعة';
+    if (d < 604800000) return 'من ' + Math.floor(d / 86400000) + ' يوم';
+    try { return new Date(t).toLocaleDateString('ar-EG', { day: '2-digit', month: 'long' }); } catch (e) { return ''; }
+  }
+  function av(el, url, name) {
+    el.innerHTML = '';
+    if (url) { var i = document.createElement('img'); i.src = url; i.alt = ''; i.loading = 'lazy'; el.appendChild(i); }
+    else { el.textContent = String(name || '؟').trim().charAt(0) || '؟'; }
+  }
+  function postEl(p) {
+    var d = document.createElement('div'); d.className = 'post'; d.setAttribute('data-pid', String(p.id));
+    var head = document.createElement('div'); head.className = 'p-head';
+    var a = document.createElement('div'); a.className = 'p-av'; av(a, p.author_avatar, p.author_name);
+    var who = document.createElement('div'); who.className = 'p-who';
+    var nm = document.createElement('b'); nm.textContent = p.author_name || 'مستخدم';
+    if (p.author_verified && window.vrfPaint) { try { window.vrfPaint(nm, p.author_role === 'technician' ? 'tech' : 'customer', 'sm'); } catch (e) {} }
+    var tm = document.createElement('small'); tm.textContent = when(p.created_at);
+    who.appendChild(nm); who.appendChild(tm); head.appendChild(a); head.appendChild(who); d.appendChild(head);
+    if (p.body) { var b = document.createElement('div'); b.className = 'p-body'; b.textContent = p.body; d.appendChild(b); }
+    var media = Array.isArray(p.media) ? p.media : [];
+    var imgs = media.filter(function (m) { return m && m.type === 'image' && m.url; });
+    var files = media.filter(function (m) { return m && m.type !== 'image' && m.url; });
+    if (imgs.length) {
+      var g = document.createElement('div'); g.className = 'p-media' + (imgs.length === 1 ? ' one' : '');
+      imgs.forEach(function (m) { var i = document.createElement('img'); i.src = m.url; i.alt = ''; i.loading = 'lazy'; g.appendChild(i); });
+      d.appendChild(g);
+    }
+    files.forEach(function (m) {
+      var f = document.createElement('a'); f.className = 'p-file'; f.href = m.url; f.target = '_blank'; f.rel = 'noopener';
+      f.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v5h5"></path><path d="M6 3h8l5 5v13H6z"></path></svg><span></span>';
+      f.querySelector('span').textContent = m.name || 'ملف';
+      d.appendChild(f);
+    });
+    return d;
+  }
+  async function load(uid) {
+    var sb = (typeof supabaseClient !== 'undefined') ? supabaseClient : window.supabaseClient;
+    if (!sb || !sb.from || !uid) return;
+    sec.hidden = false;
+    var r = null;
+    try { r = await sb.from('public_posts').select('*').eq('author_id', uid).order('created_at', { ascending: false }).limit(40); } catch (e) { r = null; }
+    if (!r || r.error) {
+      try { r = await sb.from('public_posts').select('*').order('created_at', { ascending: false }).limit(300); } catch (e) { r = null; }
+      if (r && r.data) r.data = r.data.filter(function (p) { return String(p.author_id) === String(uid); });
+    }
+    if (!r || r.error || !r.data) { feed.innerHTML = '<div class="tb-posts-empty">المنشورات مش متاحة دلوقتي.</div>'; return; }
+    var list = r.data.filter(function (p) { return p && p.is_active !== false; });
+    if (!list.length) { feed.innerHTML = '<div class="tb-posts-empty">مفيش منشورات لسه.</div>'; return; }
+    feed.innerHTML = '';
+    list.forEach(function (p) { feed.appendChild(postEl(p)); });
+  }
+  function start() {
+    if (started) return;
+    sec = document.getElementById('tbPostsSec'); feed = document.getElementById('tbPostsFeed');
+    if (!sec || !feed) return;
+    var uid = window.__tbProfileUid || (new URLSearchParams(location.search).get('id') || '');
+    if (!uid) return;
+    started = true;
+    load(String(uid));
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    sec = document.getElementById('tbPostsSec'); feed = document.getElementById('tbPostsFeed');
+    if (!sec) return;
+    var n = 0;
+    var iv = setInterval(function () {
+      n++;
+      if (window.__tbProfileUid) { clearInterval(iv); start(); }
+      else if (n > 60) { clearInterval(iv); }
+    }, 200);
+  });
+})();
+</script>
 </body>
 </html>

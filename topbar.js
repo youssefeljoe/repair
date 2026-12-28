@@ -2116,10 +2116,10 @@
     "html.tb-has-tabs body{padding-bottom:104px!important;}}";
 
   var TABS = [
-    { t: 'العروض',    h: 'offers.html',   p: ['offers.html'],   d: 'M20.9 12.1 12.2 20.8a2.1 2.1 0 0 1-2.9 0L3.3 14.8a2.1 2.1 0 0 1-.6-1.5V4.4c0-.7.6-1.3 1.3-1.3h8.9c.6 0 1.1.2 1.5.6l6.5 6.5c.4.4.4 1 0 1.4ZM7.6 8.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z' },
-    { t: 'الخدمات',   h: 'services.html', p: ['services.html', 'order.html'],  d: 'M3 3h7.6v7.6H3Zm10.4 0H21v7.6h-7.6ZM3 13.4h7.6V21H3Zm10.4 0H21V21h-7.6Z' },
     { t: 'الرئيسية',  h: 'index.html',    p: ['', 'index.html'], mid: true, d: 'M12.2 2.6 1.9 11.7h3.2v9.4h5.4v-5.6h3.2v5.6h5.4v-9.4h3.2Z' },
+    { t: 'الخدمات',   h: 'services.html', p: ['services.html', 'order.html'],  d: 'M3 3h7.6v7.6H3Zm10.4 0H21v7.6h-7.6ZM3 13.4h7.6V21H3Zm10.4 0H21V21h-7.6Z' },
     { t: 'الرسائل',   h: 'messages.html', p: ['messages.html'],  d: 'M20.2 2.4H3.8A1.9 1.9 0 0 0 2 4.3v17.1l3.8-3.8h14.4a1.9 1.9 0 0 0 1.9-1.9V4.3a1.9 1.9 0 0 0-1.9-1.9ZM7 9.4h10v1.9H7Zm0 4h7v1.9H7Z' },
+    { t: 'العروض',    h: 'offers.html',   p: ['offers.html'],   d: 'M20.9 12.1 12.2 20.8a2.1 2.1 0 0 1-2.9 0L3.3 14.8a2.1 2.1 0 0 1-.6-1.5V4.4c0-.7.6-1.3 1.3-1.3h8.9c.6 0 1.1.2 1.5.6l6.5 6.5c.4.4.4 1 0 1.4ZM7.6 8.4a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2Z' },
     { t: 'البروفايل', h: 'profile-posts.html', p: ['profile-posts.html', 'user-profile.html'], d: 'M12 11.5a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm0 2.1c-4.2 0-7.6 2.2-7.6 5v1.6h15.2v-1.6c0-2.8-3.4-5-7.6-5Z' }
   ];
 
