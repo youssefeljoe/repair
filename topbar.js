@@ -1446,6 +1446,7 @@
       }, 30);
     }, true);
 
+    injectHdrPin();
     anchorBell();
     watchBell();
 
@@ -1486,14 +1487,51 @@
     return true;
   }
 
+  /* ===== تثبيت الهيدر بالبكسل =====
+     بعض الصفحات فيها ستايل محلي قديم بيزح صف الأزرار (margin-top:14px) وبيقصر
+     الهيدر (73/77px بدل 84/100) فكانت القائمة والجرس بيتحركوا بين صفحة وصفحة.
+     هنا بنثبّت المقاس والمكان مرة واحدة لكل الصفحات اللي فيها الهيدر الموحّد. */
+  function injectHdrPin() {
+    try {
+      if (document.getElementById('tbHdrPin')) return;
+      var hdr = document.querySelector('header');
+      if (!hdr) return;
+      if (!hdr.querySelector('.header-actions')) return;
+      if (document.querySelectorAll('.header-actions').length > 1) return;  // مش الهيدر الموحّد
+      if (!document.getElementById('navToggle')) return;
+      var st = document.createElement('style');
+      st.id = 'tbHdrPin';
+      st.textContent =
+        'html.tb-hdrstd header{box-sizing:border-box!important;height:84px!important;min-height:84px!important;padding:22px 8%!important;align-items:center!important;flex-wrap:nowrap!important;}' +
+        'html.tb-hdrstd header>.header-actions{margin-top:0!important;margin-bottom:0!important;margin-inline-start:auto!important;height:40px!important;min-height:40px!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important;}' +
+        'html.tb-hdrstd header>.header-actions>*{flex:0 0 auto!important;}' +
+        'html.tb-hdrstd header>.header-actions>.nav-toggle{width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;box-sizing:border-box!important;}' +
+        'html.tb-hdrstd header>.header-actions>.notif-bell,html.tb-hdrstd header>.header-actions>.bell-btn{width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;box-sizing:border-box!important;}' +
+        'html.tb-hdrstd header>.header-actions>.pwa-install:not([data-ready]),html.tb-hdrstd header>.header-actions>#pwaInstall:not([data-ready]){display:none!important;}' +
+        '@media(max-width:860px){html.tb-has-bell header>.header-actions>.pwa-install,html.tb-has-bell header>.header-actions>#pwaInstall{display:none!important;}}' +
+        '@media(min-width:861px){' +
+        'html.tb-hdrstd header{height:100px!important;min-height:100px!important;}' +
+        'html.tb-hdrstd header>.header-actions{height:44px!important;min-height:44px!important;}' +
+        'html.tb-hdrstd header>.header-actions>.nav-toggle{width:44px!important;min-width:44px!important;height:44px!important;}' +
+        'html.tb-hdrstd header>.header-actions>.notif-bell,html.tb-hdrstd header>.header-actions>.bell-btn{width:44px!important;min-width:44px!important;height:44px!important;}}';
+      (document.head || document.documentElement).appendChild(st);
+      document.documentElement.className += ' tb-hdrstd';
+      if (hdr.querySelector('#notifBell, .notif-bell, .bell-btn')) {
+        try { document.documentElement.className += ' tb-has-bell'; } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
   function anchorBell() {
     var holder = document.querySelector('.header-actions');
     if (!holder) return;
-    var bell = holder.querySelector('.bell-btn, #bellBtn, .notif-bell, #notifBell');
     var tg = document.getElementById('navToggle');
-    if (!bell || !tg || tg.parentNode !== holder) return;
+    if (!tg || tg.parentNode !== holder) return;
+    // زرار «فعّل الإشعارات» يروح أول الصف، عشان القائمة تفضل في نفس المكان
     var push = holder.querySelector('#pushEnable');
-    if (push && push.nextElementSibling !== bell) holder.insertBefore(push, bell);
+    if (push && holder.firstElementChild !== push) holder.insertBefore(push, holder.firstElementChild);
+    var bell = holder.querySelector('.bell-btn, #bellBtn, .notif-bell, #notifBell');
+    if (!bell) return;
     if (bell.nextElementSibling !== tg) holder.insertBefore(bell, tg);
   }
 
@@ -1621,7 +1659,8 @@
         var s = res && res.data ? res.data.session : null;
         if (!s || !s.user) return;
         bellUid = s.user.id;
-        bellAmIAdmin(s.user, function (ok) { if (ok) buildBell(s.user); });
+        // الجرس لكل أنواع الحسابات (عميل / فني / مركز / أدمن) — مش للأدمن بس
+        buildBell(s.user);
       }).catch(function () {});
     } catch (e) {}
   }
@@ -1656,6 +1695,8 @@
     bellEl.setAttribute('aria-label', 'الإشعارات');
     bellEl.innerHTML = BELL_ICON.new + '<span class="nc"></span>';
     bellEl.style.display = 'inline-flex';
+    // علم على الصفحة إن فيه جرس — بيمنع زرار التثبيت يزنق صف الأزرار على الموبايل
+    try { document.documentElement.className += ' tb-has-bell'; } catch (e) {}
     if (oldBell && oldBell.parentNode === holder) holder.replaceChild(bellEl, oldBell);
     else holder.insertBefore(bellEl, tg);
     bellCnt = bellEl.querySelector('.nc');
