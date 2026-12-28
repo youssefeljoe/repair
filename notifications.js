@@ -2,8 +2,8 @@
    REPAIR — جرس الإشعارات الموحّد (ملف واحد لكل الموقع)
    ---------------------------------------------------------------------
    ده الملف الوحيد المسؤول عن الجرس: زرار واحد في الهيدر + بانل واحد.
-   بيقرا من جدول notifications في سوبابيز (إشعارات الأحداث) وبيضيف عليه
-   رسايل الإدارة العامة (my_notices) اللي كانت بتظهر في جرس الرئيسية بس.
+   بيقرا من جدول notifications في سوبابيز بس — كل حاجة بقت في الجدول ده،
+   بما فيها رسايل الإدارة العامة (site_notices بقت تتحوّل لإشعارات).
 
    مفيش أي جرس تاني في الموقع: الملف ده بيشيل أي جرس قديم (الجرس القديم
    بتاع الشات في اللوحة، وجرس التوثيق، وجرس صفحة العميل/الفني/المركز).
@@ -33,7 +33,12 @@
     chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/>',
     flame: '<path d="M12 2s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S7 9 6 11a6 6 0 0 0 6 9 6 6 0 0 0 6-6c0-5-6-12-6-12z"/>',
     box: '<path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7z"/><path d="M3 8.5 12 14l9-5.5"/><path d="M12 14v7"/>',
-    seal: '<path d="M12 2.5 14.6 5l3.5-.4.9 3.4 2.9 2-1.7 3.1.6 3.5-3.4 1.1-1.9 3-3.2-1.4-3.2 1.4-1.9-3L3.8 16l.6-3.5L2.7 9.4l2.9-2 .9-3.4L10 5z"/><path d="M9 12.2l2 2 4-4"/>'
+    seal: '<path d="M12 2.5 14.6 5l3.5-.4.9 3.4 2.9 2-1.7 3.1.6 3.5-3.4 1.1-1.9 3-3.2-1.4-3.2 1.4-1.9-3L3.8 16l.6-3.5L2.7 9.4l2.9-2 .9-3.4L10 5z"/><path d="M9 12.2l2 2 4-4"/>',
+    comment: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/><path d="M8.5 11h7"/><path d="M8.5 14.5h4"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+    shop: '<path d="M3 9.5 5 4h14l2 5.5"/><path d="M4 9.5h16V20H4z"/><path d="M9 20v-5h6v5"/>',
+    image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'
   };
   function svg(name, size) {
     var d = ICON[name] || ICON.bell;
@@ -115,14 +120,6 @@
     if (cls) e.className = cls;
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
-  }
-  function readMap() {
-    try { return JSON.parse(localStorage.getItem(READ_KEY) || '{}') || {}; } catch (e) { return {}; }
-  }
-  function markKeys(keys) {
-    var m = readMap();
-    (keys || []).forEach(function (k) { m[k] = 1; });
-    try { localStorage.setItem(READ_KEY, JSON.stringify(m)); } catch (e) {}
   }
   function num(n) { return n <= 2 ? '' : String(n) + ' '; }
   function plural(n, one, two, few) {
@@ -293,13 +290,24 @@
 
   /* ============ جلب + رسم ============ */
   function typeStyle(t) {
-    if (t === 'verify_approved' || t === 'offer_approved') return { ico: 'check', cls: 'ok' };
+    if (t === 'verify_approved' || t === 'offer_approved' || t === 'account') return { ico: 'check', cls: 'ok' };
     if (t === 'verify_rejected' || t === 'offer_rejected') return { ico: 'x', cls: 'no' };
     if (t === 'offer_trending') return { ico: 'flame', cls: 'hot' };
     if (t === 'chat' || t === 'chat_admin') return { ico: 'chat', cls: 'chat' };
+    if (t === 'comment' || t === 'reply') return { ico: 'comment', cls: 'chat' };
+    if (t === 'like') return { ico: 'star', cls: 'hot' };
+    if (t === 'rating') return { ico: 'star', cls: 'hot' };
+    if (t === 'request_new') return { ico: 'box', cls: 'hot' };
     if (t === 'request_status') return { ico: 'box', cls: '' };
+    if (t === 'center' || t === 'center_logo') return { ico: 'shop', cls: '' };
+    if (t === 'account_new') return { ico: 'user', cls: '' };
+    if (t === 'offer_new') return { ico: 'seal', cls: '' };
+    if (t === 'warning') return { ico: 'bell', cls: 'no' };
+    if (t === 'update') return { ico: 'bell', cls: 'ok' };
+    if (t === 'notice') return { ico: 'bell', cls: '' };
     return { ico: 'seal', cls: '' };
   }
+  function isNoticeType(t) { return t === 'notice' || t === 'warning' || t === 'update'; }
 
   async function refresh() {
     if (busy) return;
@@ -316,13 +324,6 @@
       if (r && !r.error && r.data) rows = r.data;
     } catch (e) {}
 
-    var notices = [];
-    try {
-      var nr = await c.rpc('my_notices');
-      if (nr && !nr.error && Array.isArray(nr.data)) notices = nr.data;
-    } catch (e) {}
-
-    var read = readMap();
     var out = [];
 
     rows.forEach(function (x) {
@@ -335,25 +336,8 @@
         link: x.link || '',
         at: x.created_at,
         unread: x.is_read !== true,
-        notice: false
       });
     });
-    notices.forEach(function (x) {
-      var key = 'an:' + x.id;
-      out.push({
-        key: key,
-        id: x.id,
-        type: 'notice',
-        level: x.level || 'info',
-        title: x.title || 'رسالة من الإدارة',
-        body: x.body || '',
-        link: '',
-        at: x.created_at,
-        unread: !read[key],
-        notice: true
-      });
-    });
-
     out.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
     items = out;
     paint();
@@ -383,7 +367,7 @@
       return;
     }
     items.forEach(function (o) {
-      var st = o.notice ? { ico: 'bell', cls: '' } : typeStyle(o.type);
+      var st = typeStyle(o.type);
       var btn = el('button', 'nb-item' + (o.unread ? '' : ' read'));
       btn.type = 'button';
       var ic = el('span', 'nb-ico ' + st.cls);
@@ -402,11 +386,17 @@
 
   async function open(o) {
     if (!o) return;
-    if (o.notice) {
-      markKeys([o.key]);
-      o.unread = false;
-      paint();
-      noticeModal(o);
+    if (isNoticeType(o.type)) {
+      if (o.unread) {
+        o.unread = false;
+        paint();
+        var cn = sb();
+        if (cn) {
+          try { cn.from(TABLE).update({ is_read: true, read_at: new Date().toISOString() }).eq('id', o.id).then(function () {}, function () {}); } catch (e) {}
+        }
+      }
+      closePanel();
+      noticeModal({ level: o.type, title: o.title, body: o.body, created_at: o.at });
       return;
     }
     if (o.unread) {
@@ -432,8 +422,6 @@
   }
 
   async function markAll() {
-    var keys = items.filter(function (o) { return o.unread && o.notice; }).map(function (o) { return o.key; });
-    if (keys.length) markKeys(keys);
     items.forEach(function (o) { o.unread = false; });
     paint();
     var c = sb();
