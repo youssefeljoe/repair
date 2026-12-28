@@ -42,6 +42,19 @@
   .tag .tag-yrs::-webkit-outer-spin-button, .tag .tag-yrs::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
   .tag .tag-u { font-size:11.5px; color:#68549D; font-weight:700; }
 
+  .me-card { padding:18px 20px; }
+  .me-top { display:flex; align-items:center; gap:14px; }
+  .me-who { flex:1; min-width:0; }
+  .me-name { display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-size:18px; font-weight:700; color:#1C0D44; }
+  .me-name .vrf svg { width:17px; height:17px; }
+  .me-meta { font-size:12.5px; color:#8A83A3; margin-top:6px; line-height:1.8; }
+  .me-avatar { width:64px; height:64px; border-radius:50%; background:#EDE7FB; border:3px solid #fff; box-shadow:0 2px 10px rgba(76,29,149,.14); display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; color:#6B3BF7; flex:0 0 auto; background-size:cover; background-position:center; }
+  .verify-chip { display:inline-flex; align-items:center; gap:5px; margin-top:8px; padding:6px 12px; border-radius:999px; border:1px solid #D9CDF5; background:#F3EDFF; color:#3F1676; font-size:12.5px; font-weight:700; text-decoration:none; }
+  .verify-chip svg { width:14px; height:14px; display:block; }
+  .verify-chip .caret { font-size:15px; line-height:1; opacity:.65; }
+  .verify-chip[hidden] { display:none; }
+  .verify-chip.wait { background:#F7F9FC; border-color:#E2E8F0; color:#8A83A3; cursor:default; }
+
 /* الموبايل: خط الخانات 16px عشان iOS ما يعملش زوم على الفوكس */
 @media (max-width: 640px) {
   input, textarea, select { font-size: 16px !important; }
@@ -55,6 +68,20 @@
     <a href="index.html" class="back-home" aria-label="رجوع للرئيسية" title="الرئيسية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></a>
     <h1>ملفي الشخصي</h1>
     <span aria-hidden="true" style="width:38px;flex:0 0 auto;"></span>
+  </div>
+
+  <div class="card me-card">
+    <div class="me-top">
+      <div class="me-avatar" id="meAvatar"></div>
+      <div class="me-who">
+        <div class="me-name"><span id="meNameTop">—</span><span id="meBadge"></span></div>
+        <a id="meVerifyChip" class="verify-chip" href="card-verify.html" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg>
+          <span>تحقق الآن</span><span class="caret">‹</span>
+        </a>
+        <div class="me-meta" id="meMeta"></div>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -391,6 +418,79 @@ function showBindNote(text) {
     el.appendChild(b);
   }
 
+
+/* ---------- كارت الاسم + شيب «تحقق الآن» ---------- */
+async function cardState() {
+  try {
+    var r = await supabaseClient.from('card_verifications')
+      .select('status')
+      .eq('user_id', ME.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (r && !r.error && r.data && r.data.length) return r.data[0];
+  } catch (e) {}
+  return null;
+}
+
+var CHIP_HTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg><span>تحقق الآن</span><span class="caret">‹</span>';
+
+async function renderMe() {
+  var nameEl = $('meNameTop');
+  if (!nameEl) return;
+
+  var nm = (TECH && TECH.full_name) || ($('pName') && $('pName').value) || (ME && ME.user_metadata && ME.user_metadata.full_name) || 'ملفي';
+  nameEl.textContent = nm;
+
+  // علامة التوثيق: بتفضل زي ما هي ومبتتشالش
+  var badge = $('meBadge');
+  if (badge) {
+    badge.innerHTML = '';
+    if (TECH && TECH.verified === true) {
+      if (window.vrfHtml) badge.innerHTML = window.vrfHtml(false, TECH.center_id ? 'center_tech' : 'tech', 'sm');
+      else setTimeout(renderMe, 400);
+    }
+  }
+
+  var av = $('meAvatar');
+  if (av) {
+    var photo = (TECH && TECH.photo_url) || '';
+    if (photo) {
+      av.style.backgroundImage = 'url("' + String(photo).replace(/"/g, '') + '")';
+      av.textContent = '';
+    } else {
+      av.style.backgroundImage = '';
+      av.textContent = String(nm || '?').trim().charAt(0);
+    }
+  }
+
+  var meta = $('meMeta');
+  if (meta) {
+    var bits = [];
+    bits.push((TECH && TECH.center_id) ? 'فني تابع لمركز' : 'فني حر');
+    if (TECH && TECH.governorate) bits.push(TECH.governorate);
+    if (TECH && TECH.specialty) {
+      var sp = String(TECH.specialty).split('،').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (sp.length) bits.push(sp.slice(0, 2).join(' و'));
+    }
+    meta.textContent = bits.join(' · ');
+  }
+
+  var chip = $('meVerifyChip');
+  if (!chip) return;
+  var st = await cardState();
+  if (st && st.status === 'approved') { chip.hidden = true; return; }
+  chip.hidden = false;
+  if (st && st.status === 'pending') {
+    chip.classList.add('wait');
+    chip.removeAttribute('href');
+    chip.innerHTML = '<span>تحت المراجعة</span>';
+  } else {
+    chip.classList.remove('wait');
+    chip.setAttribute('href', 'card-verify.html');
+    chip.innerHTML = CHIP_HTML;
+  }
+}
+
 async function loadTech() {
   const found = await findTech();
   if (found.error) { say($('saveMsg'), 'حصل خطأ في تحميل بياناتك: ' + devErr(found.error)); return; }
@@ -456,6 +556,8 @@ async function loadTech() {
     $('pBio').value = meta.bio || '';
     await loadExperience('');
   }
+
+  await renderMe();
 }
 
 /* ===== سنين الخبرة لكل تخصص ===== */

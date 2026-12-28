@@ -40,10 +40,53 @@
     '.vrf-bind .vrf-ok-btn{background:#3F1676;color:#fff;border:1.5px solid #3F1676;border-radius:10px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}',
     '.vrf-bind .vrf-ok-btn[disabled]{opacity:.5;cursor:default}',
     '.vrf-bind .vrf-cancel{background:#fff;color:#3F1676;border:1.5px solid #E4DBF7;border-radius:10px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}',
-    '.vrf-bind .vrf-bmsg{font-size:12px;line-height:1.9;font-weight:700;margin-top:8px}'
+    '.vrf-bind .vrf-bmsg{font-size:12px;line-height:1.9;font-weight:700;margin-top:8px}',
+    '.cvr{background:#fff;border:1px solid #EFEAF9;border-radius:16px;padding:14px;margin-bottom:12px}',
+    '.cvr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}',
+    '.cvr-name{font-size:15px;font-weight:700;color:#1C0D44}',
+    '.cvr-type{background:#F3EDFF;color:#3F1676;border:1px solid #D9CDF5;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}',
+    '.cvr-when{font-size:12px;color:#8A83A3;margin-inline-start:auto}',
+    '.cvr-photos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}',
+    '.cvr-ph{background:#F7F9FC;border:1px solid #EFEAF9;border-radius:12px;padding:6px;text-align:center}',
+    '.cvr-ph img{width:100%;aspect-ratio:1.586;object-fit:cover;border-radius:8px;display:block;background:#EDE7FB}',
+    '.cvr-ph.sq img{aspect-ratio:1/1}',
+    '.cvr-ph-l{font-size:11px;font-weight:700;color:#6B6480;margin-top:5px}',
+    '.cvr-ph-x{display:none;font-size:11px;color:#8A83A3;padding:16px 4px}',
+    '.cvr-ph.none img{display:none}',
+    '.cvr-ph.none .cvr-ph-x{display:block}',
+    '.cvr-names{margin-top:12px;border-top:1px dashed #EFEAF9;padding-top:10px}',
+    '.cvr-nrow{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;flex-wrap:wrap}',
+    '.cvr-nl{font-size:12px;color:#8A83A3;min-width:66px}',
+    '.cvr-nv{font-size:14px;color:#1C0D44;font-weight:700;unicode-bidi:plaintext;text-align:start}',
+    '.cvr-verdict{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}',
+    '.cvr-v{border:1.5px solid #E4DBF7;background:#fff;color:#6B6480;border-radius:999px;padding:6px 14px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}',
+    '.cvr-v.on{background:#ECFDF3;border-color:#86E0A8;color:#15803D}',
+    '.cvr-v:nth-child(2).on{background:#FEF2F2;border-color:#FECACA;color:#B91C1C}',
+    '.cvr-vwhy{font-size:11.5px;color:#8A83A3;line-height:1.9;flex:1 1 190px}',
+    '.cvr-data{background:#FBFAFF;border:1px solid #EFEAF9;border-radius:12px;padding:12px;margin-top:10px}',
+    '.cvr-dh{font-size:12.5px;font-weight:700;color:#481A8F;margin-bottom:10px}',
+    '.cvr-f{margin-bottom:9px}',
+    '.cvr-fl{display:block;font-size:11.5px;font-weight:700;color:#6B6480;margin-bottom:4px}',
+    '.cvr-f input{width:100%;box-sizing:border-box;border:1.5px solid #E4DBF7;border-radius:10px;padding:9px 11px;font-family:inherit;font-size:13.5px;color:#1C0D44;background:#fff}',
+    '.cvr-dob{display:flex;align-items:center;gap:10px}',
+    '.cvr-dob input{flex:1 1 150px}',
+    '.cvr-age{font-size:12px;color:#6B6480;font-weight:700;white-space:nowrap}',
+    '.cvr-foot{font-size:11.5px;color:#8A83A3;line-height:1.9;margin-top:8px}',
+    '.cvr-acts{display:flex;gap:8px;margin-top:12px}',
+    '.cvr-ok{flex:1;background:#3F1676;color:#fff;border:1.5px solid #3F1676;border-radius:10px;padding:12px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}',
+    '.cvr-no{flex:0 0 34%;background:#fff;color:#B91C1C;border:1.5px solid #FECACA;border-radius:10px;padding:12px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}',
+    '.cvr-ok[disabled],.cvr-no[disabled],.cvr-send[disabled]{opacity:.55;cursor:default}',
+    '.cvr-msg{font-size:12.5px;line-height:1.9;font-weight:700;margin-top:8px}',
+    '.cvr-rej{border-top:1px dashed #EFEAF9;margin-top:12px;padding-top:12px}',
+    '.cvr-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}',
+    '.cvr-chip{border:1.5px solid #E4DBF7;background:#fff;color:#2E115E;border-radius:999px;padding:7px 12px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}',
+    '.cvr-chip.on{background:#FEF2F2;border-color:#FECACA;color:#B91C1C}',
+    '.cvr-rej textarea{width:100%;box-sizing:border-box;border:1.5px solid #E4DBF7;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:13px;line-height:1.9;color:#1C0D44;margin-bottom:10px;resize:vertical}',
+    '.cvr-send{width:100%;background:#fff;color:#B91C1C;border:1.5px solid #FECACA;border-radius:10px;padding:11px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}'
   ].join('\n');
 
   var TYPES = [
+    { key: 'cards', label: 'بطاقات' },
     { key: 'admin', label: 'مالك / إدارة' },
     { key: 'verified', label: 'تم التوثيق' },
     { key: 'customer', label: 'عملاء' },
@@ -55,7 +98,7 @@
 
   var cur = 'customer';
   var Q = '';
-  var ITEMS = { admin: [], verified: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
+  var ITEMS = { cards: [], admin: [], verified: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
   var DIAG = '';
   var ERRORS = [];
   var loading = false;
@@ -119,7 +162,7 @@
   }
 
   function build(accounts, customers, technicians, centers, requests, staffIds) {
-    ITEMS = { admin: [], verified: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
+    ITEMS = { cards: [], admin: [], verified: [], customer: [], tech: [], center_tech: [], center: [], unowned: [] };
 
     var centerName = {};
     (centers || []).forEach(function (c) { if (c && c.id) centerName[String(c.id)] = txt(c.name); });
@@ -372,6 +415,7 @@
       b.setAttribute('data-vtype', t.key);
       b.addEventListener('click', function () {
         cur = t.key;
+        cardPicked = true;
         renderTabs();
         renderList();
       });
@@ -448,7 +492,7 @@
     if (txt(Q)) {
       var found = [];
       TYPES.forEach(function (t) {
-        if (t.key === 'unowned') return;
+        if (t.key === 'unowned' || t.key === 'cards') return;
         (ITEMS[t.key] || []).forEach(function (r) { if (matches(r, Q)) found.push(r); });
       });
       if (countEl) countEl.textContent = found.length + ' نتيجة لـ «' + txt(Q) + '»';
@@ -477,6 +521,8 @@
         .forEach(function (r) { box.appendChild(unownedRowEl(r)); });
       return;
     }
+
+    if (cur === 'cards') { renderCards(box); return; }
 
     var rows = ITEMS[cur] || [];
     var ready = rows.filter(function (r) { return missing(cur, r).length === 0; }).length;
@@ -763,6 +809,465 @@
     ERRORS.push('مش قادر أقرا ' + label + ': ' + m + hint);
   }
 
+  /* ================= التوثيق بالبطاقة ================= */
+  var CARD_ROWS = [];
+  var CARD_ERR = '';
+  var cardPicked = false;
+
+  function whenText(iso) {
+    if (!iso) return '';
+    try {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function ageFrom(v) {
+    if (!v) return '';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return '';
+    var now = new Date();
+    var a = now.getFullYear() - d.getFullYear();
+    var m = now.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+    return (a >= 0 && a < 130) ? (a + ' سنة') : '';
+  }
+
+  /* مطابقة متسامحة: نشيل التشكيل ونوحّد الألف والياء والتاء، ونتجاهل الأسماء الزيادة.
+     عربي قصاد إنجليزي: مفيش مقارنة آلية — الحكم بالعين، وده مقبول. */
+  function normName(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[إأآا]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^0-9A-Za-z\u0600-\u06FF\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  function hasArabic(v) { return /[\u0600-\u06FF]/.test(String(v || '')); }
+  function hasLatin(v) { return /[A-Za-z]/.test(String(v || '')); }
+
+  function nameVerdict(a, b) {
+    var x = normName(a), y = normName(b);
+    if (!x || !y) return { state: '', why: '' };
+    if ((hasArabic(a) && hasLatin(b)) || (hasLatin(a) && hasArabic(b))) {
+      return { state: '', why: 'الاسمين بلغتين مختلفتين — قارنهم بعينك، وده مقبول.' };
+    }
+    var A = x.split(' ').filter(Boolean), B = y.split(' ').filter(Boolean);
+    var shortT = A.length <= B.length ? A : B;
+    var longT = A.length <= B.length ? B : A;
+    var hit = 0;
+    shortT.forEach(function (t) {
+      if (t.length < 2) return;
+      for (var i = 0; i < longT.length; i++) {
+        var w = longT[i];
+        if (w === t || (t.length >= 3 && (w.indexOf(t) === 0 || t.indexOf(w) === 0))) { hit++; return; }
+      }
+    });
+    if (hit >= Math.max(1, Math.ceil(shortT.length * 0.6))) return { state: 'match', why: '' };
+    return { state: 'diff', why: '' };
+  }
+
+  function cardPhoto(label, path, square) {
+    var d = el('div', 'cvr-ph' + (square ? ' sq' : ''));
+    var im = document.createElement('img');
+    im.alt = label;
+    d.appendChild(im);
+    d.appendChild(el('div', 'cvr-ph-x', 'الصورة اتمسحت'));
+    d.appendChild(el('div', 'cvr-ph-l', label));
+    if (!path) { d.classList.add('none'); return d; }
+    try {
+      supabaseClient.storage.from('card-review').createSignedUrl(path, 900).then(function (r) {
+        if (r && !r.error && r.data && r.data.signedUrl) im.src = r.data.signedUrl;
+        else d.classList.add('none');
+      }).catch(function () { d.classList.add('none'); });
+    } catch (e) { d.classList.add('none'); }
+    return d;
+  }
+
+  function cardField(label, input) {
+    var w = el('div', 'cvr-f');
+    w.appendChild(el('label', 'cvr-fl', label));
+    w.appendChild(input);
+    return w;
+  }
+
+  var REJECT_REASONS = [
+    { key: 'name', label: 'الاسم مش مطابق' },
+    { key: 'photo', label: 'الصورة مش واضحة' },
+    { key: 'selfie', label: 'السيلفي مش واضح' },
+    { key: 'expired', label: 'البطاقة منتهية' },
+    { key: 'notid', label: 'مش بطاقة رقم قومي' }
+  ];
+
+  function rejectNote(key, acc, cardName) {
+    var A = txt(acc) || '—', C = txt(cardName) || '—';
+    return ({
+      name: 'الاسم على البطاقة «' + C + '» مش مطابق للاسم على حسابك «' + A + '». عدّل اسمك زي ما هو على البطاقة وابعت تاني.',
+      photo: 'صور البطاقة طلعت مش واضحة. صوّرها تاني في نور أقوى وعلى سطح مستوي.',
+      selfie: 'السيلفي مش واضح. صوّره تاني في النور، من غير كاب أو نضارة، وبص في الكاميرا.',
+      expired: 'البطاقة منتهية. ابعت بطاقة سارية.',
+      notid: 'اللي اتبعت مش بطاقة رقم قومي. ابعت وش وظهر البطاقة.'
+    })[key] || 'الطلب اترفض.';
+  }
+
+  function cardReviewEl(row) {
+    var box = el('div', 'cvr');
+
+    var head = el('div', 'cvr-head');
+    head.appendChild(el('div', 'cvr-name', txt(row.account_name) || 'من غير اسم'));
+    head.appendChild(el('span', 'cvr-type', row.account_type === 'center' ? 'مركز' : 'فني حر'));
+    head.appendChild(el('div', 'cvr-when', whenText(row.created_at)));
+    box.appendChild(head);
+
+    var ph = el('div', 'cvr-photos');
+    ph.appendChild(cardPhoto('وش البطاقة', row.front_path));
+    ph.appendChild(cardPhoto('ظهر البطاقة', row.back_path));
+    ph.appendChild(cardPhoto('السيلفي', row.selfie_path, true));
+    box.appendChild(ph);
+
+    var names = el('div', 'cvr-names');
+    var r1 = el('div', 'cvr-nrow');
+    r1.appendChild(el('span', 'cvr-nl', 'على الموقع'));
+    r1.appendChild(el('b', 'cvr-nv', txt(row.account_name) || '—'));
+    names.appendChild(r1);
+    var r2 = el('div', 'cvr-nrow');
+    r2.appendChild(el('span', 'cvr-nl', 'على البطاقة'));
+    var cardNameShown = el('b', 'cvr-nv', '—');
+    r2.appendChild(cardNameShown);
+    names.appendChild(r2);
+    box.appendChild(names);
+
+    var verdict = el('div', 'cvr-verdict');
+    var vMatch = el('button', 'cvr-v', 'متطابق');
+    var vDiff = el('button', 'cvr-v', 'مختلف');
+    vMatch.type = 'button'; vDiff.type = 'button';
+    verdict.appendChild(vMatch);
+    verdict.appendChild(vDiff);
+    var vWhy = el('span', 'cvr-vwhy', '');
+    verdict.appendChild(vWhy);
+    box.appendChild(verdict);
+
+    var state = { v: '' };
+    function setVerdict(v) {
+      state.v = v;
+      vMatch.classList.toggle('on', v === 'match');
+      vDiff.classList.toggle('on', v === 'diff');
+    }
+    vMatch.addEventListener('click', function () { setVerdict(state.v === 'match' ? '' : 'match'); });
+    vDiff.addEventListener('click', function () { setVerdict(state.v === 'diff' ? '' : 'diff'); });
+
+    var data = el('div', 'cvr-data');
+    data.appendChild(el('div', 'cvr-dh', 'بيانات البطاقة — بتكتبها انت من الصورة'));
+
+    var inName = document.createElement('input');
+    inName.type = 'text';
+    inName.placeholder = 'الاسم زي ما هو على البطاقة';
+    data.appendChild(cardField('الاسم', inName));
+
+    var inNid = document.createElement('input');
+    inNid.type = 'tel';
+    inNid.maxLength = 14;
+    inNid.setAttribute('dir', 'ltr');
+    inNid.setAttribute('inputmode', 'numeric');
+    inNid.placeholder = '14 رقم';
+    data.appendChild(cardField('الرقم القومي', inNid));
+
+    var inDob = document.createElement('input');
+    inDob.type = 'date';
+    inDob.setAttribute('dir', 'ltr');
+    var dobWrap = el('div', 'cvr-dob');
+    dobWrap.appendChild(inDob);
+    var ageTxt = el('span', 'cvr-age', '');
+    dobWrap.appendChild(ageTxt);
+    data.appendChild(cardField('الميلاد / السن', dobWrap));
+
+    var inAddr = document.createElement('input');
+    inAddr.type = 'text';
+    inAddr.placeholder = 'العنوان اللي على البطاقة';
+    data.appendChild(cardField('العنوان', inAddr));
+
+    var inJob = document.createElement('input');
+    inJob.type = 'text';
+    inJob.placeholder = 'المهنة';
+    data.appendChild(cardField('المهنة', inJob));
+
+    box.appendChild(data);
+
+    function syncName() {
+      var v = txt(inName.value);
+      cardNameShown.textContent = v || '—';
+      var r = nameVerdict(row.account_name, v);
+      vWhy.textContent = r.why || 'المقارنة بتتجاوز العربي/الإنجليزي والاسم الزيادة. الحكم الأخير ليك.';
+      if (!state.v && r.state) setVerdict(r.state);
+      if (state.v === 'match' && r.state === 'diff') setVerdict('diff');
+    }
+    inName.addEventListener('input', syncName);
+
+    // الرقم القومي: بيتكتب كامل، وبيتعرض مقنّع أول ما تسيب الخانة
+    var nidFull = '';
+    function maskNid(v) {
+      v = digits(v);
+      if (v.length !== 14) return v;
+      return v.slice(0, 2) + '•••••' + v.slice(-7);
+    }
+    inNid.addEventListener('input', function () {
+      this.value = String(this.value || '').replace(/[^0-9]/g, '').slice(0, 14);
+      nidFull = this.value;
+    });
+    inNid.addEventListener('focus', function () { this.value = nidFull; });
+    inNid.addEventListener('blur', function () { if (digits(nidFull).length === 14) this.value = maskNid(nidFull); });
+    inDob.addEventListener('change', function () { ageTxt.textContent = ageFrom(this.value); });
+
+    box.appendChild(el('div', 'cvr-foot',
+      (row.submitted_at ? 'اتقدّم ' + whenText(row.submitted_at) : '') +
+      ' · الصور بتتمسح بعد القرار · البيانات بتتمسح مع الحساب بعد ٩٠ يوم خمول'));
+
+    var acts = el('div', 'cvr-acts');
+    var bOk = el('button', 'cvr-ok', 'موافقة وتوثيق');
+    var bNo = el('button', 'cvr-no', 'رفض');
+    bOk.type = 'button'; bNo.type = 'button';
+    acts.appendChild(bOk);
+    acts.appendChild(bNo);
+    box.appendChild(acts);
+
+    var msg = el('div', 'cvr-msg', '');
+    box.appendChild(msg);
+
+    /* ---- لوحة الرفض ---- */
+    var rej = el('div', 'cvr-rej');
+    rej.style.display = 'none';
+    rej.appendChild(el('div', 'cvr-dh', 'سبب الرفض'));
+    var chips = el('div', 'cvr-chips');
+    var picked = { key: '' };
+    var ta = document.createElement('textarea');
+    ta.rows = 3;
+    var chipsBtns = [];
+    REJECT_REASONS.forEach(function (rs) {
+      var b = el('button', 'cvr-chip', rs.label);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        picked.key = rs.key;
+        chipsBtns.forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        ta.value = rejectNote(rs.key, row.account_name, inName.value);
+      });
+      chipsBtns.push(b);
+      chips.appendChild(b);
+    });
+    rej.appendChild(chips);
+    rej.appendChild(el('div', 'cvr-fl', 'اللي هيشوفه الفني (تعدّل فيه قبل الإرسال):'));
+    ta.placeholder = 'سبب الرفض اللي هيوصل للفني';
+    rej.appendChild(ta);
+    var bSend = el('button', 'cvr-send', 'إرسال الرفض');
+    bSend.type = 'button';
+    rej.appendChild(bSend);
+    box.appendChild(rej);
+
+    function setBusy(on) {
+      bOk.disabled = on; bNo.disabled = on; bSend.disabled = on;
+    }
+    function fail(text) { setBusy(false); msg.style.color = '#B91C1C'; msg.textContent = text; }
+
+    bNo.addEventListener('click', function () {
+      rej.style.display = (rej.style.display === 'none') ? '' : 'none';
+      msg.textContent = '';
+    });
+
+    async function deletePhotos() {
+      var paths = [row.front_path, row.back_path, row.selfie_path].filter(Boolean);
+      if (!paths.length) return true;
+      try {
+        var d = await supabaseClient.storage.from('card-review').remove(paths);
+        if (d && d.error) return false;
+        await supabaseClient.from('card_verifications').update({
+          front_path: null, back_path: null, selfie_path: null,
+          photos_deleted_at: new Date().toISOString()
+        }).eq('id', row.id);
+        row.front_path = row.back_path = row.selfie_path = null;
+        return true;
+      } catch (e) { return false; }
+    }
+
+    async function reviewerId() {
+      try {
+        var u = await supabaseClient.auth.getUser();
+        return (u && u.data && u.data.user) ? u.data.user.id : null;
+      } catch (e) { return null; }
+    }
+
+    bOk.addEventListener('click', async function () {
+      var nmv = txt(inName.value);
+      var nid = digits(nidFull);
+      if (!nmv) { fail('اكتب الاسم اللي على البطاقة الأول.'); inName.focus(); return; }
+      if (nid.length !== 14) { fail('الرقم القومي لازم يكون 14 رقم.'); inNid.focus(); return; }
+
+      setBusy(true);
+      msg.style.color = '#697589';
+      msg.textContent = 'جاري الحفظ...';
+
+      var by = await reviewerId();
+      var up = await supabaseClient.from('card_verifications').update({
+        status: 'approved',
+        card_name: nmv,
+        national_id: nid,
+        birth_date: txt(inDob.value) || null,
+        card_address: txt(inAddr.value) || null,
+        job: txt(inJob.value) || null,
+        reject_reason: null,
+        reject_note: null,
+        reviewed_by: by,
+        reviewed_at: new Date().toISOString()
+      }).eq('id', row.id);
+
+      if (up && up.error) { fail('الحفظ ما تمش: ' + (up.error.message || '')); return; }
+
+      // العلامة: نفس دالة الأدمن اللي في تاب التوثيق
+      var kind = '', rowId = null;
+      try {
+        var t = await supabaseClient.from('technicians').select('id').eq('user_id', row.user_id).maybeSingle();
+        if (t && !t.error && t.data && t.data.id) { kind = 'tech'; rowId = t.data.id; }
+      } catch (e) {}
+      if (!rowId) {
+        try {
+          var c = await supabaseClient.from('centers').select('id').eq('user_id', row.user_id).maybeSingle();
+          if (c && !c.error && c.data && c.data.id) { kind = 'center'; rowId = c.data.id; }
+        } catch (e) {}
+      }
+      if (rowId) {
+        try {
+          var vr = await supabaseClient.rpc('admin_set_verified', { p_kind: kind, p_id: rowId, p_value: true });
+          if (vr && vr.error) msg.textContent = 'اتحفظ، بس العلامة ما اتحطتش: ' + (vr.error.message || '');
+        } catch (e) {}
+      } else {
+        msg.style.color = '#B45309';
+        msg.textContent = 'اتحفظ، بس مفيش صف فني/مركز مربوط بالحساب ده — اربطه من «بدون حساب» وبعدين وثّقه.';
+      }
+
+      var photosGone = await deletePhotos();
+      if (!photosGone) msg.textContent = 'اتحفظ، بس الصور ما اتمسحتش — امسحها من Storage ← card-review.';
+
+      setBusy(false);
+      msg.style.color = '#15803D';
+      msg.textContent = 'تم التوثيق ✓';
+      try { window.dispatchEvent(new CustomEvent('repair:verified', { detail: { value: true } })); } catch (e) {}
+      setTimeout(function () { load(); }, 900);
+    });
+
+    bSend.addEventListener('click', async function () {
+      if (!picked.key && !txt(ta.value)) { fail('اختار سبب الرفض الأول.'); return; }
+      setBusy(true);
+      msg.style.color = '#697589';
+      msg.textContent = 'جاري الإرسال...';
+
+      var by = await reviewerId();
+      var up = await supabaseClient.from('card_verifications').update({
+        status: 'rejected',
+        reject_reason: picked.key || 'other',
+        reject_note: txt(ta.value) || rejectNote(picked.key, row.account_name, inName.value),
+        card_name: txt(inName.value) || null,
+        reviewed_by: by,
+        reviewed_at: new Date().toISOString()
+      }).eq('id', row.id);
+
+      if (up && up.error) { fail('الرفض ما اتبعتش: ' + (up.error.message || '')); return; }
+
+      await deletePhotos();
+      setBusy(false);
+      msg.style.color = '#15803D';
+      msg.textContent = 'اتبعت الرفض ✓';
+      setTimeout(function () { load(); }, 900);
+    });
+
+    return box;
+  }
+
+  function renderCards(box) {
+    if (CARD_ERR) {
+      box.appendChild(el('div', 'vrf-err', CARD_ERR));
+      return;
+    }
+    var rows = CARD_ROWS.filter(function (c) { return c && c.status === 'pending'; });
+    var countEl = document.getElementById('vrfCount');
+    if (countEl) {
+      countEl.textContent = rows.length
+        ? (rows.length === 1 ? 'طلب واحد مستني المراجعة' : (rows.length === 2 ? 'طلبين مستنيين المراجعة' : rows.length + ' طلبات مستنية المراجعة'))
+        : 'مفيش طلبات توثيق بالبطاقة مستنية';
+    }
+    if (!rows.length) {
+      box.appendChild(el('div', 'vrf-empty', 'مفيش طلبات توثيق بالبطاقة مستنية. لما حد يدوس «تحقق الآن» ويصوّر، هيظهر هنا.'));
+      return;
+    }
+    rows.slice().sort(function (a, b) {
+      return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+    }).forEach(function (r) { box.appendChild(cardReviewEl(r)); });
+  }
+
+
+  /* صور قديمة بلا صاحب (حساب اتمسح أو رفع اتقطع) — بنمسحها بعد 14 يوم */
+  async function sweepOrphans() {
+    try {
+      var root = await supabaseClient.storage.from('card-review').list('', { limit: 100 });
+      if (!root || root.error || !root.data) return;
+      var folders = root.data.filter(function (x) { return x && x.name && !x.id; });
+      var cutoff = Date.now() - 14 * 24 * 3600 * 1000;
+      for (var i = 0; i < folders.length && i < 25; i++) {
+        var f = folders[i];
+        var ls = await supabaseClient.storage.from('card-review').list(f.name, { limit: 50 });
+        if (!ls || ls.error || !ls.data) continue;
+        var old = ls.data.filter(function (o) {
+          var t = o && (o.created_at || o.updated_at);
+          return t && new Date(t).getTime() < cutoff;
+        }).map(function (o) { return f.name + '/' + o.name; });
+        if (old.length) await supabaseClient.storage.from('card-review').remove(old);
+      }
+    } catch (e) {}
+  }
+
+  async function loadCards() {
+    CARD_ROWS = [];
+    CARD_ERR = '';
+    try {
+      var r = await supabaseClient.from('card_verifications')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (r && r.error) {
+        CARD_ERR = 'مش قادر أقرا طلبات البطاقة: ' + (r.error.message || '') + ' — شغّل ملف card-verify-sql في سوبابيز → SQL Editor.';
+      } else if (r && r.data) {
+        CARD_ROWS = r.data;
+      }
+    } catch (e) {
+      CARD_ERR = 'حصل خطأ في تحميل طلبات البطاقة: ' + (e && e.message ? e.message : e);
+    }
+    ITEMS.cards = CARD_ROWS.filter(function (c) { return c && c.status === 'pending'; });
+
+    // تنضيف: أي طلب اتاخد فيه قرار ولسه فيه صور مخزنة — بنمسحها
+    var left = CARD_ROWS.filter(function (c) {
+      return c && c.status !== 'pending' && (c.front_path || c.back_path || c.selfie_path);
+    }).slice(0, 15);
+    for (var i = 0; i < left.length; i++) {
+      var c = left[i];
+      var paths = [c.front_path, c.back_path, c.selfie_path].filter(Boolean);
+      if (!paths.length) continue;
+      try {
+        var d = await supabaseClient.storage.from('card-review').remove(paths);
+        if (!d || !d.error) {
+          await supabaseClient.from('card_verifications').update({
+            front_path: null, back_path: null, selfie_path: null,
+            photos_deleted_at: new Date().toISOString()
+          }).eq('id', c.id);
+          c.front_path = c.back_path = c.selfie_path = null;
+        }
+      } catch (e) {}
+    }
+
+    sweepOrphans();
+  }
+
   async function load() {
     if (loading) return;
     loading = true;
@@ -815,7 +1320,10 @@
     build(accounts, customers, technicians, centers, (qRes && qRes.data) || [], staffIds);
     dedupe();
     normalizeBuckets();
+
+    await loadCards();
     renderDiag();
+    if (!cardPicked && ITEMS.cards.length) cur = 'cards';
     renderTabs();
     renderList();
     loading = false;

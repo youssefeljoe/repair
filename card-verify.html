@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#3F1676">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | توثيق البطاقة</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; -webkit-tap-highlight-color:transparent; }
+  body { background:#f7f9fc; color:#17243b; padding-bottom:40px; }
+  .head { background:linear-gradient(135deg,#4A1D8C,#3F1676); color:#fff; padding:14px 16px 16px; }
+  .head .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .head h1 { font-size:17px; font-weight:700; }
+  .back { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; display:flex; align-items:center; justify-content:center; text-decoration:none; flex:0 0 auto; }
+  .back svg { width:16px; height:16px; display:block; }
+  .step { background:rgba(255,255,255,.18); border-radius:999px; padding:5px 11px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .prog { height:4px; background:rgba(255,255,255,.22); border-radius:999px; margin-top:14px; overflow:hidden; }
+  .prog i { display:block; height:100%; background:#fff; border-radius:999px; transition:width .3s; width:50%; }
+  .wrap { max-width:560px; margin:0 auto; padding:18px 16px 0; }
+  h2 { font-size:19px; color:#2E115E; margin-bottom:8px; }
+  .lead { font-size:14.5px; line-height:1.95; color:#3d4a63; margin-bottom:8px; }
+  .stepline { font-size:14px; font-weight:700; color:#3F1676; margin-bottom:12px; }
+  button.main { width:100%; padding:15px; border:none; border-radius:12px; background:#3F1676; color:#fff; font-family:inherit; font-size:15.5px; font-weight:700; cursor:pointer; margin-top:16px; }
+  button.main:disabled { opacity:.45; cursor:default; }
+  .cam { position:relative; width:100%; aspect-ratio:3/4; background:#0d0a14; border-radius:16px; overflow:hidden; }
+  .cam video { width:100%; height:100%; object-fit:cover; display:block; }
+  .frame { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:86%; aspect-ratio:1.586; border-radius:10px; }
+  .frame::before { content:''; position:absolute; inset:0; border-radius:10px; box-shadow:0 0 0 9999px rgba(6,4,12,.5); }
+  .frame .cn { position:absolute; width:26px; height:26px; border:3px solid #fff; border-radius:4px; }
+  .frame .cn.a { top:-3px; right:-3px; border-left:none; border-bottom:none; border-top-right-radius:10px; }
+  .frame .cn.b { top:-3px; left:-3px; border-right:none; border-bottom:none; border-top-left-radius:10px; }
+  .frame .cn.c { bottom:-3px; right:-3px; border-left:none; border-top:none; border-bottom-right-radius:10px; }
+  .frame .cn.d { bottom:-3px; left:-3px; border-right:none; border-top:none; border-bottom-left-radius:10px; }
+  .frame.oval { aspect-ratio:1/1; width:66%; border-radius:50%; }
+  .frame.oval::before { border-radius:50%; box-shadow:0 0 0 9999px rgba(6,4,12,.55); }
+  .frame.oval .cn { display:none; }
+  .frame.oval::after { content:''; position:absolute; inset:-3px; border-radius:50%; border:3px solid #fff; }
+  .camhint { position:absolute; left:0; right:0; bottom:0; padding:12px 14px 14px; color:#fff; font-size:13.5px; font-weight:700; text-align:center; line-height:1.9; background:linear-gradient(to top,rgba(6,4,12,.85),rgba(6,4,12,0)); }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .12s; }
+  .flash.on { opacity:.9; }
+  .auto { display:flex; align-items:center; gap:12px; margin:14px 0 4px; }
+  .ring { width:46px; height:46px; flex:0 0 auto; position:relative; }
+  .ring svg { width:46px; height:46px; display:block; transform:rotate(-90deg); }
+  .ring circle { fill:none; stroke-width:4; }
+  .ring .bg { stroke:#E4DBF7; }
+  .ring .fg { stroke:#3F1676; stroke-linecap:round; transition:stroke-dashoffset .2s; }
+  .ring .dot { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  .ring .dot i { width:12px; height:12px; border-radius:50%; background:#3F1676; display:block; }
+  .ring.ready .dot i { background:#15803D; }
+  .auto p { font-size:13px; color:#5c6b85; line-height:1.9; font-weight:600; }
+  .camBtns { display:flex; gap:10px; margin:10px 0 0; }
+  .camBtns button { flex:1; padding:12px; border-radius:12px; border:1.5px solid #E4DBF7; background:#fff; color:#3F1676; font-family:inherit; font-size:13.5px; font-weight:700; cursor:pointer; }
+  .camBtns button.on { background:#3F1676; border-color:#3F1676; color:#fff; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:14px 0 0; }
+  .tiles.two { grid-template-columns:repeat(2,1fr); }
+  .tile { background:#fff; border:1.5px solid #EFEAF9; border-radius:12px; padding:8px; text-align:center; }
+  .tile.cur { border-color:#3F1676; box-shadow:0 0 0 3px rgba(63,22,118,.08); }
+  .tile .thumb { width:100%; aspect-ratio:1.586; border-radius:8px; background:#F3EDFF; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#9b8fc0; font-size:11px; }
+  .tile.sq .thumb { aspect-ratio:1/1; }
+  .tile .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .nm { font-size:11.5px; font-weight:700; color:#2E115E; margin-top:6px; }
+  .tile .st { font-size:11px; color:#8A83A3; margin-top:2px; }
+  .tile .st.ok { color:#15803D; font-weight:700; }
+  .tile .re { display:block; margin:6px auto 0; border:none; background:none; color:#6B3BF7; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; text-decoration:underline; }
+  .hint { font-size:12px; color:#94a3b8; line-height:1.9; margin:12px 0 0; text-align:center; }
+  .msg { margin-top:12px; font-size:13.5px; text-align:center; line-height:1.9; font-weight:700; }
+  .done { text-align:center; padding:26px 6px; }
+  .done .ok { width:78px; height:78px; border-radius:50%; background:#ECFDF3; border:2px solid #C6EBD2; display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+  .done .ok svg { width:36px; height:36px; color:#15803D; }
+  .done h2 { margin-bottom:8px; }
+  .done p { font-size:14px; color:#5c6b85; line-height:2; }
+</style>
+<link rel="stylesheet" href="fonts.css">
+</head>
+<body>
+
+<div class="head">
+  <div class="row">
+    <a href="profile.html" class="back" id="backLink" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></a>
+    <h1>توثيق البطاقة</h1>
+    <span class="step" id="stepPill">1 من 2</span>
+  </div>
+  <div class="prog"><i id="progBar"></i></div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ 1) البطاقة: وش وظهر ============ -->
+  <section id="sc1">
+    <h2>توثيق أمان</h2>
+    <p class="lead">بنتأكد من بياناتك عشان نحمي حسابك، ونحمي الموقع، ونحمي العميل اللي بيتعامل معاك.</p>
+    <p class="stepline">الخطوة ١ من ٢ — وش البطاقة وظهرها.</p>
+
+    <div class="cam" id="camBox">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="frame" id="frame">
+        <i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
+      </div>
+      <div class="flash" id="flash"></div>
+      <div class="camhint" id="camHint">حط البطاقة جوه الإطار، على سطح مستوي وفي النور.</div>
+    </div>
+
+    <div class="auto">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="19"></circle><circle class="fg" id="ringFg" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"></circle></svg>
+        <span class="dot"><i></i></span>
+      </div>
+      <p id="autoText">بتصوّر لوحدها أول ما البطاقة تبان واضحة ومنوّرة وثابتة.</p>
+    </div>
+
+    <div class="camBtns">
+      <button type="button" id="galBtn">من المعرض</button>
+      <button type="button" id="torchBtn" hidden>فلاش</button>
+    </div>
+    <input type="file" id="galFile" accept="image/*" style="display:none">
+
+    <div class="tiles two" id="tiles1"></div>
+    <p class="hint">بتقص البطاقة لوحدها، ولو مش واضحة بتطلب منك تعيد.</p>
+
+    <button class="main" id="toSelfie" disabled>التالي: سيلفي</button>
+    <div class="msg" id="msg1"></div>
+  </section>
+
+  <!-- ============ 2) سيلفي ============ -->
+  <section id="sc2" hidden>
+    <h2>توثيق أمان</h2>
+    <p class="stepline">الخطوة ٢ من ٢ — سيلفي.</p>
+
+    <div class="cam" id="camBox2">
+      <video id="video2" playsinline muted autoplay></video>
+      <div class="frame oval" id="frame2"></div>
+      <div class="flash" id="flash2"></div>
+      <div class="camhint" id="camHint2">وشك كامل جوه الدايرة، في النور، من غير كاب أو نضارة.</div>
+    </div>
+
+    <div class="auto">
+      <div class="ring" id="ring2">
+        <svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="19"></circle><circle class="fg" id="ringFg2" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="119.4"></circle></svg>
+        <span class="dot"><i></i></span>
+      </div>
+      <p id="autoText2">بتصوّر لوحدها أول ما وشك يبان واضح وفي النور وثابت.</p>
+    </div>
+
+    <div class="camBtns">
+      <button type="button" id="galBtn2">من المعرض</button>
+    </div>
+    <input type="file" id="galFile2" accept="image/*" style="display:none">
+
+    <div class="tiles two" id="tiles2"></div>
+
+    <button class="main" id="sendBtn" disabled>إرسال للمراجعة</button>
+    <div class="msg" id="msg2"></div>
+  </section>
+
+  <!-- ============ 3) وصلت ============ -->
+  <section id="sc3" hidden>
+    <div class="done">
+      <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg></div>
+      <h2 id="doneTitle">وصلت للمراجعة</h2>
+      <p id="doneText">هنراجع الصور والبيانات، والرد بيوصلك على حسابك.</p>
+      <button class="main" id="backBtn">رجوع لملفي</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="supabase-js.min.js"></script>
+<script>
+window.REPAIR_DEV = window.REPAIR_DEV || /[?&]dev=1/.test(location.search) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+function devErr(e) {
+  if (!window.REPAIR_DEV) return '';
+  var m = (e && e.message) ? e.message : (e ? String(e) : '');
+  return m ? ' [' + m + ']' : '';
+}
+</script>
+<script src="supabase-config.js"></script>
+<script>
+/* ============================================================
+   توثيق البطاقة — خطوتين بس:
+   1) وش البطاقة + ظهرها (نفس شاشة الكاميرا)
+   2) سيلفي
+   الالتقاط أوتوماتيك: مفيش زرار تصوير. الإطار على مقاس البطاقة،
+   ولو البطاقة جواه واضحة ومنوّرة وثابتة، الصورة بتتاخد لوحدها.
+   القص على حدود البطاقة بيتحسب من الصورة نفسها (مفيش مكتبات).
+   ============================================================ */
+var $ = function (id) { return document.getElementById(id); };
+
+var LABEL = { front: 'وش البطاقة', back: 'ظهر البطاقة', selfie: 'سيلفي' };
+var SUB = {
+  front: 'حط وش البطاقة جوه الإطار، على سطح مستوي وفي النور.',
+  back: 'اقلب البطاقة وحط ظهرها جوه الإطار.',
+  selfie: 'وشك كامل جوه الدايرة، في النور، من غير كاب أو نضارة.'
+};
+
+var ME = null;
+var ROLE = 'technician';
+var ACC_NAME = '';
+var shots = { front: null, back: null, selfie: null };
+var cardPart = 'front';      // الخطوة الحالية في شاشة البطاقة
+var stream = null;
+var torchOn = false;
+var loopTimer = null;
+var prevGray = null;
+var goodFrames = 0;
+var capturing = false;
+var SUBMITTING = false;
+
+function say(el, text, color) {
+  if (!el) return;
+  el.style.color = color || '#b91c1c';
+  el.textContent = text;
+}
+function setStep(n) {
+  $('stepPill').textContent = n + ' من 2';
+  $('progBar').style.width = (n === 1 ? 50 : 100) + '%';
+}
+function showSection(id) {
+  ['sc1', 'sc2', 'sc3'].forEach(function (s) { $(s).hidden = (s !== id); });
+}
+
+/* ---------- الجلسة والدور ---------- */
+async function boot() {
+  var sess = null;
+  try {
+    var r = await supabaseClient.auth.getSession();
+    sess = r && r.data ? r.data.session : null;
+  } catch (e) {}
+  if (!sess) {
+    location.replace('login.html?next=' + encodeURIComponent('card-verify.html'));
+    return;
+  }
+  ME = sess.user;
+
+  var role = '';
+  try {
+    var a = await supabaseClient.from('accounts').select('role').eq('id', ME.id).maybeSingle();
+    if (a && !a.error && a.data && a.data.role) role = String(a.data.role).toLowerCase();
+  } catch (e) {}
+  if (!role) role = String((ME.user_metadata && ME.user_metadata.role) || '').toLowerCase();
+
+  // العميل مالوش دعوة بالتوثيق بالبطاقة
+  if (role === 'customer') { location.replace('cust-profile.html'); return; }
+
+  var centerId = null;
+  try {
+    var c = await supabaseClient.from('centers').select('id,name').eq('user_id', ME.id).maybeSingle();
+    if (c && !c.error && c.data && c.data.id) { centerId = c.data.id; ROLE = 'center'; ACC_NAME = c.data.name || ''; }
+  } catch (e) {}
+  if (!centerId) {
+    try {
+      var t = await supabaseClient.from('technicians').select('id,full_name').eq('user_id', ME.id).maybeSingle();
+      if (t && !t.error && t.data) ACC_NAME = t.data.full_name || '';
+    } catch (e) {}
+    ROLE = 'technician';
+  }
+  if (!ACC_NAME) ACC_NAME = (ME.user_metadata && ME.user_metadata.full_name) || '';
+
+  if (ROLE === 'center') $('backLink').setAttribute('href', 'center.html');
+
+  var last = await lastRow();
+  if (last && last.status === 'approved') {
+    showSection('sc3');
+    setStep(2);
+    $('doneTitle').textContent = 'حسابك موثّق بالبطاقة ✓';
+    $('doneText').textContent = 'البطاقة اتراجعت واتقبلت.';
+    return;
+  }
+  if (last && last.status === 'pending') {
+    showSection('sc3');
+    setStep(2);
+    $('doneTitle').textContent = 'طلبك تحت المراجعة';
+    $('doneText').textContent = 'وصلنا صورك وبياناتك، والرد بيوصلك على حسابك.';
+    return;
+  }
+  if (last && last.status === 'rejected') {
+    var why = last.reject_note || last.reject_reason || '';
+    say($('msg1'), why ? ('الطلب اللي فات اترفض: ' + why + ' — صوّر تاني من هنا.') : 'الطلب اللي فات اترفض — صوّر تاني من هنا.', '#b45309');
+  }
+  showSection('sc1');
+  setStep(1);
+  await cardStep('front');
+}
+
+async function lastRow() {
+  try {
+    var r = await supabaseClient.from('card_verifications')
+      .select('id,status,reject_reason,reject_note,created_at')
+      .eq('user_id', ME.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (r && !r.error && r.data && r.data.length) return r.data[0];
+  } catch (e) {}
+  return null;
+}
+
+/* ---------- الكاميرا ---------- */
+function videoEl() { return cardPart && !$('sc1').hidden ? $('video') : $('video2'); }
+
+function stopCam() {
+  stopLoop();
+  if (stream) {
+    try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    stream = null;
+  }
+}
+function stopLoop() {
+  if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+  prevGray = null; goodFrames = 0;
+}
+
+async function openCam(useFront) {
+  stopCam();
+  var v = useFront ? $('video2') : $('video');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: useFront ? 'user' : 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } }
+    });
+  } catch (e) {
+    say(useFront ? $('msg2') : $('msg1'), 'مش قادر أفتح الكاميرا. اسمح للموقع بالكاميرا من إعدادات المتصفح، أو اختار صورة من المعرض.', '#b45309');
+    return false;
+  }
+  v.srcObject = stream;
+  try { await v.play(); } catch (e) {}
+  torchOn = false;
+  if (!useFront) {
+    var caps = {};
+    try { caps = stream.getVideoTracks()[0].getCapabilities ? stream.getVideoTracks()[0].getCapabilities() : {}; } catch (e) {}
+    $('torchBtn').hidden = !(caps && caps.torch);
+    $('torchBtn').classList.remove('on');
+  }
+  return true;
+}
+
+$('torchBtn').addEventListener('click', async function () {
+  if (!stream) return;
+  torchOn = !torchOn;
+  try {
+    await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: torchOn }] });
+    this.classList.toggle('on', torchOn);
+  } catch (e) {
+    say($('msg1'), 'الفلاش مش متاح على الجهاز ده.', '#b45309');
+  }
+});
+
+/* ---------- خطوة البطاقة ---------- */
+async function cardStep(part) {
+  cardPart = part;
+  $('camHint').textContent = SUB[part];
+  renderTiles();
+  $('toSelfie').disabled = !(shots.front && shots.back);
+  var ok = await openCam(false);
+  if (ok) startLoop(part);
+}
+
+/* ---------- خطوة السيلفي ---------- */
+async function selfieStep() {
+  showSection('sc2');
+  setStep(2);
+  renderTiles();
+  $('sendBtn').disabled = !shots.selfie;
+  var ok = await openCam(true);
+  if (ok) startLoop('selfie');
+}
+
+$('toSelfie').addEventListener('click', function () {
+  if (!(shots.front && shots.back)) return;
+  selfieStep();
+});
+
+/* ---------- تحليل الصورة ---------- */
+var small = document.createElement('canvas');
+var sctx = small.getContext('2d', { willReadFrequently: true });
+
+function frameRectVideo(useFront) {
+  var v = useFront ? $('video2') : $('video');
+  var box = useFront ? $('camBox2') : $('camBox');
+  var fr = useFront ? $('frame2') : $('frame');
+  var br = box.getBoundingClientRect(), rr = fr.getBoundingClientRect();
+  var vw = v.videoWidth || 1, vh = v.videoHeight || 1;
+  var sc = Math.max(br.width / vw, br.height / vh);
+  var ox = (br.width - vw * sc) / 2, oy = (br.height - vh * sc) / 2;
+  function mapX(px) { return (px - br.left - ox) / sc; }
+  function mapY(py) { return (py - br.top - oy) / sc; }
+  var x = Math.max(0, mapX(rr.left)), y = Math.max(0, mapY(rr.top));
+  var x2 = Math.min(vw, mapX(rr.right)), y2 = Math.min(vh, mapY(rr.bottom));
+  return { x: x, y: y, w: Math.max(1, x2 - x), h: Math.max(1, y2 - y), vw: vw, vh: vh };
+}
+
+function metrics(data, w, h) {
+  var n = w * h, sum = 0, sum2 = 0, clip = 0, bright = 0;
+  var g = new Float32Array(n);
+  for (var i = 0, p = 0; i < n; i++, p += 4) {
+    var l = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+    g[i] = l; sum += l; sum2 += l * l;
+    if (l >= 248) clip++;
+    if (l >= 125) bright++;
+  }
+  var mean = sum / n;
+  var sd = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+  var ls = 0, ls2 = 0, cnt = 0;
+  for (var y = 1; y < h - 1; y++) {
+    for (var x = 1; x < w - 1; x++) {
+      var i2 = y * w + x;
+      var v = 4 * g[i2] - g[i2 - 1] - g[i2 + 1] - g[i2 - w] - g[i2 + w];
+      ls += v; ls2 += v * v; cnt++;
+    }
+  }
+  var lm = cnt ? ls / cnt : 0;
+  var sharp = cnt ? (ls2 / cnt - lm * lm) : 0;
+  return { mean: mean, sd: sd, clip: clip / n, bright: bright / n, sharp: sharp, gray: g };
+}
+
+function skinFrac(data, w, h) {
+  var c = 0, n = 0;
+  var y0 = Math.floor(h * 0.10), y1 = Math.floor(h * 0.92);
+  var x0 = Math.floor(w * 0.18), x1 = Math.floor(w * 0.82);
+  for (var y = y0; y < y1; y++) {
+    for (var x = x0; x < x1; x++) {
+      var p = (y * w + x) * 4, r = data[p], g = data[p + 1], b = data[p + 2];
+      n++;
+      if (r > 95 && g > 40 && b > 20 &&
+          (Math.max(r, g, b) - Math.min(r, g, b)) > 15 &&
+          Math.abs(r - g) > 15 && r > g && r > b) c++;
+    }
+  }
+  return n ? c / n : 0;
+}
+
+function diffGray(a, b) {
+  if (!a || !b || a.length !== b.length) return 999;
+  var s = 0;
+  for (var i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
+  return s / a.length;
+}
+
+function setRing(p, selfie) {
+  var c = 119.4;
+  var fg = selfie ? $('ringFg2') : $('ringFg');
+  var ring = selfie ? $('ring2') : $('ring');
+  fg.style.strokeDashoffset = String(c - c * Math.max(0, Math.min(1, p)));
+  ring.classList.toggle('ready', p >= 1);
+}
+
+function startLoop(part) {
+  stopLoop();
+  loopTimer = setInterval(function () { analyze(part); }, 130);
+}
+
+function analyze(part) {
+  if (capturing) return;
+  var selfie = (part === 'selfie');
+  var v = selfie ? $('video2') : $('video');
+  if (!v || !v.videoWidth) return;
+
+  var roi = frameRectVideo(selfie);
+  var W = 200, H = Math.max(40, Math.round(200 * roi.h / roi.w));
+  small.width = W; small.height = H;
+  try { sctx.drawImage(v, roi.x, roi.y, roi.w, roi.h, 0, 0, W, H); } catch (e) { return; }
+  var img;
+  try { img = sctx.getImageData(0, 0, W, H); } catch (e) { return; }
+  var m = metrics(img.data, W, H);
+  var move = diffGray(prevGray, m.gray);
+  prevGray = m.gray;
+
+  var msgEl = selfie ? $('msg2') : $('msg1');
+  var txtEl = selfie ? $('autoText2') : $('autoText');
+  var checks = [];
+
+  if (selfie) {
+    var skin = skinFrac(img.data, W, H);
+    checks.push(m.mean > 70 && m.mean < 245);
+    checks.push(m.clip < 0.18);
+    checks.push(m.sharp > 20);
+    checks.push(move < 9);
+    checks.push(skin > 0.09);
+    if (!checks[0] || !checks[1]) say(msgEl, 'النور قليل — قرّب من نور أقوى.', '#b45309');
+    else if (!checks[4]) say(msgEl, 'خلّي وشك كامل جوه الدايرة.', '#b45309');
+    else if (!checks[2]) say(msgEl, 'الصورة مش واضحة — ثبّت الموبايل.', '#b45309');
+    else if (!checks[3]) say(msgEl, 'ثبّت إيدك لحظة.', '#b45309');
+    else say(msgEl, '');
+  } else {
+    checks.push(m.mean > 85 && m.mean < 245);
+    checks.push(m.clip < 0.16);
+    checks.push(m.sharp > 24);
+    checks.push(move < 9);
+    checks.push(m.bright > 0.5);
+    if (!checks[4]) say(msgEl, 'حط البطاقة جوه الإطار كلها.', '#b45309');
+    else if (!checks[0] || !checks[1]) say(msgEl, 'النور مش كفاية — حط البطاقة في نور أقوى.', '#b45309');
+    else if (!checks[2]) say(msgEl, 'الصورة مش واضحة — قرّب الكاميرا شوية.', '#b45309');
+    else if (!checks[3]) say(msgEl, 'ثبّت إيدك لحظة.', '#b45309');
+    else say(msgEl, '');
+  }
+
+  var okN = checks.filter(Boolean).length;
+  setRing(okN / checks.length, selfie);
+
+  if (okN === checks.length) {
+    goodFrames++;
+    txtEl.textContent = 'تمام… بتصوّر.';
+    if (goodFrames >= 3) capture(part);
+  } else {
+    goodFrames = 0;
+    txtEl.textContent = selfie
+      ? 'بتصوّر لوحدها أول ما وشك يبان واضح وفي النور وثابت.'
+      : 'بتصوّر لوحدها أول ما البطاقة تبان واضحة ومنوّرة وثابتة.';
+  }
+}
+
+/* ---------- قص حدود البطاقة ---------- */
+function refine(ctx, w, h) {
+  var d;
+  try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+  var n = w * h;
+  var lum = new Float32Array(n);
+  for (var i = 0, p = 0; i < n; i++, p += 4) lum[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+
+  var samp = [];
+  for (var s = 0; s < n; s += Math.max(1, Math.floor(n / 4000))) samp.push(lum[s]);
+  samp.sort(function (a, b) { return a - b; });
+  var med = samp[Math.floor(samp.length * 0.5)] || 128;
+  var thr = Math.max(105, med * 0.96);
+
+  var y0 = -1, y1 = -1, y;
+  for (y = 0; y < h; y++) {
+    var c = 0;
+    for (var x = 0; x < w; x++) if (lum[y * w + x] > thr) c++;
+    if (c > w * 0.55) { if (y0 < 0) y0 = y; y1 = y; }
+  }
+  if (y0 < 0 || (y1 - y0) < h * 0.45) return null;
+
+  var x0 = -1, x1 = -1, need = (y1 - y0 + 1) * 0.55;
+  for (var x2 = 0; x2 < w; x2++) {
+    var c2 = 0;
+    for (var y2 = y0; y2 <= y1; y2++) if (lum[y2 * w + x2] > thr) c2++;
+    if (c2 > need) { if (x0 < 0) x0 = x2; x1 = x2; }
+  }
+  if (x0 < 0 || (x1 - x0) < w * 0.45) return null;
+
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+function shrink(out) {
+  var MAXW = 1280;
+  if (out.width <= MAXW) return out;
+  var rc = document.createElement('canvas');
+  rc.width = MAXW;
+  rc.height = Math.round(out.height * MAXW / out.width);
+  rc.getContext('2d').drawImage(out, 0, 0, rc.width, rc.height);
+  return rc;
+}
+
+async function capture(part) {
+  if (capturing) return;
+  capturing = true;
+  stopLoop();
+
+  var selfie = (part === 'selfie');
+  var v = selfie ? $('video2') : $('video');
+  var roi = frameRectVideo(selfie);
+  var ex = Math.round(roi.w * 0.06), ey = Math.round(roi.h * 0.08);
+  var sx = Math.max(0, roi.x - ex), sy = Math.max(0, roi.y - ey);
+  var sw = Math.min(roi.vw - sx, roi.w + ex * 2), sh = Math.min(roi.vh - sy, roi.h + ey * 2);
+
+  var c = document.createElement('canvas');
+  c.width = Math.max(2, Math.round(sw));
+  c.height = Math.max(2, Math.round(sh));
+  var cx = c.getContext('2d', { willReadFrequently: true });
+  try { cx.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height); } catch (e) {
+    capturing = false; startLoop(part);
+    say(selfie ? $('msg2') : $('msg1'), 'الصورة ما اتاخدتش — جرّب تاني.', '#b45309');
+    return;
+  }
+
+  var out = c;
+  if (selfie) {
+    var side = Math.min(c.width, c.height) * 0.92;
+    var oc = document.createElement('canvas');
+    oc.width = oc.height = Math.round(side);
+    oc.getContext('2d').drawImage(c, (c.width - side) / 2, (c.height - side) / 2, side, side, 0, 0, oc.width, oc.height);
+    out = oc;
+  } else {
+    var bb = refine(cx, c.width, c.height);
+    if (bb) {
+      var padX = Math.round(bb.w * 0.02), padY = Math.round(bb.h * 0.02);
+      var bx = Math.max(0, bb.x - padX), by = Math.max(0, bb.y - padY);
+      var bw = Math.min(c.width - bx, bb.w + padX * 2), bh = Math.min(c.height - by, bb.h + padY * 2);
+      var oc2 = document.createElement('canvas');
+      oc2.width = bw; oc2.height = bh;
+      oc2.getContext('2d').drawImage(c, bx, by, bw, bh, 0, 0, bw, bh);
+      out = oc2;
+    }
+  }
+  out = shrink(out);
+
+  var blob = await new Promise(function (res) { out.toBlob(res, 'image/jpeg', 0.85); });
+  if (!blob) {
+    capturing = false; startLoop(part);
+    say(selfie ? $('msg2') : $('msg1'), 'الصورة ما اتاخدتش — جرّب تاني.', '#b45309');
+    return;
+  }
+
+  var fl = selfie ? $('flash2') : $('flash');
+  fl.classList.add('on');
+  setTimeout(function () { fl.classList.remove('on'); }, 130);
+
+  if (shots[part] && shots[part].url) { try { URL.revokeObjectURL(shots[part].url); } catch (e) {} }
+  shots[part] = { blob: blob, url: URL.createObjectURL(blob) };
+  renderTiles();
+  say(selfie ? $('msg2') : $('msg1'), '');
+
+  setTimeout(function () {
+    capturing = false;
+    if (selfie) {
+      stopCam();
+      $('sendBtn').disabled = false;
+      $('autoText2').textContent = 'اتاخدت ✓ — ابعت للمراجعة.';
+      renderTiles();
+      return;
+    }
+    if (!shots.front) { cardStep('front'); return; }
+    if (!shots.back) { cardStep('back'); return; }
+    stopCam();
+    $('toSelfie').disabled = false;
+    $('autoText').textContent = 'الصورتين اتاخدوا ✓ — كمّل بالسيلفي.';
+    renderTiles();
+  }, 750);
+}
+
+/* ---------- من المعرض ---------- */
+async function fromGallery(file, part) {
+  if (!file) return;
+  var msgEl = (part === 'selfie') ? $('msg2') : $('msg1');
+  if (file.size > 12 * 1024 * 1024) { say(msgEl, 'الصورة كبيرة أوي — اختار صورة أقل من 12 ميجا.', '#b45309'); return; }
+
+  var img = new Image();
+  var url = URL.createObjectURL(file);
+  try {
+    await new Promise(function (res, rej) { img.onload = res; img.onerror = rej; img.src = url; });
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    say(msgEl, 'مش قادر أقرا الصورة دي — جرّب صورة تانية.', '#b45309');
+    return;
+  }
+  URL.revokeObjectURL(url);
+
+  var c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  var cx = c.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(img, 0, 0);
+
+  var out = c;
+  if (part === 'selfie') {
+    var side = Math.min(c.width, c.height);
+    var sc2 = document.createElement('canvas');
+    sc2.width = sc2.height = side;
+    sc2.getContext('2d').drawImage(c, (c.width - side) / 2, (c.height - side) / 2, side, side, 0, 0, side, side);
+    out = sc2;
+  } else {
+    var bb = refine(cx, c.width, c.height);
+    if (bb) {
+      var oc = document.createElement('canvas');
+      oc.width = bb.w; oc.height = bb.h;
+      oc.getContext('2d').drawImage(c, bb.x, bb.y, bb.w, bb.h, 0, 0, bb.w, bb.h);
+      out = oc;
+    }
+  }
+  out = shrink(out);
+
+  var blob = await new Promise(function (res) { out.toBlob(res, 'image/jpeg', 0.85); });
+  if (!blob) { say(msgEl, 'مش قادر أجهز الصورة — جرّب صورة تانية.', '#b45309'); return; }
+
+  if (shots[part] && shots[part].url) { try { URL.revokeObjectURL(shots[part].url); } catch (e) {} }
+  shots[part] = { blob: blob, url: URL.createObjectURL(blob) };
+  renderTiles();
+  say(msgEl, '');
+
+  if (part === 'selfie') {
+    stopCam();
+    $('sendBtn').disabled = false;
+    return;
+  }
+  if (!shots.front) { cardStep('front'); return; }
+  if (!shots.back) { cardStep('back'); return; }
+  stopCam();
+  $('toSelfie').disabled = false;
+}
+
+$('galBtn').addEventListener('click', function () { $('galFile').click(); });
+$('galFile').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  this.value = '';
+  fromGallery(f, cardPart);
+});
+$('galBtn2').addEventListener('click', function () { $('galFile2').click(); });
+$('galFile2').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  this.value = '';
+  fromGallery(f, 'selfie');
+});
+
+/* ---------- المربعات ---------- */
+function tileEl(kind, idx, list) {
+  var t = document.createElement('div');
+  t.className = 'tile' + (kind === 'selfie' ? ' sq' : '') +
+    ((list === 'cards' && cardPart === kind && !shots[kind]) ? ' cur' : '');
+
+  var th = document.createElement('div');
+  th.className = 'thumb';
+  if (shots[kind]) {
+    var im = document.createElement('img');
+    im.src = shots[kind].url;
+    im.alt = LABEL[kind];
+    th.appendChild(im);
+  } else {
+    th.textContent = '—';
+  }
+  t.appendChild(th);
+
+  var nm = document.createElement('div');
+  nm.className = 'nm';
+  nm.textContent = LABEL[kind];
+  t.appendChild(nm);
+
+  var st = document.createElement('div');
+  st.className = 'st' + (shots[kind] ? ' ok' : '');
+  st.textContent = shots[kind] ? 'تم ✓'
+    : (list === 'cards' ? (cardPart === kind ? 'بتتصور دلوقتي' : 'بعد كده') : 'بتتصور دلوقتي');
+  t.appendChild(st);
+
+  if (shots[kind]) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 're';
+    b.textContent = 'إعادة';
+    b.addEventListener('click', function () {
+      if (SUBMITTING) return;
+      try { URL.revokeObjectURL(shots[kind].url); } catch (e) {}
+      shots[kind] = null;
+      if (kind === 'selfie') {
+        $('sendBtn').disabled = true;
+        selfieStep();
+      } else {
+        showSection('sc1');
+        setStep(1);
+        cardStep(kind);
+      }
+    });
+    t.appendChild(b);
+  }
+  return t;
+}
+
+function renderTiles() {
+  var b1 = $('tiles1'), b2 = $('tiles2');
+  if (b1) {
+    b1.innerHTML = '';
+    b1.appendChild(tileEl('front', 0, 'cards'));
+    b1.appendChild(tileEl('back', 1, 'cards'));
+  }
+  if (b2) {
+    b2.innerHTML = '';
+    b2.appendChild(tileEl('selfie', 0, 'self'));
+  }
+  $('toSelfie').disabled = !(shots.front && shots.back);
+  $('sendBtn').disabled = !shots.selfie || SUBMITTING;
+}
+
+/* ---------- الإرسال ---------- */
+$('sendBtn').addEventListener('click', async function () {
+  if (SUBMITTING) return;
+  if (!shots.selfie || !shots.front || !shots.back) { say($('msg2'), 'محتاج الثلاث صور الأول.', '#b45309'); return; }
+
+  SUBMITTING = true;
+  this.disabled = true;
+  say($('msg2'), 'جاري رفع الصور...', '#697589');
+
+  var stamp = Date.now();
+  var keys = ['front', 'back', 'selfie'];
+  var paths = {};
+  try {
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var path = ME.id + '/' + stamp + '-' + k + '.jpg';
+      var up = await supabaseClient.storage.from('card-review').upload(path, shots[k].blob, {
+        upsert: false, contentType: 'image/jpeg', cacheControl: '60'
+      });
+      if (up && up.error) {
+        SUBMITTING = false; this.disabled = false;
+        var m = String(up.error.message || '');
+        if (/bucket|not found/i.test(m)) {
+          say($('msg2'), 'مكان التخزين مش متجهز — كلّم الإدارة (لازم يتشغل ملف SQL بتاع التوثيق).', '#b45309');
+        } else {
+          say($('msg2'), 'مش قادر أرفع الصور: ' + m, '#b45309');
+        }
+        return;
+      }
+      paths[k] = path;
+    }
+
+    say($('msg2'), 'جاري تسجيل الطلب...', '#697589');
+
+    var ins = await supabaseClient.from('card_verifications').insert([{
+      user_id: ME.id,
+      account_type: ROLE,
+      account_name: ACC_NAME,
+      status: 'pending',
+      front_path: paths.front,
+      back_path: paths.back,
+      selfie_path: paths.selfie,
+      submitted_at: new Date().toISOString()
+    }]);
+
+    if (ins && ins.error) {
+      SUBMITTING = false; this.disabled = false;
+      say($('msg2'), 'الصور اترفعت بس الطلب ما اتسجلش: ' + ins.error.message, '#b45309');
+      return;
+    }
+
+    keys.forEach(function (k) { try { URL.revokeObjectURL(shots[k].url); } catch (e) {} });
+    stopCam();
+    showSection('sc3');
+    setStep(2);
+    $('doneTitle').textContent = 'وصلت للمراجعة';
+    $('doneText').textContent = 'هنراجع الصور والبيانات، والرد بيوصلك على حسابك.';
+  } catch (e) {
+    SUBMITTING = false; this.disabled = false;
+    say($('msg2'), 'حصل خطأ: ' + devErr(e), '#b45309');
+  }
+});
+
+$('backBtn').addEventListener('click', function () {
+  location.href = (ROLE === 'center') ? 'center.html' : 'profile.html';
+});
+
+window.addEventListener('pagehide', stopCam);
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) { stopCam(); return; }
+  if (!$('sc1').hidden) cardStep(cardPart);
+  else if (!$('sc2').hidden) selfieStep();
+});
+
+boot().catch(function (e) {
+  say($('msg1'), 'حصل خطأ: ' + devErr(e));
+});
+</script>
+<script src="pwa.js" defer></script>
+<script src="branding.js" defer></script>
+</body>
+</html>

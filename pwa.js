@@ -251,6 +251,39 @@
     }
   }
 
+
+/* ============================================================
+   آخر ظهور (last_seen)
+   بيسجّل إن المستخدم فتح الموقع وهو مسجل دخول — حتى لو ماعملش أي
+   حاجة. الحذف بعد ٩٠ يوم خمول بيعتمد على السجل ده مش على تاريخ
+   آخر تسجيل دخول. بنسجّل مرة كل ٦ ساعات في المتصفح عشان مفيش
+   كتابة على الداتابيز مع كل صفحة.
+   ============================================================ */
+  var SEEN_KEY_PREFIX = 'repair_seen_';
+  var SEEN_TTL = 6 * 60 * 60 * 1000;
+
+  function touchSeen() {
+    var sb = window.supabaseClient;
+    if (!sb || !sb.auth || typeof sb.rpc !== 'function') return;
+    if (document.visibilityState === 'hidden') return;
+    Promise.resolve(sb.auth.getSession()).then(function (r) {
+      var s = r && r.data ? r.data.session : null;
+      if (!s || !s.user || !s.user.id) return;
+      var key = SEEN_KEY_PREFIX + s.user.id;
+      var last = 0;
+      try { last = parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) {}
+      if (Date.now() - last < SEEN_TTL) return;
+      Promise.resolve(sb.rpc('touch_last_seen')).then(function (res) {
+        if (res && !res.error) { try { localStorage.setItem(key, String(Date.now())); } catch (e) {} }
+      }).catch(function () {});
+    }).catch(function () {});
+  }
+
+  setTimeout(touchSeen, 1200);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') touchSeen();
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {

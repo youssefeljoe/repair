@@ -73,7 +73,18 @@ authForm.addEventListener('submit', async function (e) {
   });
 
   if (res.error) {
-    authMessage.textContent = authErr(res.error);
+    // حساب اتمسح بعد 90 يوم خمول؟ الإيميل مش موجود خالص — رسالة واضحة
+    var em = String((res.error && res.error.message) || '');
+    var code = String((res.error && res.error.code) || '');
+    var wrongCreds = /invalid login credentials/i.test(em) || code === 'invalid_credentials';
+    var gone = false;
+    if (wrongCreds) {
+      try {
+        var chk = await supabaseClient.rpc('account_exists', { p_email: emailInput.value.trim() });
+        if (chk && !chk.error && chk.data === false) gone = true;
+      } catch (err) {}
+    }
+    authMessage.textContent = gone ? 'الحساب ده مش موجود — اعمل حساب جديد.' : authErr(res.error);
     authMessage.style.color = 'red';
     return;
   }

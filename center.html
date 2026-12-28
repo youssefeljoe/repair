@@ -62,6 +62,11 @@
 
   .adm-h { font-size:22px; color:#2E115E; margin:0 0 6px; }
   .adm-sub { font-size:13.5px; color:#6B6480; margin:0 0 20px; line-height:1.8; }
+  .verify-chip { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:999px; border:1px solid #D9CDF5; background:#F3EDFF; color:#3F1676; font-size:12.5px; font-weight:700; text-decoration:none; }
+  .verify-chip svg { width:14px; height:14px; display:block; }
+  .verify-chip .caret { font-size:15px; line-height:1; opacity:.65; }
+  .verify-chip[hidden] { display:none; }
+  .verify-chip.wait { background:#F7F9FC; border-color:#E2E8F0; color:#8A83A3; cursor:default; }
 
   .cn-box { background:#fff; border:1px solid #E4DBF7; border-radius:14px; padding:20px; margin-bottom:18px; box-shadow:0 2px 10px rgba(76,29,149,.05); }
   .cn-box h3 { margin:0 0 12px; color:#2E115E; font-size:17px; }
@@ -344,6 +349,9 @@
     <!-- ================= ملف المركز ================= -->
     <section class="adm-panel" id="panel-profile">
       <h2 class="adm-h">ملف المركز</h2>
+      <div id="cvRow" style="margin:0 0 14px" hidden>
+        <a id="cvChip" class="verify-chip" href="card-verify.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M9 12l2 2 4-4"></path></svg><span>تحقق الآن</span><span class="caret">‹</span></a>
+      </div>
       <p class="adm-sub">بيانات المركز/الشركة — اللي بيتعدل هنا هو اللي بتشوفه الإدارة.</p>
 
       <div class="cn-box">
@@ -437,6 +445,33 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
   else add();
+})();
+</script>
+
+<script>
+/* شيب «تحقق الآن» للمركز — بيختفي بعد ما التوثيق بالبطاقة يتقبل */
+(async function () {
+  try {
+    var sr = await supabaseClient.auth.getSession();
+    var sess = sr && sr.data ? sr.data.session : null;
+    if (!sess || !sess.user) return;
+    var r = await supabaseClient.from('card_verifications')
+      .select('status')
+      .eq('user_id', sess.user.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    var row = (r && !r.error && r.data && r.data.length) ? r.data[0] : null;
+    var rowBox = document.getElementById('cvRow');
+    var chip = document.getElementById('cvChip');
+    if (!rowBox || !chip) return;
+    if (row && row.status === 'approved') { rowBox.hidden = true; return; }
+    rowBox.hidden = false;
+    if (row && row.status === 'pending') {
+      chip.classList.add('wait');
+      chip.removeAttribute('href');
+      chip.innerHTML = '<span>تحت المراجعة</span>';
+    }
+  } catch (e) {}
 })();
 </script>
 <script src="verify-badge.js"></script>
