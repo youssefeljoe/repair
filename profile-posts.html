@@ -85,9 +85,28 @@ function devErr(e) {
   #offerFields { margin-bottom:10px; }
   .of-in { width:100%; border:1px solid #E4DBF7; border-radius:12px; padding:10px 12px; font-family:inherit; font-size:13.5px; color:#17243b; background:#FCFBFF; margin-bottom:8px; }
   .of-in:focus { outline:none; border-color:#3F1676; background:#fff; }
-  .of-row { display:flex; gap:8px; }
+  .of-row { display:flex; gap:8px; align-items:flex-start; }
+  .of-f { flex:1; min-width:0; display:block; }
+  .of-lbl { display:block; font-size:11.5px; font-weight:800; color:#5B4B7A; margin:0 2px 5px; }
+  .of-ta { min-height:78px; resize:vertical; line-height:1.75; }
   .of-row > * { flex:1; min-width:0; }
   .of-hint { font-size:11.5px; color:#8A83A3; line-height:1.7; margin:0; }
+  /* صورة العرض بمقاس الرئيسية */
+  .of-img { display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+  .of-img-pick { display:flex; align-items:center; justify-content:center; gap:7px; border:1.5px dashed #D9CDF3; color:#3F1676; background:#FBF8FF; border-radius:12px; padding:11px 14px; font-size:12.5px; font-weight:800; cursor:pointer; }
+  .of-img-pick:hover { border-color:#3F1676; background:#F5EEFF; }
+  .of-img-pick input { display:none; }
+  .of-img-prev { position:relative; border-radius:12px; overflow:hidden; border:1px solid #E7DFF9; background:#F3EDFF; }
+  .of-img-prev img { width:100%; aspect-ratio:16 / 9; object-fit:cover; display:block; }
+  .of-img-prev button { position:absolute; top:8px; inset-inline-start:8px; width:26px; height:26px; border:none; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:15px; line-height:1; cursor:pointer; }
+  .composer.offer-mode .cmp-file { display:none; }
+  .composer.offer-mode #postBody { display:none; }
+  /* كارت العرض في البروفايل */
+  .p-off { display:inline-flex; align-items:center; background:#F3EDFF; color:#3F1676; border-radius:999px; padding:2px 9px; font-size:10.5px; font-weight:800; }
+  .p-title { font-size:15px; font-weight:800; color:#22153D; margin:0 0 6px; line-height:1.5; }
+  .p-disc { display:inline-block; background:#DCFCE7; color:#166534; border-radius:999px; padding:4px 11px; font-size:11.5px; font-weight:800; margin-top:9px; }
+  .p-wait { display:inline-block; background:#FEF3C7; color:#92400E; border-radius:999px; padding:4px 11px; font-size:11.5px; font-weight:800; margin-top:9px; }
+  .p-no { display:inline-block; background:#FEE2E2; color:#991B1B; border-radius:999px; padding:4px 11px; font-size:11.5px; font-weight:800; margin-top:9px; }
   .myoff { background:#fff; border:1px solid #EDE7FB; border-radius:16px; padding:14px; margin-bottom:16px; }
   .myoff h4 { font-size:13.5px; color:#2E115E; margin:0 0 10px; }
   .myoff .it { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 0; border-top:1px solid #F3EEFC; font-size:12.5px; color:#22153D; }
@@ -196,20 +215,39 @@ function devErr(e) {
         <button type="button" class="ck" data-kind="offer">عرض</button>
       </div>
       <div id="offerFields" hidden>
-        <input type="text" id="ofTitle" class="of-in" maxlength="80" placeholder="عنوان العرض — مثال: خصم ١٥٪ على صيانة الغسالات">
         <div class="of-row">
-          <input type="text" id="ofDiscount" class="of-in" maxlength="20" placeholder="الخصم (15% أو 100 جنيه)">
-          <select id="ofDays" class="of-in">
-            <option value="1">يوم واحد</option>
-            <option value="2">يومين</option>
-            <option value="3">٣ أيام</option>
-            <option value="4">٤ أيام</option>
-            <option value="5">٥ أيام</option>
-            <option value="6">٦ أيام</option>
-            <option value="7" selected>٧ أيام (الأقصى)</option>
-          </select>
+          <label class="of-f"><span class="of-lbl">المدة</span>
+            <select id="ofDays" class="of-in">
+              <option value="1">يوم واحد</option>
+              <option value="2">يومين</option>
+              <option value="3">٣ أيام</option>
+              <option value="4">٤ أيام</option>
+              <option value="5">٥ أيام</option>
+              <option value="6">٦ أيام</option>
+              <option value="7" selected>٧ أيام (الأقصى)</option>
+            </select>
+          </label>
+          <label class="of-f"><span class="of-lbl">نسبة الخصم %</span>
+            <input type="number" id="ofDiscount" class="of-in" min="1" max="90" step="1" inputmode="numeric" placeholder="15">
+          </label>
         </div>
-        <p class="of-hint">العرض بيتبعت للإدارة الأول. بيظهر في البروفايل وصفحة العروض و«الرائج» بعد الموافقة، وأقصى مدة ٧ أيام. من غير أرقام تليفون أو لينكات — التواصل من الموقع.</p>
+        <label class="of-f"><span class="of-lbl">أو مبلغ بالجنيه</span>
+          <input type="number" id="ofAmount" class="of-in" min="1" max="100000" step="1" inputmode="numeric" placeholder="50">
+        </label>
+        <span class="of-lbl">العنوان</span>
+        <input type="text" id="ofTitle" class="of-in" maxlength="80" placeholder="عنوان العرض — ده اللي بيظهر مع الصورة في كارت الرائج">
+        <span class="of-lbl">التفاصيل</span>
+        <textarea id="ofBody" class="of-in of-ta" maxlength="1200" placeholder="تفاصيل العرض — بتظهر لما حد يفتح العرض"></textarea>
+        <span class="of-lbl">الصورة</span>
+        <div class="of-img">
+          <label class="of-img-pick">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M21 16l-5-5-6 6"></path></svg>
+            <span id="ofImgLbl">صورة العرض</span>
+            <input type="file" id="ofImg" accept="image/*">
+          </label>
+          <div class="of-img-prev" id="ofImgPrev" hidden><img alt=""><button type="button" aria-label="شيل الصورة">×</button></div>
+        </div>
+        <p class="of-hint">صورة العرض بتتقص تلقائي على مقاس كارت الرئيسية <span dir="ltr">1200×675</span>. العرض بيتبعت للإدارة الأول، وبيظهر في البروفايل وصفحة العروض و«الرائج» بعد الموافقة. أقصى مدة ٧ أيام. من غير أرقام تليفون أو لينكات — التواصل من الموقع.</p>
       </div>
       <textarea id="postBody" placeholder="اكتب حاجة… نص، صورة، أو ملف" maxlength="4000"></textarea>
       <div class="cmp-files" id="cmpFiles"></div>
@@ -229,8 +267,6 @@ function devErr(e) {
       <div class="cmp-note" id="cmpNote"></div>
     </div>
   </div>
-
-  <div id="myOffersBox" class="myoff" hidden></div>
 
   <div id="lockBox" hidden>
     <div class="lockcard">
@@ -365,12 +401,22 @@ function devErr(e) {
 
   /* ================== نوع النشر: بوست أو عرض ================== */
   var kind = 'post';
+  var OFFER_OK = false;   /* الدور متوافق + الحساب متوثق بالبطاقة */
+  function offerGate() {
+    var n = document.getElementById('cmpNote');
+    if (!n) return;
+    n.className = 'cmp-note err';
+    n.innerHTML = 'العروض للموثقين بس — وثّق حسابك بالبطاقة الأول. ' +
+      '<a href="card-verify.html" style="color:#3F1676;font-weight:800;text-decoration:underline">وثّق حسابك</a>';
+  }
   var kindBtns = document.querySelectorAll('#cmpKinds .ck');
   [].forEach.call(kindBtns, function (b) {
     b.addEventListener('click', function () {
+      if (b.getAttribute('data-kind') === 'offer' && !OFFER_OK) { offerGate(); return; }
       kind = b.getAttribute('data-kind') === 'offer' ? 'offer' : 'post';
       [].forEach.call(kindBtns, function (x) { x.classList.toggle('on', x === b); });
       document.getElementById('offerFields').hidden = (kind !== 'offer');
+      document.getElementById('composerBox').querySelector('.composer').classList.toggle('offer-mode', kind === 'offer');
       var ta = document.getElementById('postBody');
       ta.placeholder = kind === 'offer'
         ? 'اكتب تفاصيل العرض… من غير أرقام تليفون أو لينكات'
@@ -378,6 +424,62 @@ function devErr(e) {
       note('');
     });
   });
+
+  /* ===== صورة العرض: بتتقص وتتصغّر على مقاس كارت الرئيسية ١٢٠٠×٦٧٥ (١٦:٩) ===== */
+  var OF_W = 1200, OF_H = 675;
+  var offerImgBlob = null, offerImgUrl = '';
+  function cropOfferImage(file) {
+    return new Promise(function (resolve) {
+      var u = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () {
+        var sc = Math.max(OF_W / im.width, OF_H / im.height);
+        var dw = im.width * sc, dh = im.height * sc;
+        var c = document.createElement('canvas');
+        c.width = OF_W; c.height = OF_H;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#F3EDFF'; ctx.fillRect(0, 0, OF_W, OF_H);
+        ctx.drawImage(im, (OF_W - dw) / 2, (OF_H - dh) / 2, dw, dh);
+        try { URL.revokeObjectURL(u); } catch (e) {}
+        if (c.toBlob) c.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.9);
+        else resolve(null);
+      };
+      im.onerror = function () { try { URL.revokeObjectURL(u); } catch (e) {} resolve(null); };
+      im.src = u;
+    });
+  }
+  function clearOfferImg() {
+    offerImgBlob = null;
+    if (offerImgUrl) { try { URL.revokeObjectURL(offerImgUrl); } catch (e) {} offerImgUrl = ''; }
+    var pv = document.getElementById('ofImgPrev');
+    if (pv) { pv.hidden = true; pv.querySelector('img').removeAttribute('src'); }
+    var inp = document.getElementById('ofImg');
+    if (inp) inp.value = '';
+    var lbl = document.getElementById('ofImgLbl');
+    if (lbl) lbl.textContent = 'صورة العرض';
+  }
+  (function () {
+    var inp = document.getElementById('ofImg');
+    if (!inp) return;
+    inp.addEventListener('change', async function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      if (!/^image\//.test(String(f.type || ''))) { note('اختار صورة للعرض.', true); this.value = ''; return; }
+      note('بنظبط مقاس الصورة…');
+      var b = await cropOfferImage(f);
+      if (!b) { note('مش قادر أقرا الصورة دي — جرّب صورة تانية.', true); this.value = ''; return; }
+      offerImgBlob = b;
+      if (offerImgUrl) { try { URL.revokeObjectURL(offerImgUrl); } catch (e) {} }
+      offerImgUrl = URL.createObjectURL(b);
+      var pv = document.getElementById('ofImgPrev');
+      pv.hidden = false;
+      pv.querySelector('img').src = offerImgUrl;
+      document.getElementById('ofImgLbl').textContent = 'تغيير صورة العرض';
+      note('الصورة اتظبطت على مقاس كارت الرئيسية ✓');
+    });
+    var pv = document.getElementById('ofImgPrev');
+    if (pv) pv.querySelector('button').addEventListener('click', function () { clearOfferImg(); note(''); });
+  })();
 
   var OFMSG = {
     no_session: 'الجلسة انتهت — سجّل دخول تاني.',
@@ -395,8 +497,15 @@ function devErr(e) {
 
   async function submitOffer(btn, body) {
     var title = (document.getElementById('ofTitle').value || '').trim();
-    var disc = (document.getElementById('ofDiscount').value || '').trim();
+    var pctN = parseInt((document.getElementById('ofDiscount').value || '').replace(/[^0-9]/g, ''), 10) || 0;
+    var amtN = parseInt((document.getElementById('ofAmount').value || '').replace(/[^0-9]/g, ''), 10) || 0;
     var days = parseInt(document.getElementById('ofDays').value, 10) || 7;
+    if (pctN > 90) { note('النسبة القصوى ٩٠٪.', true); return; }
+    if (!pctN && !amtN) { note('حدد نسبة خصم أو مبلغ — لازم واحدة منهم على الأقل.', true); return; }
+    var disc = [];
+    if (pctN > 0) disc.push(pctN + '%');
+    if (amtN > 0) disc.push(amtN + ' جنيه');
+    disc = disc.join(' + ');
     if (title.length < 5) { note('اكتب عنوان للعرض (٥ حروف على الأقل).', true); return; }
     if (body.length < 15) { note('نص العرض قصير — اكتب ١٥ حرف على الأقل.', true); return; }
     if (/[0-9٠-٩]{7,}/.test(body + ' ' + title)) { note('ممنوع أرقام تليفون في العرض — التواصل من الموقع.', true); return; }
@@ -406,14 +515,16 @@ function devErr(e) {
     note('بنبعت العرض…');
     try {
       var imgUrl = null;
-      var imgFile = null;
-      for (var k = 0; k < picked.length; k++) {
-        if (/^image\//.test(String(picked[k].type || ''))) { imgFile = picked[k]; break; }
+      var upFile = offerImgBlob;
+      if (!upFile) {
+        for (var k = 0; k < picked.length; k++) {
+          if (/^image\//.test(String(picked[k].type || ''))) { upFile = picked[k]; break; }
+        }
       }
-      if (imgFile) {
-        var path = me.id + '/offers/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' +
-                   String(imgFile.name).replace(/[^\w.\-]+/g, '_');
-        var up = await sb.storage.from('post-images').upload(path, imgFile, { upsert: false });
+      if (upFile) {
+        var fname = (offerImgBlob ? 'offer-' + Date.now() + '.jpg' : String(upFile.name).replace(/[^\w.\-]+/g, '_'));
+        var path = me.id + '/offers/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' + fname;
+        var up = await sb.storage.from('post-images').upload(path, upFile, { upsert: false });
         if (up && up.error) throw up.error;
         var pub = sb.storage.from('post-images').getPublicUrl(path);
         imgUrl = (pub && pub.data && pub.data.publicUrl) || null;
@@ -435,60 +546,26 @@ function devErr(e) {
       document.getElementById('postBody').value = '';
       document.getElementById('ofTitle').value = '';
       document.getElementById('ofDiscount').value = '';
-      picked = []; renderChips();
+      document.getElementById('ofAmount').value = '';
+      document.getElementById('ofBody').value = '';
+      picked = []; renderChips(); clearOfferImg();
       note(j.status === 'approved' ? 'اتنشر العرض ✓' : 'عرضك مستني موافقة الإدارة — هيظهر أول ما يتوافق عليه.');
-      loadMyOffers();
+      loadFeed();
     } catch (e) {
       note('مش قادر أبعت العرض دلوقتي.' + devErr(e), true);
     }
     btn.disabled = false;
   }
 
-  /* ================== عروضي (لصاحب البروفايل بس) ================== */
-  async function loadMyOffers() {
-    var box = document.getElementById('myOffersBox');
-    if (!box) return;
-    if (!me || String(profileOwnerId()) !== String(me.id)) { box.hidden = true; return; }
-    var r = null;
-    try {
-      r = await sb.rpc('my_offers');
-    } catch (e) { r = null; }
-    if (!r || r.error) { box.hidden = true; return; }
-    var list = r.data || [];
-    if (!list.length) { box.hidden = true; return; }
-    box.hidden = false;
-    box.innerHTML = '<h4>عروضي</h4>';
-    list.forEach(function (o) {
-      var st = 'wait', lbl = 'مستني موافقة';
-      if (o.status === 'approved' && o.is_active) { st = 'ok'; lbl = 'شغال'; }
-      else if (o.status === 'rejected') { st = 'no'; lbl = 'مرفوض'; }
-      else if (o.status === 'approved' && !o.is_active) { st = 'no'; lbl = 'خلص'; }
-      var it = document.createElement('div');
-      it.className = 'it';
-      var t = document.createElement('b');
-      t.textContent = o.title || '';
-      var tag = document.createElement('span');
-      tag.className = 'st ' + st;
-      tag.textContent = lbl;
-      it.appendChild(t);
-      it.appendChild(tag);
-      if (o.status === 'rejected' && o.reject_reason) {
-        var why = document.createElement('span');
-        why.className = 'why';
-        why.textContent = 'السبب: ' + o.reject_reason;
-        it.appendChild(why);
-      }
-      box.appendChild(it);
-    });
-  }
-
   document.getElementById('postBtn').addEventListener('click', async function () {
     if (!me) return;
     var btn = this;
+    if (kind === 'offer') {
+      await submitOffer(btn, (document.getElementById('ofBody').value || '').trim());
+      return;
+    }
     var body = document.getElementById('postBody').value.trim();
     if (!body && !picked.length) { note('اكتب حاجة أو اختار صورة/ملف الأول.', true); return; }
-
-    if (kind === 'offer') { await submitOffer(btn, body); return; }
 
     btn.disabled = true;
     note('بننشر…');
@@ -532,6 +609,42 @@ function devErr(e) {
     return me ? String(me.id) : '';
   }
 
+  /* ===== العروض بتظهر كبوست في بروفايل صاحبها =====
+     نفس مصدر الحقيقة لصفحة العروض وقسم الرائج: جدول offers.
+     حذف واحد = حذف من البروفايل والعروض والرائج. */
+  /* نص الخصم للعرض: «خصم 15%» أو «خصم 50 جنيه» أو الاتنين */
+  function discLabel(v) {
+    var d = String(v || '').trim();
+    if (!d) return '';
+    return /^خصم/.test(d) ? d : ('خصم ' + d);
+  }
+  var OFF_OWN_KEYS = ['publisher_id', 'user_id', 'owner_id', 'author_id', 'tech_id', 'created_by', 'profile_id'];
+  function offerOwner(o) {
+    for (var i = 0; i < OFF_OWN_KEYS.length; i++) {
+      var v = o[OFF_OWN_KEYS[i]];
+      if (v != null && v !== '') return String(v);
+    }
+    return '';
+  }
+  function offerAlive(o) {
+    if (o.is_active === false) return false;
+    var e = Date.parse(o.ends_at || '');
+    if (e && e < Date.now()) return false;
+    return true;
+  }
+  async function loadOffers(owner) {
+    var rows = [];
+    try {
+      var r = await sb.from('offers').select('*').order('created_at', { ascending: false }).limit(200);
+      if (r && !r.error && r.data) rows = r.data;
+    } catch (e) { rows = []; }
+    return rows.filter(function (o) {
+      if (offerOwner(o) !== String(owner)) return false;
+      if (me && String(offerOwner(o)) === String(me.id)) return true;   /* صاحب البروفايل يشوف بتاعه كله */
+      return String(o.status || '') === 'approved' && offerAlive(o);
+    });
+  }
+
   async function loadFeed() {
     feed.innerHTML = '';
     var owner = profileOwnerId();
@@ -539,7 +652,7 @@ function devErr(e) {
       feed.innerHTML = '<div class="empty">لازم تسجل دخول عشان تشوف البروفايل.</div>';
       return;
     }
-    var r = null;
+    var r = null, list = [];
     try { r = await sb.from('public_posts').select('*').eq('author_id', owner).order('created_at', { ascending: false }).limit(40); }
     catch (e) { r = null; }
     if (r && r.error) {
@@ -547,16 +660,107 @@ function devErr(e) {
       try { r = await sb.from('public_posts').select('*').order('created_at', { ascending: false }).limit(300); } catch (e) { r = null; }
       if (r && r.data) r.data = r.data.filter(function (p) { return String(p.author_id) === owner; });
     }
-    if (!r || r.error) {
-      feed.innerHTML = '<div class="empty">البوستات لسه مش متظبطة على السيرفر. (محتاجة SQL البوستات يتنفّذ في سوبابيز)</div>';
+    if (r && !r.error) list = r.data || [];
+    var postsErr = !r || r.error;
+
+    var offs = await loadOffers(owner);
+
+    var items = [];
+    list.forEach(function (p) { items.push({ t: Date.parse(p.created_at) || 0, p: p }); });
+    offs.forEach(function (o) { items.push({ t: Date.parse(o.created_at) || 0, o: o }); });
+    items.sort(function (x, y) { return y.t - x.t; });
+
+    if (!items.length) {
+      feed.innerHTML = postsErr
+        ? '<div class="empty">البوستات لسه مش متظبطة على السيرفر. (محتاجة SQL البوستات يتنفّذ في سوبابيز)</div>'
+        : '<div class="empty">مفيش بوستات لسه — كن أول واحد ينشر.</div>';
       return;
     }
-    var list = r.data || [];
-    if (!list.length) {
-      feed.innerHTML = '<div class="empty">مفيش بوستات لسه — كن أول واحد ينشر.</div>';
-      return;
+    items.forEach(function (it) {
+      if (it.o) feed.appendChild(offerEl(it.o));
+      else feed.appendChild(postEl(it.p));
+    });
+  }
+
+  /* كارت العرض: زي البوست العادي + شيب «عرض» والخصم والتفاصيل */
+  function offerEl(o) {
+    var own = me && offerOwner(o) === String(me.id);
+    var d = document.createElement('div');
+    d.className = 'post';
+    d.setAttribute('data-oid', String(o.id));
+
+    var head = document.createElement('div');
+    head.className = 'p-head';
+    var avEl = document.createElement('div');
+    avEl.className = 'p-av';
+    av(avEl, null, o.publisher_name);
+    var who = document.createElement('div');
+    who.className = 'p-who';
+    var nm = document.createElement('b');
+    nm.textContent = o.publisher_name || 'مستخدم';
+    badge(nm, o.publisher_verified, o.publisher_type === 'فني' ? 'tech' : 'customer');
+    var chip = document.createElement('span');
+    chip.className = 'p-off';
+    chip.textContent = 'عرض';
+    nm.appendChild(chip);
+    var tm = document.createElement('small');
+    tm.textContent = when(o.created_at);
+    who.appendChild(nm); who.appendChild(tm);
+    head.appendChild(avEl); head.appendChild(who);
+
+    if (own) {
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'p-del'; del.textContent = 'حذف';
+      del.addEventListener('click', async function () {
+        if (!confirm('تحذف العرض؟ هيختفي من البروفايل ومن «العروض» ومن «الرائج».')) return;
+        del.disabled = true;
+        var rr = await sb.from('offers').delete().eq('id', o.id);
+        if (rr && rr.error) { del.disabled = false; alert('مش عارف يحذفه.'); return; }
+        /* حذف واحد = حذف كامل: لو العرض متسجل كبوست كمان، بنشيله من البوستات */
+        try { await sb.from('posts').delete().eq('offer_id', o.id); } catch (e) {}
+        d.remove();
+      });
+      head.appendChild(del);
     }
-    list.forEach(function (p) { feed.appendChild(postEl(p)); });
+    d.appendChild(head);
+
+    if (o.title) {
+      var t = document.createElement('div');
+      t.className = 'p-title';
+      t.textContent = o.title;
+      d.appendChild(t);
+    }
+    if (o.body) {
+      var b = document.createElement('div');
+      b.className = 'p-body';
+      b.textContent = o.body;
+      d.appendChild(b);
+    }
+    var img = o.image_url || o.image || '';
+    if (img) {
+      var g = document.createElement('div');
+      g.className = 'p-media one';
+      var i = document.createElement('img');
+      i.src = img; i.alt = ''; i.loading = 'lazy';
+      g.appendChild(i);
+      d.appendChild(g);
+    }
+    if (o.discount) {
+      var dc = document.createElement('span');
+      dc.className = 'p-disc';
+      dc.textContent = discLabel(o.discount);
+      d.appendChild(dc);
+    }
+    var st = String(o.status || '');
+    if (own && st !== 'approved') {
+      var tag = document.createElement('span');
+      tag.className = st === 'rejected' ? 'p-no' : 'p-wait';
+      tag.textContent = st === 'rejected'
+        ? ('مرفوض' + (o.reject_reason ? ' — ' + o.reject_reason : ''))
+        : 'مستني موافقة الإدارة';
+      d.appendChild(tag);
+    }
+    return d;
   }
 
   function postEl(p) {
@@ -823,13 +1027,56 @@ function devErr(e) {
     return row;
   }
 
+  /* الدور: العرض متاح للفني والمركز والفني الحر بس — العميل بوست عادي بس.
+     الشرط على الدور (accounts.role + عضوية الفنيين/المراكز) مش على بيانات البروفايل. */
+  async function myRole() {
+    if (!me) return 'guest';
+    var role = '';
+    try {
+      var a = await sb.from('accounts').select('role').eq('id', me.id).maybeSingle();
+      if (a && !a.error && a.data && a.data.role) role = String(a.data.role).toLowerCase();
+    } catch (e) {}
+    if (!role) role = String((me.user_metadata && me.user_metadata.role) || '').toLowerCase();
+    try {
+      var c = await sb.from('centers').select('id').eq('user_id', me.id).maybeSingle();
+      if (c && !c.error && c.data && c.data.id) return 'center';
+    } catch (e) {}
+    try {
+      var c2 = await sb.from('public_centers').select('user_id').eq('user_id', me.id).limit(1);
+      if (c2 && !c2.error && c2.data && c2.data.length) return 'center';
+    } catch (e) {}
+    if (role === 'customer') return 'customer';
+    try {
+      var t = await sb.from('technicians').select('id').eq('user_id', me.id).maybeSingle();
+      if (t && !t.error && t.data) return 'tech';
+    } catch (e) {}
+    try {
+      var t2 = await sb.from('public_techs').select('user_id').eq('user_id', me.id).limit(1);
+      if (t2 && !t2.error && t2.data && t2.data.length) return 'tech';
+    } catch (e) {}
+    return role || 'customer';
+  }
+  /* التوثيق: آخر طلب في card_verifications لازم يكون approved (نفس فحص card-verify.html) */
+  async function cardVerified() {
+    if (!me) return false;
+    try {
+      var r = await sb.from('card_verifications').select('status').eq('user_id', me.id)
+                .order('created_at', { ascending: false }).limit(1);
+      if (r && !r.error && r.data && r.data.length) return String(r.data[0].status) === 'approved';
+    } catch (e) {}
+    return false;
+  }
+
   (async function () {
     if (!sb) { document.getElementById('feed').innerHTML = '<div class="empty">محتاج نت… جرّب تحديث الصفحة.</div>'; return; }
     await loadMe();
     await loadFeed();
-    loadMyOffers();
     var ob = document.querySelector('#cmpKinds .ck[data-kind="offer"]');
-    if (ob && !(myProfile && myProfile.tech)) ob.style.display = 'none';
+    var role = me ? await myRole() : 'guest';
+    var canOffer = role === 'tech' || role === 'center';
+    var ver = canOffer ? await cardVerified() : false;
+    OFFER_OK = canOffer && ver;
+    if (ob && !canOffer) ob.style.display = 'none';   /* العميل مش شايف خيار العرض خالص */
   })();
 })();
 </script>

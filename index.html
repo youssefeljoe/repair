@@ -1407,10 +1407,30 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
 }
 
 
-  /* صور العروض: تبان كاملة من غير قص — إطار عريض على الديسكتوب ومربع على الموبايل */
-  .rt-card:not(.rt-tech) .im { height: auto; aspect-ratio: 16 / 9; }
-  .rt-card:not(.rt-tech) .im img { object-fit: contain; background: #F6F4FA; }
-  @media (max-width: 640px) { .rt-card:not(.rt-tech) .im { aspect-ratio: 1 / 1; } }
+  /* كروت الرائج: نسبة صورة واحدة 16:9 على الديسكتوب والموبايل + قص أوتوماتيك.
+     الصور بترفع من profile-posts.html مقصوصة 1200×675 أصلاً، فالكل بيطلع بنفس الحجم. */
+  .rt-card .im { height: auto; aspect-ratio: 16 / 9; }
+  .rt-card .im img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* ===== شيت تفاصيل العرض (لما حد يدوس على كارت في الرائج) ===== */
+  .osheet { position: fixed; inset: 0; z-index: 9998; display: none; }
+  .osheet.on { display: block; }
+  .osheet .os-bg { position: absolute; inset: 0; background: rgba(18,7,42,.55); }
+  .osheet .os-card { position: absolute; inset-inline: 0; bottom: 0; max-height: 88vh; overflow: auto; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(18,7,42,.25); animation: osUp .22s ease; }
+  @keyframes osUp { from { transform: translateY(26px); opacity: .5; } to { transform: none; opacity: 1; } }
+  .osheet .os-x { position: absolute; top: 10px; inset-inline-end: 10px; width: 34px; height: 34px; border: none; border-radius: 50%; background: rgba(255,255,255,.94); color: #22153D; font-size: 20px; line-height: 1; cursor: pointer; z-index: 2; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+  .osheet .os-im { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg,#3F1676 0%,#5B13D5 100%); }
+  .osheet .os-im img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .osheet .os-disc { position: absolute; top: 10px; inset-inline-start: 10px; background: #f49b36; color: #fff; font-weight: 800; font-size: 13px; padding: 4px 12px; border-radius: 999px; box-shadow: 0 6px 14px rgba(244,155,54,.45); }
+  .osheet .os-bd { padding: 14px 16px 18px; }
+  .osheet .os-bd h3 { margin: 0 0 8px; font-size: 17px; color: #22153D; line-height: 1.5; }
+  .osheet .os-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #6B6480; margin-bottom: 10px; }
+  .osheet .os-pub { color: #3F1676; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+  .osheet .os-days { background: #F3EDFF; color: #3F1676; font-weight: 800; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; }
+  .osheet .os-body { font-size: 13.5px; line-height: 1.9; color: #22153D; white-space: pre-wrap; word-break: break-word; }
+  .osheet .os-cta { display: flex; gap: 8px; margin-top: 16px; }
+  .osheet .os-cta a { flex: 1; text-align: center; background: #3F1676; color: #fff; text-decoration: none; font-weight: 800; font-size: 13.5px; padding: 12px; border-radius: 12px; }
+  .osheet .os-cta a.ghost { background: #F3EDFF; color: #3F1676; }
 
   .hb-meta .hb-pub { display:inline-flex; align-items:center; gap:2px; font-weight:800; }
   .hb-meta .hb-pub .vrf { margin-inline-start:4px; }
@@ -4114,11 +4134,17 @@ function pickOther() {
   }
 
   /* ================= ١) شريط الرائج ================= */
+  /* نص الخصم: «خصم 15%» أو «خصم 50 جنيه» — الفاضي مش بيتعرض خالص */
+  function discLabel(v) {
+    var d = String(v || '').trim();
+    if (!d) return '';
+    return /^خصم/.test(d) ? d : ('خصم ' + d);
+  }
   function offerCard(o) {
     var a = document.createElement('a');
     a.className = 'rt-card';
     a.href = 'offers.html#o' + encodeURIComponent(String(o.id || ''));
-    var disc = String(o.discount || '').trim();
+    var disc = discLabel(o.discount);
     var ph = disc || 'REPAIR';
     var im = o.image_url
       ? '<img src="' + esc(o.image_url) + '" alt="" loading="lazy">'
@@ -4131,8 +4157,62 @@ function pickOther() {
       '<div class="meta"><span class="pub">' + esc(o.publisher_name || pubLabel(o.publisher_type)) + '</span>' +
       (tl ? '<span>· ' + esc(tl) + '</span>' : '') + '</div></div>';
     paintBadge(a.querySelector('.pub'), o);
+    a.__offer = o;
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      openOfferSheet(o);
+    });
     return a;
   }
+
+  /* ================= شيت تفاصيل العرض ================= */
+  function closeOfferSheet() {
+    var el = document.getElementById('osheet');
+    if (el) el.classList.remove('on');
+    document.body.style.overflow = '';
+  }
+  function ensureOfferSheet() {
+    var el = document.getElementById('osheet');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'osheet';
+    el.className = 'osheet';
+    el.innerHTML = '<div class="os-bg" data-close></div>' +
+      '<div class="os-card" role="dialog" aria-modal="true">' +
+        '<button class="os-x" type="button" data-close aria-label="قفل">×</button>' +
+        '<div class="os-im" id="osIm"></div>' +
+        '<div class="os-bd" id="osBd"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('[data-close]')) closeOfferSheet();
+    });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeOfferSheet(); });
+    return el;
+  }
+  function openOfferSheet(o) {
+    var el = ensureOfferSheet();
+    var disc = discLabel(o.discount);
+    var im = document.getElementById('osIm');
+    im.innerHTML = (o.image_url ? '<img src="' + esc(o.image_url) + '" alt="" loading="lazy">' : '') +
+      (disc ? '<span class="os-disc">' + esc(disc) + '</span>' : '');
+    var tl = left(o.ends_at);
+    var bd = document.getElementById('osBd');
+    bd.innerHTML =
+      '<h3>' + esc(o.title || 'عرض') + '</h3>' +
+      '<div class="os-meta"><span class="os-pub">' + esc(o.publisher_name || pubLabel(o.publisher_type)) + '</span>' +
+        (tl ? '<span class="os-days">' + esc(tl) + '</span>' : '') +
+      '</div>' +
+      '<div class="os-body">' + esc(o.body || 'التفاصيل عند صاحب العرض — كلّمنا من الموقع.') + '</div>' +
+      '<div class="os-cta">' +
+        '<a href="offers.html#o' + encodeURIComponent(String(o.id || '')) + '">شوف كل العروض</a>' +
+        '<a class="ghost" href="javascript:void(0)" data-close>قفل</a>' +
+      '</div>';
+    paintBadge(bd.querySelector('.os-pub'), o);
+    el.classList.add('on');
+    document.body.style.overflow = 'hidden';
+  }
+  window.__openOffer = openOfferSheet;
 
 
   /* مصدر العروض الحيّة: العرض مايظهرش غير بعد موافقة الأدمن وقبل ما مدته تخلص.
@@ -4885,7 +4965,7 @@ function pickOther() {
         var vr=c.querySelector('.vrf');
         var role=(vr&&(vr.getAttribute('data-vrf-role')||vr.getAttribute('data-role')))||'tech';
         out.push({name:name, meta:meta, pub:pub, tag:tag, img:img?img.src:'', href:href,
-                  tech:c.classList.contains('rt-tech'), verified:!!vr, role:role});
+                  tech:c.classList.contains('rt-tech'), verified:!!vr, role:role, obj:c.__offer||null});
       });
       return out;
     }
@@ -4908,6 +4988,12 @@ function pickOther() {
       var h=d.href||'';
       if(!h||h.charAt(0)==='#'||h.indexOf('index.html#')===0) h=d.tech?'technicians.html':'offers.html';
       a.href=h;
+      if(d.obj){
+        a.addEventListener('click',function(ev){
+          ev.preventDefault();
+          if(window.__openOffer) window.__openOffer(d.obj);
+        });
+      }
       var chip=d.tag||(d.tech?'فني':'عرض');
       var metaHtml='';
       if(d.pub && !d.tech){

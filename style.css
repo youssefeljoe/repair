@@ -553,8 +553,8 @@ footer {
 .hb-name{display:block;font-size:25px;line-height:1.18;font-weight:900;color:#fff;overflow-wrap:anywhere}
 .hb-meta{font-size:12px;color:rgba(255,255,255,.8);font-weight:700}
 .hb-cta{margin-top:2px;font-size:11.5px;font-weight:900;color:#FBBF24}
-.hb-media{flex:0 0 auto;width:118px;height:118px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);box-shadow:0 10px 24px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#fff}
-.hb-media img{width:100%;height:100%;object-fit:cover;display:block}
+.hb-media{flex:0 0 auto;width:clamp(120px,42%,172px);aspect-ratio:16/9;height:auto;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);box-shadow:0 10px 24px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#fff}
+.hb-media img{width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block}
 .hb-bar{height:3px;margin:6px 16px 0;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
 .hb-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#FBBF24,#F97316);transform-origin:right;animation:hbprog 5s linear infinite}
 @keyframes hbprog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -566,7 +566,7 @@ footer {
 .hb-strip .hero-search input{background:rgba(255,255,255,.96);border:none;border-radius:12px;padding:11px 12px;font-family:inherit;font-size:13px;width:100%;color:#1B1230}
 .hb-strip .main-btn{background:#fff;color:#3F1676;border-radius:12px;padding:11px 15px;font-weight:900;font-size:12.5px;text-decoration:none;white-space:nowrap;box-shadow:0 8px 18px rgba(0,0,0,.18)}
 .hb-strip .hero-ghost{display:none}
-@media (max-width:380px){.hb-name{font-size:22px}.hb-media{width:104px;height:104px}}
+@media (max-width:380px){.hb-name{font-size:22px}.hb-media{width:104px}}
 /* اختصارات: ٣ خانات */
 #shortcuts .sc-grid{display:flex!important;gap:10px!important;direction:inherit!important;flex-wrap:nowrap!important}
 #shortcuts .sc-tile{flex:1 1 0!important;min-width:0!important;width:auto!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;text-align:center!important;padding:14px 6px!important;border-radius:18px!important;aspect-ratio:auto!important;min-height:96px!important}

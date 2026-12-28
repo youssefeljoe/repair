@@ -275,6 +275,21 @@ window.admNum = function (v) {
     .find-row { flex-wrap:wrap; gap:2px 10px; }
     .find-row .m { max-width:100%; flex:1 1 100%; }
   }
+
+  /* معاينة كارت الرائج جوه تاب العروض — نسخة من سلايد الرئيسية بنفس المقاسات */
+  #ofList .rtpv-wrap { background:#FBF9FF; border:1px dashed #E4DBF7; border-radius:14px; padding:12px; margin:2px 0 10px; }
+  #ofList .rtpv-lbl { text-align:center; font-size:11px; color:#8A83A3; margin-bottom:10px; }
+  #ofList .rtpv-hero { background:linear-gradient(135deg,#4A1C88 0%,#3F1676 58%,#220C48 100%); border-radius:18px; padding:12px 14px 14px; color:#fff; }
+  #ofList .rtpv-hhead { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:900; margin-bottom:10px; }
+  #ofList .rtpv-hhead:after { content:""; width:30px; height:3px; border-radius:2px; background:linear-gradient(90deg,#FBBF24,#F97316); }
+  #ofList .rtpv-hslide { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  #ofList .rtpv-htxt { display:flex; flex-direction:column; gap:7px; min-width:0; flex:1 1 auto; }
+  #ofList .rtpv-hchip { display:inline-flex; width:fit-content; background:linear-gradient(120deg,#FBBF24,#F49B36); color:#3F1676; font-size:10px; font-weight:900; padding:4px 10px; border-radius:999px; }
+  #ofList .rtpv-hname { font-size:20px; line-height:1.2; font-weight:900; color:#fff; overflow-wrap:anywhere; }
+  #ofList .rtpv-hmeta { font-size:11.5px; color:rgba(255,255,255,.8); font-weight:700; }
+  #ofList .rtpv-hcta { font-size:11px; font-weight:900; color:#FBBF24; }
+  #ofList .rtpv-hmedia { flex:0 0 auto; width:clamp(110px,40%,160px); aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.35); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff; }
+  #ofList .rtpv-hmedia img { width:100%; height:100%; object-fit:cover; object-position:center 28%; display:block; }
 </style>
 <link rel="stylesheet" href="fonts.css">
 </head>
@@ -312,7 +327,7 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
     <button type="button" class="adm-tab" data-panel="notices">التنبيهات</button>
     <button type="button" class="adm-tab" data-panel="brand" data-owner="1">الهوية</button>
-    <button type="button" class="adm-tab" data-panel="posts">المنشورات</button>
+    <button type="button" class="adm-tab" data-panel="offers">العروض</button>
     <button type="button" class="adm-tab" data-panel="nav" data-owner="1">القائمة</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
     <button type="button" class="adm-tab" data-panel="customers">العملاء</button>
@@ -470,14 +485,15 @@ window.admNum = function (v) {
 
     <!-- ================= الفنيين ================= -->
 
-    <section class="adm-panel" id="panel-posts">
-      <h2 class="adm-h">المنشورات</h2>
-      <p class="adm-sub">كل منشورات الفنيين والعملاء. تخفي أي منشور عن الموقع، أو تحذفه نهائيًا، أو تفتح بروفايل صاحبه.</p>
+    <section class="adm-panel" id="panel-offers">
+      <h2 class="adm-h">العروض</h2>
+      <p class="adm-sub">كل العروض اللي رفعها المستخدمون — فنيين ومراكز وأي حد. <b>«موافقة» = يظهر في صفحة العروض بس.</b> <b>«رائج» = يظهر في الرئيسية كمان (قسم الرائج).</b> و«قائمة العروض بس» بيرجّعه لصفحة العروض من غير الرئيسية.</p>
+      <p class="adm-sub">دوس «معاينة» على أي عرض تشوف كارت الرائج الحقيقي زي ما هيظهر في الرئيسية بالظبط قبل ما تقرر.</p>
       <div class="bar">
-        <input type="text" id="postSearch" placeholder="ابحث في نص المنشور أو اسم صاحبه">
-        <span class="count" id="postCount"></span>
+        <input type="text" id="ofSearch" placeholder="ابحث بعنوان العرض أو اسم صاحبه">
+        <span class="count" id="ofCount"></span>
       </div>
-      <div id="postList"><p class="cn-hint">جاري التحميل...</p></div>
+      <div id="ofList"><p class="cn-hint">جاري التحميل...</p></div>
     </section>
     <section class="adm-panel" id="panel-nav">
       <h2 class="adm-h">القائمة</h2>
@@ -2885,7 +2901,7 @@ window.__codeLine = function (v, extraCss) {
 </script>
 
 <script>
-/* ================= منشورات الموقع ================= */
+/* ================= عروض المستخدمين + ترتيب البار ================= */
 (function () {
   var KEY = 'repair_bar_order';
   var TABS = [
@@ -2897,13 +2913,20 @@ window.__codeLine = function (v, extraCss) {
   ];
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function sb() { return (typeof supabaseClient !== 'undefined') ? supabaseClient : window.supabaseClient; }
+  function when(iso) {
+    var t = Date.parse(iso || ''); if (!t) return '';
+    var d = Date.now() - t;
+    if (d < 60000) return 'الآن';
+    if (d < 3600000) return 'من ' + Math.floor(d / 60000) + ' دقيقة';
+    if (d < 86400000) return 'من ' + Math.floor(d / 3600000) + ' ساعة';
+    if (d < 604800000) return 'من ' + Math.floor(d / 86400000) + ' يوم';
+    try { return new Date(t).toLocaleDateString('ar-EG', { day: '2-digit', month: 'long' }); } catch (e) { return ''; }
+  }
 
   /* ---------- ترتيب البار ---------- */
   var order = TABS.map(function (t) { return t.k; });
   var listEl, msgEl;
-
   function labelOf(k) { for (var i = 0; i < TABS.length; i++) if (TABS[i].k === k) return TABS[i].t; return k; }
-
   function renderOrder() {
     if (!listEl) return;
     listEl.innerHTML = '';
@@ -2922,7 +2945,6 @@ window.__codeLine = function (v, extraCss) {
       listEl.appendChild(row);
     });
   }
-
   async function loadOrder() {
     listEl = document.getElementById('barOrderList');
     msgEl = document.getElementById('barOrderMsg');
@@ -2936,7 +2958,6 @@ window.__codeLine = function (v, extraCss) {
     }
     renderOrder();
   }
-
   async function saveOrder() {
     if (!msgEl) return;
     msgEl.textContent = 'جاري الحفظ...';
@@ -2948,111 +2969,164 @@ window.__codeLine = function (v, extraCss) {
     msgEl.className = 'cn-msg ok';
   }
 
-  /* ---------- المنشورات ---------- */
-  var posts = [], rowsEl, countEl, searchEl;
-
-  function when(iso) {
-    var t = Date.parse(iso || ''); if (!t) return '';
-    var d = Date.now() - t;
-    if (d < 60000) return 'الآن';
-    if (d < 3600000) return 'من ' + Math.floor(d / 60000) + ' دقيقة';
-    if (d < 86400000) return 'من ' + Math.floor(d / 3600000) + ' ساعة';
-    if (d < 604800000) return 'من ' + Math.floor(d / 86400000) + ' يوم';
-    try { return new Date(t).toLocaleDateString('ar-EG', { day: '2-digit', month: 'long' }); } catch (e) { return ''; }
+  /* ---------- العروض ---------- */
+  var offers = [], rowsEl, countEl, searchEl;
+  function discLabel(v) {
+    var d = String(v || '').trim();
+    if (!d) return '';
+    return /^خصم/.test(d) ? d : ('خصم ' + d);
+  }
+  function leftTxt(iso) {
+    var t = Date.parse(iso || '');
+    if (!t) return '';
+    var d = t - Date.now();
+    if (d <= 0) return '';
+    var days = Math.floor(d / 86400000);
+    if (days >= 2) return 'باقي ' + days + ' يوم';
+    var hrs = Math.floor(d / 3600000);
+    if (hrs >= 2) return 'باقي ' + hrs + ' ساعة';
+    return 'باقي أقل من ساعة';
   }
 
-  function profileHref(p) {
-    var id = encodeURIComponent(String(p.author_id || ''));
-    return (p.author_role === 'technician' ? 'tech-profile.html?id=' : 'profile-posts.html?id=') + id;
-  }
-
-  function renderPosts() {
+  function renderOffers() {
     if (!rowsEl) return;
     var q = (searchEl && searchEl.value || '').trim().toLowerCase();
-    var list = posts.filter(function (p) {
+    var list = offers.filter(function (o) {
       if (!q) return true;
-      return String(p.body || '').toLowerCase().indexOf(q) !== -1 || String(p.author_name || '').toLowerCase().indexOf(q) !== -1;
+      return String(o.title || '').toLowerCase().indexOf(q) !== -1 || String(o.publisher_name || '').toLowerCase().indexOf(q) !== -1;
     });
-    if (countEl) countEl.textContent = list.length + ' منشور';
+    if (countEl) countEl.textContent = list.length + ' عرض';
     rowsEl.innerHTML = '';
-    if (!list.length) { rowsEl.appendChild(el('p', 'cn-hint', 'مفيش منشورات.')); return; }
-    list.forEach(function (p) {
+    if (!list.length) { rowsEl.appendChild(el('p', 'cn-hint', 'مفيش عروض لسه.')); return; }
+    list.forEach(function (o) {
       var row = el('div', 'acc-row');
-      var who = el('a', 'who', p.author_name || 'مستخدم');
-      who.href = profileHref(p);
-      who.style.cssText = 'color:#3F1676;text-decoration:none;font-weight:800';
-      row.appendChild(who);
-      var txt = el('span', 'date', String(p.body || '').replace(/\s+/g, ' ').slice(0, 60) || '(بدون نص)');
-      txt.style.maxWidth = '42%';
-      txt.style.overflow = 'hidden';
-      txt.style.textOverflow = 'ellipsis';
-      txt.style.whiteSpace = 'nowrap';
-      row.appendChild(txt);
-      row.appendChild(el('span', 'role', when(p.created_at)));
-      var hidden = p.is_active === false;
-      row.appendChild(el('span', 'st ' + (hidden ? 'rejected' : 'approved'), hidden ? 'مخفي' : 'ظاهر'));
+      row.appendChild(el('span', 'who', String(o.title || 'عرض').slice(0, 40)));
+      row.appendChild(el('span', 'date', (o.publisher_name || 'مستخدم') + (o.publisher_type ? ' · ' + o.publisher_type : '')));
+      row.appendChild(el('span', 'role', discLabel(o.discount) || when(o.created_at)));
+      var st = String(o.status || '');
+      row.appendChild(el('span', 'st ' + (st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : ''), st === 'approved' ? 'معتمد' : st === 'rejected' ? 'مرفوض' : 'مستني'));
+      var pl = String(o.placement || '');
+      row.appendChild(el('span', 'st ' + (pl === 'trending' || pl === 'both' ? 'approved' : ''), (pl === 'trending' || pl === 'both') ? 'ظاهر في الرائج' : 'مخفي من الرائج'));
 
       var acts = el('span', 'date');
-      acts.style.cssText = 'display:flex;gap:6px;margin-right:auto';
+      acts.style.cssText = 'display:flex;gap:6px;margin-right:auto;flex-wrap:wrap';
 
-      var tg = el('button', 'cn-mini', hidden ? 'إظهار' : 'إخفاء');
-      tg.type = 'button';
-      tg.addEventListener('click', async function () {
-        tg.disabled = true;
-        var r = await sb().from('posts').update({ is_active: !hidden }).eq('id', p.id);
-        tg.disabled = false;
-        if (r && r.error) { alert('مش قادر أعدّل: ' + r.error.message); return; }
-        p.is_active = !hidden; renderPosts();
-      });
-      acts.appendChild(tg);
+      async function patch(obj, btn) {
+        btn.disabled = true;
+        var r = await sb().from('offers').update(obj).eq('id', o.id);
+        btn.disabled = false;
+        if (r && r.error) { alert('مش قادر أعدّل: ' + r.error.message); return false; }
+        Object.keys(obj).forEach(function (k) { o[k] = obj[k]; });
+        renderOffers();
+        return true;
+      }
+
+      var tr = el('button', 'cn-mini', 'رائج');
+      tr.type = 'button';
+      tr.addEventListener('click', function () { patch({ placement: 'both', status: 'approved' }, tr); });
+      acts.appendChild(tr);
+
+      var of = el('button', 'cn-mini', 'قائمة العروض بس');
+      of.type = 'button';
+      of.addEventListener('click', function () { patch({ placement: 'offers', status: 'approved' }, of); });
+      acts.appendChild(of);
+
+      if (st !== 'approved') {
+        var ap = el('button', 'cn-mini', 'موافقة');
+        ap.type = 'button';
+        ap.addEventListener('click', function () { patch({ status: 'approved' }, ap); });
+        acts.appendChild(ap);
+      }
+      var rj = el('button', 'cn-mini', 'رفض');
+      rj.type = 'button';
+      rj.style.color = '#B91C1C';
+      rj.addEventListener('click', function () { patch({ status: 'rejected', placement: 'offers' }, rj); });
+      acts.appendChild(rj);
 
       var dl = el('button', 'cn-mini', 'حذف');
       dl.type = 'button';
       dl.style.color = '#B91C1C';
       dl.addEventListener('click', async function () {
-        if (!confirm('تحذف المنشور ده نهائيًا؟')) return;
+        if (!confirm('تحذف العرض ده نهائيًا؟')) return;
         dl.disabled = true;
-        var r = await sb().from('posts').delete().eq('id', p.id);
+        var r = await sb().from('offers').delete().eq('id', o.id);
         dl.disabled = false;
         if (r && r.error) { alert('مش قادر أحذف: ' + r.error.message); return; }
-        posts = posts.filter(function (x) { return x.id !== p.id; });
-        renderPosts();
+        offers = offers.filter(function (x) { return x.id !== o.id; });
+        renderOffers();
       });
       acts.appendChild(dl);
+
+      var pvBtn = el('button', 'cn-mini', 'معاينة');
+      pvBtn.type = 'button';
+      acts.appendChild(pvBtn);
       row.appendChild(acts);
       rowsEl.appendChild(row);
+
+      /* كارت الرائج الحقيقي — نفس ستايل الرئيسية */
+      var pv = el('div', 'rtpv-wrap');
+      pv.hidden = true;
+      pvBtn.addEventListener('click', function () {
+        pv.hidden = !pv.hidden;
+        pvBtn.textContent = pv.hidden ? 'معاينة' : 'قفل المعاينة';
+        if (!pv.hidden && !pv.firstChild) {
+          pv.appendChild(el('div', 'rtpv-lbl', 'زي ما هيظهر في الرائج بالظبط'));
+          var hero = el('div', 'rtpv-hero');
+          hero.appendChild(el('div', 'rtpv-hhead', 'الرائج'));
+          var sl = el('div', 'rtpv-hslide');
+          var tx = el('div', 'rtpv-htxt');
+          tx.appendChild(el('span', 'rtpv-hchip', 'عرض'));
+          tx.appendChild(el('b', 'rtpv-hname', String(o.title || 'عرض')));
+          var tl = leftTxt(o.ends_at);
+          tx.appendChild(el('small', 'rtpv-hmeta', String(o.publisher_name || 'REPAIR') + (tl ? ' · ' + tl : '')));
+          tx.appendChild(el('span', 'rtpv-hcta', 'اعرف أكتر ‹'));
+          sl.appendChild(tx);
+          var md = el('div', 'rtpv-hmedia');
+          if (o.image_url) {
+            var im = document.createElement('img');
+            im.src = o.image_url; im.alt = ''; im.loading = 'lazy';
+            md.appendChild(im);
+          } else {
+            md.textContent = discLabel(o.discount) || '٪';
+          }
+          sl.appendChild(md);
+          hero.appendChild(sl);
+          pv.appendChild(hero);
+        }
+      });
+      rowsEl.appendChild(pv);
     });
   }
 
-  async function loadPosts() {
-    rowsEl = document.getElementById('postList');
-    countEl = document.getElementById('postCount');
-    searchEl = document.getElementById('postSearch');
+  async function loadOffers() {
+    rowsEl = document.getElementById('ofList');
+    countEl = document.getElementById('ofCount');
+    searchEl = document.getElementById('ofSearch');
     if (!rowsEl) return;
     rowsEl.innerHTML = '';
     rowsEl.appendChild(el('p', 'cn-hint', 'جاري التحميل...'));
-    var r = await sb().from('public_posts').select('*').order('created_at', { ascending: false }).limit(300);
+    var r = await sb().from('offers').select('*').order('created_at', { ascending: false }).limit(200);
     if (r && r.error) {
-      r = await sb().from('posts').select('*').order('created_at', { ascending: false }).limit(300);
+      r = await sb().from('offers_live').select('*').order('created_at', { ascending: false }).limit(200);
     }
     if (r && r.error) {
       rowsEl.innerHTML = '';
-      rowsEl.appendChild(el('p', 'cn-hint', 'مش قادر أقرا المنشورات: ' + r.error.message));
+      rowsEl.appendChild(el('p', 'cn-hint', 'مش قادر أقرا العروض: ' + r.error.message));
       return;
     }
-    posts = r && r.data ? r.data : [];
-    renderPosts();
+    offers = r && r.data ? r.data : [];
+    renderOffers();
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var t1 = document.querySelector('.adm-tab[data-panel="posts"]');
-    if (t1) t1.addEventListener('click', function () { setTimeout(loadPosts, 80); });
+    var t1 = document.querySelector('.adm-tab[data-panel="offers"]');
+    if (t1) t1.addEventListener('click', function () { setTimeout(loadOffers, 80); });
     var t2 = document.querySelector('.adm-tab[data-panel="nav"]');
     if (t2) t2.addEventListener('click', function () { setTimeout(loadOrder, 120); });
     var sv = document.getElementById('barOrderSave');
     if (sv) sv.addEventListener('click', saveOrder);
-    var ps = document.getElementById('postSearch');
-    if (ps) ps.addEventListener('input', function () { renderPosts(); });
+    var ps = document.getElementById('ofSearch');
+    if (ps) ps.addEventListener('input', function () { renderOffers(); });
   });
 })();
 </script>
