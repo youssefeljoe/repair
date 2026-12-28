@@ -22,7 +22,7 @@
 
   var uid = null;
   var items = [];                  /* [{key,type,title,body,link,at,unread,notice,id}] */
-  var bell = null, badge = null, panel = null, listEl = null, ov = null, readAllBtn = null;
+  var bell = null, badge = null, panel = null, listEl = null, ov = null, readAllBtn = null, pushRow = null;
   var timer = null, busy = false, opened = false;
 
   /* ============ أيقونات ============ */
@@ -77,6 +77,8 @@
     '.nb-txt em{display:block;color:#9A93B0;font-size:11px;font-style:normal;margin-top:3px;}',
     '.nb-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#f49b36;margin-top:7px;}',
     '.nb-empty{padding:34px 18px;text-align:center;color:#8A83A3;font-size:13.5px;line-height:1.9;}',
+    '.nb-push{display:none;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-top:1px solid #F6F3FD;background:#FFF8EF;color:#B26A16;font-family:inherit;font-size:12.5px;font-weight:800;padding:11px 14px;cursor:pointer;}',
+    '.nb-push svg{width:15px;height:15px;}',
     '.nb-foot{padding:9px 14px;border-top:1px solid #F6F3FD;text-align:center;color:#A9A2BE;font-size:11px;flex:0 0 auto;}',
     '.nb-ov{position:fixed;inset:0;background:rgba(20,10,40,.45);z-index:9590;display:none;}',
     '.nb-ov.on{display:block;}',
@@ -201,6 +203,17 @@
     listEl = el('div', 'nb-list');
     listEl.id = 'nbList';
     panel.appendChild(listEl);
+    pushRow = el('button', 'nb-push');
+    pushRow.type = 'button';
+    pushRow.innerHTML = svg('bell', 15) + '<span>فعّل الإشعارات على التليفون</span>';
+    pushRow.addEventListener('click', function () {
+      try {
+        if (window.repairPush && window.repairPush.enable) window.repairPush.enable();
+      } catch (e) {}
+      setTimeout(function () { if (pushRow) pushRow.style.display = pushAllowed() ? 'none' : 'flex'; }, 1200);
+    });
+    panel.appendChild(pushRow);
+
     var foot = el('div', 'nb-foot', 'أحدث ' + LIMIT + ' إشعار');
     panel.appendChild(foot);
     document.body.appendChild(panel);
@@ -307,6 +320,19 @@
     if (t === 'notice') return { ico: 'bell', cls: '' };
     return { ico: 'seal', cls: '' };
   }
+  /* زرار «فعّل الإشعارات» جوه الجرس: بيظهر بس لو الإذن لسه ماتطلبش
+     (default) — يعني مش بيلحّ على اللي رفض أو اللي مفعّل أصلاً. */
+  function pushAllowed() {
+    try {
+      return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+    } catch (e) { return true; }
+  }
+  function pushAskable() {
+    try {
+      return typeof Notification !== 'undefined' && Notification.permission === 'default' &&
+        !!(window.repairPush && window.repairPush.enable) && window.repairPush.isSupported && window.repairPush.isSupported();
+    } catch (e) { return false; }
+  }
   function isNoticeType(t) { return t === 'notice' || t === 'warning' || t === 'update'; }
 
   async function refresh() {
@@ -355,6 +381,7 @@
         badge.style.display = 'none';
       }
     }
+    if (pushRow) pushRow.style.display = pushAskable() ? 'flex' : 'none';
     var cnt = document.getElementById('nbCount');
     if (cnt) cnt.textContent = unread ? '(' + (unread > 99 ? '99+' : unread) + ')' : '';
     if (readAllBtn) readAllBtn.disabled = !unread;
