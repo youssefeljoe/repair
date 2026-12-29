@@ -630,6 +630,7 @@ function devErr(e) {
 
   function commentRow(c, depth, onReply) {
     var row = txt('div', 'c-row' + (depth ? ' c-kid' : ''));
+    if (c && c.id) row.setAttribute('data-nc', String(c.id));
     var a = txt('div', 'c-av');
     av(a, c.author_avatar, c.author_name);
     var bd = txt('div', 'c-body');

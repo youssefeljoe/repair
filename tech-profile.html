@@ -480,6 +480,7 @@
   function cmtRow(c, me, canReply, isStaff, onReply, onHide, onDelete, likeInfo, onLike) {
     var item = node('div', 'cmt-item');
     if (c && c.id) item.setAttribute('data-cid', String(c.id));
+    if (c && c.id) item.setAttribute('data-nc', String(c.id));
 
     var top = node('div', 'cmt-top');
     var av = node('span', 'cmt-av');
@@ -1225,6 +1226,7 @@
 
   function commentRow(c, depth, onReply) {
     var row = txt('div', 'c-row' + (depth ? ' c-kid' : ''));
+    if (c && c.id) row.setAttribute('data-nc', String(c.id));
     var a = txt('div', 'c-av');
     av(a, c.author_avatar, c.author_name);
     var bd = txt('div', 'c-body');

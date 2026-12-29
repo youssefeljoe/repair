@@ -31,7 +31,6 @@ const PRECACHE = [
   './cust-profile.html',
   './technician.html',
   './technician.js',
-  './offer-requests.js',
   './technicians.html',
   './technicians-list.js',
   './tech-profile.html',

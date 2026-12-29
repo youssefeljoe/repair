@@ -310,6 +310,10 @@
     if (t === 'comment' || t === 'reply') return { ico: 'comment', cls: 'chat' };
     if (t === 'like') return { ico: 'star', cls: 'hot' };
     if (t === 'rating') return { ico: 'star', cls: 'hot' };
+    if (t === 'verify_request') return { ico: 'seal', cls: 'ok' };
+    if (t === 'center_logo') return { ico: 'shop', cls: 'hot' };
+    if (t === 'account_new') return { ico: 'user', cls: 'hot' };
+    if (t === 'offer_new') return { ico: 'seal', cls: 'hot' };
     if (t === 'request_new') return { ico: 'box', cls: 'hot' };
     if (t === 'request_status') return { ico: 'box', cls: '' };
     if (t === 'center' || t === 'center_logo') return { ico: 'shop', cls: '' };
@@ -459,6 +463,126 @@
     } catch (e) {}
   }
 
+  /* ============ فتح الحاجة نفسها =====================================
+     الإشعار بيحمل لينك على الحاجة بالظبط (بوست / تعليق / عرض / طلب).
+     الجزء ده بيشتغل في أي صفحة: بيستنى العنصر يترسم، بينزل عليه،
+     وبيعلّمه بشكل واضح شوية. لو الحاجة اتمسحت، مفيش أي غلط — بيسيبها. */
+  var HL_CSS =
+    '.nb-target{position:relative;animation:nbGlow 2.2s ease-out 1;outline:3px solid #F49B36;outline-offset:4px;border-radius:16px;background:#FFF8EF;}' +
+    '.nb-target::after{content:"من الإشعار";position:absolute;top:-11px;inset-inline-start:10px;background:#F49B36;color:#fff;font-family:inherit;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;z-index:5;}' +
+    '@keyframes nbGlow{0%{box-shadow:0 0 0 0 rgba(244,155,54,.6);}70%{box-shadow:0 0 0 16px rgba(244,155,54,0);}100%{box-shadow:0 0 0 0 rgba(244,155,54,0);}}';
+
+  function hlCss() {
+    if (document.getElementById('nbHlCss')) return;
+    var s = document.createElement('style');
+    s.id = 'nbHlCss';
+    s.textContent = HL_CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  function qp(name) {
+    try { return new URLSearchParams(location.search).get(name) || ''; } catch (e) { return ''; }
+  }
+
+  function markTarget(el) {
+    if (!el) return;
+    try {
+      el.classList.add('nb-target');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {
+      try { el.scrollIntoView(); } catch (e2) {}
+    }
+    setTimeout(function () { try { el.classList.remove('nb-target'); } catch (e) {} }, 9000);
+  }
+
+  /* بنستنى العنصر يترسم (الصفحات بتحمّل من سوبابيز بعد شوية) */
+  function waitFor(finder, done, tries) {
+    var n = 0;
+    (function tick() {
+      var el = null;
+      try { el = finder(); } catch (e) { el = null; }
+      if (el) { done(el); return; }
+      n++;
+      if (n >= (tries || 60)) return;      /* ٦٠ × ٢٥٠ مللي = ١٥ ثانية */
+      setTimeout(tick, 250);
+    })();
+  }
+
+  function escSel(v) {
+    return String(v || '').replace(/["\\]/g, '\\$&');
+  }
+
+  function deepLink() {
+    hlCss();
+
+    /* لوحة التحكم: ?tab=verify / accounts / offers / centers */
+    var tab = qp('tab');
+    if (tab) {
+      waitFor(function () {
+        return document.querySelector('.adm-tab[data-panel="' + escSel(tab) + '"]');
+      }, function (el) { try { el.click(); } catch (e) {} }, 40);
+    }
+
+    var post = qp('post'),
+        cid = qp('c'),
+        req = qp('request'),
+        off = qp('offer'),
+        hash = String(location.hash || '').replace('#', '');
+
+    /* بوست (+ تعليق جواه) */
+    if (post) {
+      waitFor(function () {
+        return document.querySelector('[data-pid="' + escSel(post) + '"]');
+      }, function (pEl) {
+        markTarget(pEl);
+        if (!cid) return;
+        /* التعليقات بتتحمّل لما تدوس زرار التعليق — بندوسه بدالك */
+        try {
+          var btns = pEl.querySelectorAll('.p-acts .p-btn');
+          if (btns && btns[1] && pEl.querySelector('.p-cmt:not(.open)')) btns[1].click();
+        } catch (e) {}
+        waitFor(function () {
+          return pEl.querySelector('[data-nc="' + escSel(cid) + '"]') ||
+                 document.querySelector('[data-nc="' + escSel(cid) + '"]');
+        }, function (cEl) { markTarget(cEl); }, 60);
+      }, 80);
+      return;
+    }
+
+    /* تعليق في صفحة فني */
+    if (cid) {
+      waitFor(function () {
+        return document.querySelector('[data-nc="' + escSel(cid) + '"]');
+      }, markTarget, 80);
+      return;
+    }
+
+    /* طلب في الساحة أو في «طلباتي» */
+    if (req) {
+      waitFor(function () {
+        return document.querySelector('[data-nrid="' + escSel(req) + '"]');
+      }, markTarget, 60);
+      return;
+    }
+
+    /* عرض: offers.html#o<رقم> أو profile-posts.html?offer=<رقم> */
+    var offId = off || (hash.indexOf('o') === 0 ? hash.slice(1) : '');
+    if (offId) {
+      waitFor(function () {
+        return document.getElementById('o' + offId) ||
+               document.querySelector('[data-noid="' + escSel(offId) + '"]');
+      }, markTarget, 60);
+      return;
+    }
+
+    /* أي أنكور عادي في اللينك */
+    if (hash && hash.charAt(0) !== '/') {
+      waitFor(function () {
+        try { return document.querySelector('#' + hash); } catch (e) { return null; }
+      }, markTarget, 40);
+    }
+  }
+
   /* ============ التشغيل ============ */
   /* الجرس بيظهر للحسابات المسجّلة بس. بنستنى الهيدر، وبعدين بنشوف الجلسة،
      وبعدين بنبني الجرس ونشغّل التحديث الدوري. */
@@ -498,6 +622,7 @@
   }
 
   function start() {
+    try { deepLink(); } catch (e) {}
     var tries = 0;
     (function attempt() {
       tries++;
