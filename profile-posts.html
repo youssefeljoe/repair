@@ -453,9 +453,12 @@ function devErr(e) {
       el.textContent = String(name || '؟').trim().charAt(0) || '؟';
     }
   }
-  function vbadge(el, verified, role) {
+  function vbadge(el, verified, role, uid) {
     if (!verified || !window.vrfPaint) return;
-    try { window.vrfPaint(el, role || 'customer', 'sm'); } catch (e) {}
+    var r = role || 'customer';
+    /* الإدارة والمشرفين ليهم العلامة الذهبية — بنسأل vrfRoleFor بالـuid */
+    if (uid && window.vrfRoleFor) { try { r = window.vrfRoleFor(String(uid), r) || r; } catch (e) {} }
+    try { window.vrfPaint(el, r, 'sm'); } catch (e) {}
   }
   function discLabel(v) {
     var d = String(v || '').trim();
@@ -635,7 +638,7 @@ function devErr(e) {
     av(a, c.author_avatar, c.author_name);
     var bd = txt('div', 'c-body');
     var nm = txt('b', '', c.author_name || 'مستخدم');
-    vbadge(nm, c.author_verified, 'customer');
+    vbadge(nm, c.author_verified, 'customer', c.author_id);
     bd.appendChild(nm);
     bd.appendChild(txt('div', '', c.body || ''));
     if (onReply) {
@@ -742,7 +745,7 @@ function devErr(e) {
     av(a, p.author_avatar, p.author_name);
     var who = txt('div', 'p-who');
     var nm = txt('b', '', p.author_name || 'مستخدم');
-    vbadge(nm, p.author_verified, p.author_role === 'technician' ? 'tech' : 'customer');
+    vbadge(nm, p.author_verified, p.author_role === 'technician' ? 'tech' : 'customer', p.author_id);
     who.appendChild(nm);
     who.appendChild(txt('small', '', when(p.created_at)));
     head.appendChild(a); head.appendChild(who);
@@ -802,7 +805,7 @@ function devErr(e) {
     av(a, null, o.publisher_name);
     var who = txt('div', 'p-who');
     var nm = txt('b', '', o.publisher_name || 'مستخدم');
-    vbadge(nm, o.publisher_verified, o.publisher_type === 'technician' ? 'tech' : 'customer');
+    vbadge(nm, o.publisher_verified, o.publisher_type === 'technician' ? 'tech' : 'customer', offerOwner(o) || o.publisher_user_id);
     nm.appendChild(txt('span', 'p-off', 'عرض'));
     who.appendChild(nm);
     who.appendChild(txt('small', '', when(o.created_at)));
@@ -998,9 +1001,11 @@ function devErr(e) {
       el.textContent = String(name || '؟').trim().charAt(0) || '؟';
     }
   }
-  function badge(el, verified, role) {
+  function badge(el, verified, role, uid) {
     if (!verified || !window.vrfPaint) return;
-    try { window.vrfPaint(el, role || 'customer', 'sm'); } catch (e) {}
+    var r = role || 'customer';
+    if (uid && window.vrfRoleFor) { try { r = window.vrfRoleFor(String(uid), r) || r; } catch (e) {} }
+    try { window.vrfPaint(el, r, 'sm'); } catch (e) {}
   }
 
   /* ================== الحساب الحالي ================== */
@@ -1031,7 +1036,7 @@ function devErr(e) {
     av(document.getElementById('meAv'), myProfile && myProfile.avatar_url, nm);
     var nmEl = document.getElementById('meName');
     nmEl.textContent = nm;
-    badge(nmEl, myProfile && myProfile.verified, myProfile && myProfile.tech ? 'tech' : 'customer');
+    badge(nmEl, myProfile && myProfile.verified, myProfile && myProfile.tech ? 'tech' : 'customer', me && me.id);
     av(document.getElementById('cmpAv'), myProfile && myProfile.avatar_url, nm);
     document.getElementById('cmpName').textContent = nm;
   }
