@@ -93,8 +93,8 @@
   .svc-search{position:relative;margin-bottom:10px}
   .svc-search input{padding-inline-start:44px}
   .svc-chips{display:flex;flex-wrap:wrap;gap:7px;max-height:148px;overflow:auto;padding:2px 2px 8px;margin-top:10px}
-  .svc-sug{position:static;margin-top:8px;background:#fff;border:1px solid #E7E0F5;max-height:262px;overflow-y:auto;
-    border-radius:16px;box-shadow:0 18px 40px rgba(63,22,118,.16);padding:6px;z-index:30;display:none;max-height:262px;overflow:auto}
+  .svc-sug{position:static;margin-top:8px;background:#fff;border:1px solid #E7E0F5;
+    border-radius:16px;box-shadow:0 18px 40px rgba(63,22,118,.16);padding:6px;z-index:30;display:none;max-height:186px;overflow:auto}
   .svc-sug.on{display:block}
   .svc-sug button{width:100%;text-align:right;border:none;background:none;font-family:inherit;font-size:13.5px;
     font-weight:800;color:#1B1230;padding:11px 12px;border-radius:11px;cursor:pointer;display:flex;align-items:center;gap:8px}
@@ -357,12 +357,12 @@
     var hits;
     if(!nq){
       /* من غير كتابة: نعرض أول الخدمات على طول — الاقتراحات تبان أول ما الفورم يفتح */
-      hits=ALL.slice(0,7);
+      hits=ALL.slice(0,5);
     } else {
       hits=ALL.filter(function(x){ return norm(x.v).indexOf(nq)!==-1; });
     }
     if(nq) hits.sort(function(a,b){ return norm(a.v).indexOf(nq)-norm(b.v).indexOf(nq) || a.v.length-b.v.length; });
-    hits=hits.slice(0,7);
+    hits=hits.slice(0,5);
     sugBox.innerHTML='';
     if(!hits.length){ closeSug(); return; }
     hits.forEach(function(x,i){
@@ -402,7 +402,12 @@
     var c=chipsBox.querySelector('.svc-chip'); if(!c) return;
     chipsBox.style.maxHeight=((c.offsetHeight||31)*4+21)+'px';
   }
-  window.addEventListener('load', function(){ fitChips(); setTimeout(function(){ suggest(''); }, 260); });
+  window.addEventListener('load', function(){
+    fitChips();
+    /* الاقتراحات تفتح لوحدها بس لما مفيش خدمة متحددة — جاي من صفحة الخدمات يعني الخدمة جاهزة */
+    if(sel.value) return;
+    setTimeout(function(){ if(!sel.value) suggest(''); }, 260);
+  });
   window.addEventListener('resize', fitChips);
 
   function renderExtra(svc){
@@ -441,7 +446,7 @@
       if(scroll){
         closeSug();
         chipsBox.style.display = 'none';
-        filterIn.value = v;
+        filterIn.value = '';           /* الخانة تفضل فاضية — الاسم ظاهر في شارة الخدمة */
         setTimeout(function(){
           var el = document.getElementById('stepProblem');
           if(!el) return;
@@ -467,7 +472,10 @@
     });
     suggest(this.value);
   });
-  filterIn.addEventListener('focus', function(){ suggest(this.value); });
+  filterIn.addEventListener('focus', function(){
+    if(sel.value) return;              /* خدمة متحددة: مفيش اقتراحات تلقائية */
+    suggest(this.value);
+  });
   filterIn.addEventListener('keydown', function(e){
     var items=[].slice.call(sugBox.querySelectorAll('button'));
     if(!items.length) return;
@@ -550,7 +558,7 @@
     if(!session){
       try{
         localStorage.setItem('repair_draft_order', JSON.stringify({
-          service:svc, name:name, phone:phone, problem:prob, gov:gov, city:city, addr:addr
+          service:svc, name:name, phone:phone, problem:prob, gov:gov, city:city, addr:addr, ts:Date.now()
         }));
       }catch(err){}
       location.href='signup.html?next='+encodeURIComponent('order.html?service='+encodeURIComponent(svc));
@@ -626,18 +634,48 @@
     window.scrollTo({top:0,behavior:'smooth'});
   });
 
-  /* استرجاع المسودة بعد الدخول */
-  try{
-    var dr=localStorage.getItem('repair_draft_order');
-    if(dr){
-      dr=JSON.parse(dr);
-      if(dr.name) document.getElementById('customerName').value=dr.name;
-      if(dr.phone) document.getElementById('customerPhone').value=dr.phone;
-      if(dr.problem) document.getElementById('problem').value=dr.problem;
-      if(dr.addr) document.getElementById('customerAddress').value=dr.addr;
-      if(dr.service && !qs) pickService(dr.service);
+  /* ===== المسودة: تتنفذ مرة واحدة بس، ومتتنقلش بين الحسابات ===== */
+  function clearDrafts(){
+    try{
+      localStorage.removeItem('repair_draft_order');
+      localStorage.removeItem('repair_pref_tech');
+      localStorage.removeItem('repair_pref_tech_id');
+    }catch(e){}
+  }
+  (async function bootDraft(){
+    var sbD = (typeof supabaseClient!=='undefined') ? supabaseClient : window.supabaseClient;
+    var sess = null;
+    try{ if(sbD && sbD.auth){ var rd = await sbD.auth.getSession(); sess = rd && rd.data ? rd.data.session : null; } }catch(e){}
+
+    /* لو حد تاني سجل دخول على نفس المتصفح: امسح أي بقايا من الحساب القديم */
+    var prevUid = '';
+    try{ prevUid = localStorage.getItem('repair_uid') || ''; }catch(e){}
+    if(sess){
+      if(prevUid && prevUid !== sess.user.id) clearDrafts();
+      try{ localStorage.setItem('repair_uid', sess.user.id); }catch(e){}
     }
-  }catch(err){}
+
+    var raw = null;
+    try{ raw = localStorage.getItem('repair_draft_order'); }catch(e){}
+    if(!raw) return;
+
+    var dr = null;
+    try{ dr = JSON.parse(raw); }catch(e){ dr = null; }
+    if(!dr || typeof dr !== 'object'){ clearDrafts(); return; }
+
+    /* مسودة قديمة (أكتر من ساعة) أو مسودة حساب تاني: تتشال ومش بتترجع */
+    if(dr.ts && (Date.now() - Number(dr.ts)) > 60*60*1000){ clearDrafts(); return; }
+    if(dr.uid && sess && dr.uid !== sess.user.id){ clearDrafts(); return; }
+
+    if(dr.name)    document.getElementById('customerName').value = dr.name;
+    if(dr.phone)   document.getElementById('customerPhone').value = dr.phone;
+    if(dr.problem) document.getElementById('problem').value = dr.problem;
+    if(dr.addr)    document.getElementById('customerAddress').value = dr.addr;
+    if(dr.service && !qs) pickService(dr.service);
+
+    /* اتنفذت خلاص — تتشال فورًا عشان متظهرش تاني في حساب تاني */
+    try{ localStorage.removeItem('repair_draft_order'); }catch(e){}
+  })();
 })();
 </script>
 

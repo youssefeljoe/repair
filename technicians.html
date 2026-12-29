@@ -334,40 +334,7 @@ function render() {
 
     var body = document.createElement('div');
     body.className = 'tm-body';
-    if (t.code) {
-      var cd = document.createElement('div');
-      cd.className = 'tm-code';
-      cd.setAttribute('data-code', codeDigits(t.code));
-      cd.style.cssText = 'display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#9A93B0;font-weight:700;letter-spacing:.5px;margin:1px 0 2px;cursor:pointer;-webkit-user-select:none;user-select:none;';
-      cd.appendChild(document.createTextNode('ID ' + codeDigits(t.code)));
-      var cpb = document.createElement('button');
-      cpb.type = 'button';
-      cpb.className = 'tm-code-cp';
-      cpb.innerHTML = AC_ICON;
-      cpb.title = 'انسخ';
-      cpb.setAttribute('aria-label', 'انسخ الـ ID');
-      cpb.style.cssText = 'background:none;border:none;padding:0;margin:0;display:inline-flex;align-items:center;cursor:pointer;color:#9A93B0;';
-      cpb.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        codeCopy(cpb, t.code);
-      });
-      cd.appendChild(cpb);
-      cd.addEventListener('dblclick', function (e) {
-        e.preventDefault(); e.stopPropagation();
-        codeCopy(cpb, t.code);
-      });
-      (function (host, btn, code) {
-        var tmr = null;
-        host.addEventListener('touchstart', function () {
-          tmr = setTimeout(function () { codeCopy(btn, code); }, 550);
-        }, { passive: true });
-        ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) {
-          host.addEventListener(ev, function () { if (tmr) { clearTimeout(tmr); tmr = null; } }, { passive: true });
-        });
-      })(cd, cpb, t.code);
-      body.appendChild(cd);
-    }
+    /* كود الحساب (ID) اتشال من الكروت — بيظهر جوه البروفايل بس */
 
     var parts = [];
     if (!t.__admin && sort === 'near' && nearScore(t) > 0) {
