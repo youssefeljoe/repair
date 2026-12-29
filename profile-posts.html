@@ -455,6 +455,7 @@ function devErr(e) {
   }
   function vbadge(el, verified, role, uid) {
     if (!verified || !window.vrfPaint) return;
+    if (el && el.setAttribute) { el.setAttribute('data-vrf-uid', String(uid || '')); el.setAttribute('data-vrf-role', String(role || 'customer')); }
     var r = role || 'customer';
     /* الإدارة والمشرفين ليهم العلامة الذهبية — بنسأل vrfRoleFor بالـuid */
     if (uid && window.vrfRoleFor) { try { r = window.vrfRoleFor(String(uid), r) || r; } catch (e) {} }
@@ -557,6 +558,14 @@ function devErr(e) {
       likeBtn.className = 'p-btn' + (on ? ' on' : '');
     }
     setLike(likeN, false);
+    /* هل أنا عملت لايك قبل كده؟ — من غير السؤال ده القلب مبيتلونش والضغط بيعمل تكرار */
+    if (me && sb) {
+      try {
+        sb.from('post_likes').select('post_id').eq('post_id', p.id).eq('user_id', me.id).limit(1).then(function (r) {
+          if (r && !r.error && r.data && r.data.length) setLike(likeN, true);
+        }, function () {});
+      } catch (e) {}
+    }
     likeBtn.addEventListener('click', function () {
       if (!me) { alert('سجّل دخول عشان تعمل لايك.'); return; }
       var on = likeBtn.classList.contains('on');
@@ -1003,6 +1012,7 @@ function devErr(e) {
   }
   function badge(el, verified, role, uid) {
     if (!verified || !window.vrfPaint) return;
+    if (el && el.setAttribute) { el.setAttribute('data-vrf-uid', String(uid || '')); el.setAttribute('data-vrf-role', String(role || 'customer')); }
     var r = role || 'customer';
     if (uid && window.vrfRoleFor) { try { r = window.vrfRoleFor(String(uid), r) || r; } catch (e) {} }
     try { window.vrfPaint(el, r, 'sm'); } catch (e) {}
@@ -1369,6 +1379,42 @@ function devErr(e) {
     if (!window.TBFeed) return;
     await window.TBFeed.reload();
   }
+
+  /* ===== العلامة الذهبية للإدارة =====
+     vrfRoleFor مبيعرفش مين من الإدارة غير بعد ما يسأل السيرفر، فالعلامة الأولى
+     بتطلع عادية. هنا بنجمع كل الأيديهات اللي على الشاشة، نسأل مرة واحدة، ونعيد الرسم. */
+  var _staffBusy = false;
+  function repaintStaffBadges() {
+    if (_staffBusy || !window.vrfStaffFetch || !window.vrfRoleFor || !window.vrfPaint) return;
+    var els = [].slice.call(document.querySelectorAll('[data-vrf-uid]'));
+    var ids = [];
+    els.forEach(function (e) { var u = e.getAttribute('data-vrf-uid'); if (u && ids.indexOf(u) < 0) ids.push(u); });
+    if (!ids.length) return;
+    _staffBusy = true;
+    window.vrfStaffFetch(ids).then(function () {
+      els.forEach(function (e) {
+        var u = e.getAttribute('data-vrf-uid');
+        var base = e.getAttribute('data-vrf-role') || 'customer';
+        if (!u) return;
+        var r = base;
+        try { r = window.vrfRoleFor(u, base) || base; } catch (x) {}
+        if (e.getAttribute('data-vrf-done') === r) return;
+        e.setAttribute('data-vrf-done', r);
+        try { window.vrfPaint(e, r, 'sm'); } catch (x) {}
+      });
+      _staffBusy = false;
+    }, function () { _staffBusy = false; });
+  }
+  window.addEventListener('repair:badge-ready', repaintStaffBadges);
+  setTimeout(repaintStaffBadges, 700);
+  setTimeout(repaintStaffBadges, 2000);
+  try {
+    var _feedHost = document.getElementById('feed');
+    if (_feedHost && window.MutationObserver) {
+      var _mo = new MutationObserver(function () { repaintStaffBadges(); });
+      _mo.observe(_feedHost, { childList: true, subtree: true });
+    }
+  } catch (e) {}
 
   /* الدور: العرض متاح للفني والمركز والفني الحر بس — العميل بوست عادي بس.
      الشرط على الدور (accounts.role + عضوية الفنيين/المراكز) مش على بيانات البروفايل. */
