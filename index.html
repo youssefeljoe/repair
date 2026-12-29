@@ -4234,7 +4234,11 @@ function pickOther() {
   function startOfferOrder(o) {
     var owner = offerOwner(o);
     try {
-      localStorage.setItem('repair_draft_order', JSON.stringify({ problem: offerOrderText(o) }));
+      /* بنبعت سياق العرض بس — مش بنحط كلام العرض في خانة «اكتب مشكلتك» */
+      localStorage.setItem('repair_offer_ctx', JSON.stringify({
+        id: String(o.id || ''), title: String(o.title || ''), discount: String(o.discount || ''),
+        service: String(o.service || '').trim(), owner: owner, name: String(o.publisher_name || ''), ts: Date.now()
+      }));
       if (owner) {
         localStorage.setItem('repair_pref_tech_id', owner);
         localStorage.setItem('repair_pref_tech', String(o.publisher_name || ''));

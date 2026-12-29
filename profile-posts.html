@@ -868,12 +868,8 @@ function devErr(e) {
   function startOfferOrder(o) {
     var owner = offerOwner(o);
     var svc = String(o.service || '').trim();
-    var body = String(o.body || '').trim();
-    var prob = body || ('عرض: ' + String(o.title || 'عرض'));
     try {
-      localStorage.setItem('repair_draft_order', JSON.stringify({
-        problem: prob, service: svc, ts: Date.now(), uid: me ? String(me.id) : ''
-      }));
+      /* مش بنحط كلام العرض في خانة «اكتب مشكلتك» — سياق العرض لوحده كفاية */
       localStorage.setItem('repair_offer_ctx', JSON.stringify({
         id: String(o.id || ''), title: String(o.title || ''), discount: String(o.discount || ''),
         service: svc, owner: owner, name: String(o.publisher_name || ''), ts: Date.now()
@@ -901,19 +897,12 @@ function devErr(e) {
     var owner = offerOwner(o);
     if (!owner) { location.href = 'index.html#contact'; return; }
     var url = 'messages.html?c=' + encodeURIComponent(owner);
+    /* المراسلة مفتوحة على طول — مش محتاجة طلب قبله */
     if (!sb || !sb.auth) { location.href = url; return; }
     sb.auth.getSession().then(function (r) {
       var ses = r && r.data ? r.data.session : null;
       if (!ses) { location.href = 'login.html?next=' + encodeURIComponent(url); return; }
-      var meId = ses.user.id;
-      sb.from('repair_requests').select('id').eq('customer_id', meId).eq('technician_id', owner).limit(1).then(function (a) {
-        if (a && !a.error && a.data && a.data.length) { location.href = url; return; }
-        sb.from('repair_requests').select('id').eq('technician_id', meId).eq('customer_id', owner).limit(1).then(function (b) {
-          if (b && !b.error && b.data && b.data.length) { location.href = url; return; }
-          if (a && a.error) { location.href = url; return; }
-          offerNote(box, 'مفيش محادثة بينكم لسه — دوس «اطلب» الأول، وأول ما الطلب يوصل لصاحب العرض الشات بيفتح.');
-        }, function () { location.href = url; });
-      }, function () { location.href = url; });
+      location.href = url;
     }, function () { location.href = url; });
   }
 

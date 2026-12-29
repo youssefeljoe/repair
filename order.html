@@ -505,6 +505,10 @@
     var known=ALL.some(function(x){ return x.v===qs; });
     if(!known){ var o=document.createElement('option'); o.value=qs; o.textContent=qs; sel.appendChild(o); }
     pickService(qs);
+    /* جاي من صفحة الخدمات والخدمة متحددة خلاص: مفيش اقتراحات ولا شرائح */
+    closeSug();
+    chipsBox.style.display = 'none';
+    filterIn.value = '';
   }
 
   /* ===== جاي من عرض؟ الخدمة والخصم والربط بيتظبطوا لوحدهم ===== */
