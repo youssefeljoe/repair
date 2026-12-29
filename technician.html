@@ -703,6 +703,9 @@
       <button type="button" class="tech-tab" id="tabMine" data-pane="paneMine">
         طلباتي <span class="tab-count" id="tabMineCount">0</span>
       </button>
+      <button type="button" class="tech-tab" id="tabOffers" data-pane="paneOffers">
+        العروض <span class="tab-count" id="tabOffersCount">0</span>
+      </button>
     </div>
 
     <section class="requests pane" id="paneAvailable">
@@ -721,6 +724,10 @@
       <div id="mineList">جاري التحميل...</div>
     </section>
 
+    <section class="requests pane" id="paneOffers">
+      <div id="offersBox">جاري التحميل...</div>
+    </section>
+
   </main>
 
   <div class="photo-modal" id="photoModal">
@@ -731,6 +738,7 @@
   <script src="supabase-js.min.js"></script>
   <script src="supabase-config.js"></script>
   <script src="verify-badge.js"></script>
+  <script src="offer-requests.js"></script>
   <script src="technician.js"></script>
 
   <script src="live.js"></script>

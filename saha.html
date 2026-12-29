@@ -88,6 +88,10 @@
 .of-title { display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#2E115E; flex-wrap:wrap; }
 .of-badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#F3EDFF; color:#3F1676; }
 .of-badge.is-new { background:#f49b36; color:#fff; }
+/* ===== علامة «جاي من عرض» — الكلاس الوحيد بتاع العلامة ===== */
+.of-offerflag { flex:0 0 auto; font-size:10.5px; font-weight:800; color:#7C2D12; background:#FFEDD5; border:1px solid #FDC38A; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+/* ملاحظة صغيرة في مودال الطلب (التوجيه / الموافقة) */
+.ofm-note { background:#F5F1FF; border:1px solid #E4D8FB; color:#4A2A87; font-size:12.5px; font-weight:700; border-radius:11px; padding:10px 12px; margin-top:14px; line-height:1.85; }
 .of-sub2 { font-size:12px; color:#8A83A3; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .of-title { flex-wrap:nowrap; overflow:hidden; }
 .of-title > span.of-dev { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -143,6 +147,9 @@ body.ofm-lock { overflow:hidden; }
 #ordersFeed.saha .of-row .of-body { width:100%; min-width:0; }
 #ordersFeed.saha .of-chev { display:none; }
 #ordersFeed.saha .of-title { font-size:13.5px; }
+/* علامة العرض: لو النص طويل (عرض مركز) تنزل سطر لوحدها بدل ما تتقطع */
+#ordersFeed.saha .of-title { flex-wrap:wrap; overflow:visible; }
+#ordersFeed.saha .of-offerflag { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 #ordersFeed.saha .of-name { font-size:12.5px; }
 #ordersFeed.saha .of-sub2 { white-space:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
 #ordersFeed.saha .of-meta { font-size:11px; font-weight:700; color:#A29BB5; margin-top:5px; }
@@ -298,6 +305,13 @@ body.ofm-lock { overflow:hidden; }
   var COLS_OLD  = 'id, customer_id, device_type, problem, governorate, status, created_at';
   var COLS_TABLE = 'id, device_type, problem, governorate, status, created_at, technician_id';
   var MAX = 60;
+
+  /* ===== علامة طلب العرض =====
+     شكل العلامة ونصها لسه مؤقتين: الكلاس في CSS اسمه .of-offerflag،
+     والنص في OFFER_FLAG_TEXT اللي تحت ده — تغييرهم بيغيّر العلامة في كل حتة. */
+  var OFFER_FLAG_TEXT = 'جاي من عرض';
+  var OFFER_META = {};          /* id الطلب -> بيانات العرض والتوجيه */
+  var OFFER_RPC_DEAD = false;   /* ملف الـSQL لسه ماتنفذش */
   var NEW_MS = 5 * 60 * 1000;
   /* العرض العام الآمن (من غير موبايل/عنوان). لو لسه مش موجود نرجع للعرض القديم وبعده للجدول */
   var src = 'public_saha_orders';
@@ -372,6 +386,39 @@ body.ofm-lock { overflow:hidden; }
 
   function byDate(a, b) {
     return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0);
+  }
+
+  /* ===== طلبات العروض =====
+     بنجيبها من دالة public_offer_orders (آمنة: من غير موبايل ولا عنوان).
+     لو الدالة لسه مش موجودة، الساحة بتشتغل زي الأول بالظبط. */
+  function offerFlagText(om) {
+    if (!om) return OFFER_FLAG_TEXT;
+    if (om.publisher_type === 'center' && om.center_name) {
+      return OFFER_FLAG_TEXT + ' مركز ' + om.center_name;
+    }
+    return OFFER_FLAG_TEXT;
+  }
+
+  async function loadOffers() {
+    if (OFFER_RPC_DEAD) return [];
+    try {
+      var res = await supabaseClient.rpc('public_offer_orders');
+      if (res && res.error) { OFFER_RPC_DEAD = true; return []; }
+      var list = (res && res.data) ? res.data : [];
+      var meta = {}, out = [];
+      list.forEach(function (o) {
+        if (!o || !o.id) return;
+        meta[String(o.id)] = o;
+        out.push({
+          id: o.id, customer_id: o.customer_id, device_type: o.device_type, problem: o.problem,
+          governorate: o.governorate, city: o.city, status: o.status, created_at: o.created_at,
+          customer_name: o.customer_name, customer_avatar: o.customer_avatar,
+          customer_verified: o.customer_verified
+        });
+      });
+      OFFER_META = meta;
+      return out;
+    } catch (e) { return []; }
   }
 
   /* ترتيب الفني: تخصصه الأول، بعدين محافظته، بعدين الأحدث.
@@ -472,6 +519,14 @@ body.ofm-lock { overflow:hidden; }
     dev.className = 'of-dev';
     dev.textContent = String(r.device_type || 'طلب صيانة');
     top.appendChild(dev);
+    /* علامة العرض — بتظهر لكل اللي بيشوفوا الساحة */
+    var om = OFFER_META[String(r.id)];
+    if (om) {
+      var flag = document.createElement('span');
+      flag.className = 'of-offerflag';
+      flag.textContent = offerFlagText(om);
+      top.appendChild(flag);
+    }
     /* شيلنا شارة «مفتوح/جديد» — كانت بتغطي على نوع الجهاز في الموبايل */
     if (isSpec || isNear) {
       var mineTag = document.createElement('span');
@@ -834,6 +889,9 @@ body.ofm-lock { overflow:hidden; }
       MY_OPEN = (data || []).filter(function (r) { return isMine(r) && isOpen(r); }).length;
       rows = [];
       merge(data);
+      /* طلبات العروض: بتتضاف لنفس القايمة (وبتظهر معلّمة) */
+      var offerRows = await loadOffers();
+      if (offerRows.length) merge(offerRows);
       render();
     } catch (e) {}
   }
@@ -913,6 +971,9 @@ body.ofm-lock { overflow:hidden; }
   function takeJob(r, btn) {
     if (!ME) return;
     if (isMine(r)) { toast('ده طلبك انت — مينفعش تقبله.'); return; }
+    /* طلب جاي من عرض وفني تاني غير صاحبه: بيبعت طلب لصاحب العرض بدل ما ياخده */
+    var om = OFFER_META[String(r.id)];
+    if (om && om.route === 'claim') { claimJob(r, btn); return; }
     btn.disabled = true;
     btn.textContent = 'جاري القبول…';
     Promise.resolve(supabaseClient.from('repair_requests')
@@ -928,6 +989,14 @@ body.ofm-lock { overflow:hidden; }
             toast('ده طلبك انت — مينفعش تقبله.');
             drop(r.id);
             closeModal();
+            return;
+          }
+          if (String(res.error.message || '').indexOf('offer_center_only') !== -1) {
+            toast('الطلب ده تابع لمركز — فنيين المركز هما اللي بيقبلوه.');
+            return;
+          }
+          if (String(res.error.message || '').indexOf('offer_owner_approval_required') !== -1) {
+            claimJob(r, btn);
             return;
           }
           toast('مش عارفين نقبل الطلب دلوقتي — جرّب تاني.');
@@ -952,6 +1021,46 @@ body.ofm-lock { overflow:hidden; }
       });
   }
 
+  /* طلب عرض من صاحب عرض تاني: بنبعت طلب لصاحب العرض (offer_claim_create) */
+  function claimJob(r, btn) {
+    if (!ME) return;
+    btn.disabled = true;
+    btn.textContent = 'جاري الإرسال…';
+    Promise.resolve(supabaseClient.rpc('offer_claim_create', { p_request_id: String(r.id) }))
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'قبول الطلب';
+        if (res && res.error) {
+          toast('مش عارفين نبعت الطلب لصاحب العرض دلوقتي — جرّب تاني.');
+          return;
+        }
+        var out = (res && res.data) || null;
+        var err = (out && typeof out === 'object') ? String(out.error || '') : '';
+        if (err === 'taken') {
+          toast('فني تاني سبقك على الطلب ده.');
+          drop(r.id);
+          closeModal();
+          refresh();
+          return;
+        }
+        if (err === 'self') { toast('ده طلبك انت — مينفعش تقبله.'); return; }
+        if (err === 'owner') { toast('ده عرضك انت — تقدر تقبله على طول من غير موافقة.'); return; }
+        if (out && out.ok) {
+          if (OFFER_META[String(r.id)]) OFFER_META[String(r.id)].my_claim_status = 'pending';
+          closeModal();
+          toast('طلبك راح لصاحب العرض — هيتوافق عليه ويجيلك إشعار.');
+          refresh();
+          return;
+        }
+        toast('مش عارفين نبعت الطلب لصاحب العرض دلوقتي — جرّب تاني.');
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'قبول الطلب';
+        toast('مش عارفين نبعت الطلب دلوقتي — جرّب تاني.');
+      });
+  }
+
   function openModal(r) {
     buildModal();
     var cid = r.customer_id ? String(r.customer_id) : '';
@@ -972,6 +1081,10 @@ body.ofm-lock { overflow:hidden; }
       ['وقت الطلب', ago(r.created_at) || '—'],
       ['الحالة', 'مفتوح ومستني فني']
     ];
+    var om = OFFER_META[String(r.id)];
+    if (om) {
+      lines.push(['العرض', (om.offer_title || 'عرض') + (om.offer_discount ? ' · ' + om.offer_discount : '')]);
+    }
     var html = '';
     lines.forEach(function (l) {
       html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>';
@@ -980,7 +1093,22 @@ body.ofm-lock { overflow:hidden; }
       /* صاحب الطلب: مفيش زرار قبول على طلبه — يتابعه من «طلباتي» */
       html += '<div class="ofm-cta"><a class="a2" href="customer.html">تابع طلبك في «طلباتي»</a></div>';
     } else if (ME) {
-      html += '<div class="ofm-cta"><button type="button" class="a1" id="ofmAccept">قبول الطلب</button><a class="a2" href="technician.html">لوحة طلباتي</a></div>';
+      var dash = '<a class="a2" href="technician.html">لوحة طلباتي</a>';
+      var acceptBtn = '<button type="button" class="a1" id="ofmAccept">قبول الطلب</button>';
+      if (!om) {
+        html += '<div class="ofm-cta">' + acceptBtn + dash + '</div>';
+      } else if (om.route === 'claim' && om.my_claim_status === 'pending') {
+        html += '<div class="ofm-note">انت طلبت الطلب ده من صاحب العرض ومستني موافقته. لو وافق هيجيلك إشعار وهتلاقيه في «طلباتي».</div>';
+        html += '<div class="ofm-cta">' + dash + '</div>';
+      } else if (om.route === 'center_wait') {
+        html += '<div class="ofm-note">الطلب ده جاي من عرض مركز ' + esc(om.center_name || '') + ' — فنيين المركز هما اللي بيقبلوه.' + (om.pending_count ? ' فيه ' + om.pending_count + ' فني طالبينه.' : '') + '</div>';
+      } else if ((om.route === 'claim' || om.route === 'center') && !specMatch(r.device_type)) {
+        html += '<div class="ofm-note">الطلب ده لتخصص تاني — بيقبله الفنيين اللي تخصصهم «' + esc(r.device_type || '') + '».</div>';
+      } else if (om.route === 'none') {
+        html += '<div class="ofm-cta"><a class="a2" href="login.html">سجّل دخول كفني عشان تقبل الطلب</a></div>';
+      } else {
+        html += '<div class="ofm-cta">' + acceptBtn + dash + '</div>';
+      }
     } else if (ME_CUST) {
       /* عميل مسجّل: بيشوف الطلب وبياناته وبس — مفيش «أنا فني» ولا قبول طلب */
     } else {

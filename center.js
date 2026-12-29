@@ -90,7 +90,7 @@ function baseUrl() {
 /* ---------------- التنقل بين الخانات ---------------- */
 (function () {
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.adm-tab'));
-  var PANELS = ['overview', 'techs', 'orders', 'newreq', 'profile', 'account'];
+  var PANELS = ['overview', 'techs', 'orders', 'newreq', 'offers', 'profile', 'account'];
 
   function show(name) {
     tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.panel === name); });
@@ -615,6 +615,11 @@ async function loadAll() {
   await loadNewReqs();
   await loadOrders();
   renderOverview();
+
+  /* خانة «العروض»: طلبات عروض المركز + اللي فني من برّه طلبه وعايز موافقة */
+  try {
+    if (window.OfferRequests) window.OfferRequests.mount({ boxId: 'offersBox', countId: 'offersBadge' });
+  } catch (e) {}
   renderBell();
   await loadCenterLogo();
 }

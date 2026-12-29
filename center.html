@@ -242,6 +242,7 @@
     <button type="button" class="adm-tab" data-panel="techs">الفنيين <span class="acc-badge" id="pendTechBadge"></span></button>
     <button type="button" class="adm-tab" data-panel="orders">طلبات الفنيين</button>
     <button type="button" class="adm-tab" data-panel="newreq">الطلبات الجديدة</button>
+    <button type="button" class="adm-tab" data-panel="offers">العروض <span class="acc-badge" id="offersBadge"></span></button>
     <button type="button" class="adm-tab" data-panel="profile">ملف المركز</button>
     <button type="button" class="adm-tab" data-panel="account">حسابي</button>
   </aside>
@@ -330,6 +331,13 @@
       <div id="newReqList"><div class="empty">جاري التحميل...</div></div>
     </section>
 
+    <!-- ================= العروض ================= -->
+    <section class="adm-panel" id="panel-offers">
+      <h2 class="adm-h">العروض</h2>
+      <p class="adm-sub">طلبات العروض اللي جاية من عروض مركزك. فنيين مركزك بيقبلوا على طول من غير موافقة؛ ولو فني من برّه المركز طلب ياخد طلب، هيظهرلك هنا بـ«موافق» و«رفض».</p>
+      <div id="offersBox"><div class="empty">جاري التحميل...</div></div>
+    </section>
+
     <!-- ================= ملف المركز ================= -->
     <section class="adm-panel" id="panel-profile">
       <h2 class="adm-h">ملف المركز</h2>
@@ -406,6 +414,7 @@
 
 <script src="supabase-js.min.js"></script>
 <script src="supabase-config.js"></script>
+<script src="offer-requests.js"></script>
 <script src="center.js"></script>
 <script src="topbar.js" defer></script>
 <script src="live.js"></script>

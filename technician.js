@@ -81,6 +81,7 @@ let mySpec = '';
 let myName = '';
 let myGov = '';
 let myCity = '';
+let myCenter = '';   // لو الفني تابع لمركز — عروض المركز بتتوجّه لفنيينه
 let MYID = '';
 let MY_REQS = [];
 let OFFERED_REQS = [];   // طلبات المركز وجّهها للفني ده — بتظهر إشعار في الجرس
@@ -268,6 +269,16 @@ function buildCard(req, withAccept, userId) {
     card.appendChild(mine);
   }
 
+  /* طلب جاي من عرض مركز الفني ده — بيظهرله في «موجّهة ليّ» */
+  if (withAccept && myCenter && String(req.offered_by_center || '') === String(myCenter)) {
+    const cr = document.createElement('span');
+    cr.className = 'mine-tag';
+    cr.textContent = 'جاي من عرض مركزك';
+    cr.style.background = '#FFEDD5';
+    cr.style.color = '#7C2D12';
+    card.appendChild(cr);
+  }
+
   /* الطلب موجّه للفني ده؟ العلامة دي بتظهر للفني المعيّن بس — أي فني تاني
      بيشوف الطلب عادي من غير أي إشارة إنه موجّه لحد */
   if (isDirectedTo(req, userId)) {
@@ -397,6 +408,34 @@ async function acceptRequest(id, userId, btn) {
 
   if (error) {
     setBusy(false);
+    /* طلب جاي من عرض: مش بيتقبل على طول — لازم موافقة صاحب العرض */
+    const emsg = String((error && error.message) || '');
+    if (emsg.indexOf('offer_owner_approval_required') !== -1) {
+      try {
+        const cr = await supabaseClient.rpc('offer_claim_create', { p_request_id: String(id) });
+        const out = (cr && cr.data) || null;
+        if (cr && !cr.error && out && out.ok) {
+          alert('الطلب ده جاي من عرض — بعتنا طلب لصاحب العرض وهو اللي بيوافق. هتلاقي الحالة في تاب «العروض».');
+        } else if (out && out.error === 'taken') {
+          alert('فني تاني سبقك على الطلب ده.');
+        } else {
+          alert('الطلب ده جاي من عرض ومحتاج موافقة صاحب العرض.');
+        }
+      } catch (e) {}
+      btn.disabled = false;
+      btn.textContent = 'قبول الطلب';
+      await loadRequests(userId);
+      syncOpenCard();
+      return;
+    }
+    if (emsg.indexOf('offer_center_only') !== -1) {
+      alert('الطلب ده جاي من عرض مركز — فنيين المركز بس هما اللي بيقبلوه.');
+      btn.disabled = false;
+      btn.textContent = 'قبول الطلب';
+      await loadRequests(userId);
+      syncOpenCard();
+      return;
+    }
     if (errKind(error) === 'self') {
       alert('ده طلبك انت — مينفعش تقبله.');
       await loadRequests(userId);
@@ -609,14 +648,16 @@ async function loadRequests(userId) {
     return String(r.customer_id || '') !== String(userId);
   });
 
-  // الموجّه ليّ: المركز وجّههولي (offered_to = أنا)
+  // الموجّه ليّ: المركز وجّههولي (offered_to = أنا) أو طلب جاي من عرض مركز بيتي
   const offered = free.filter(function (r) {
-    return String(r.offered_to || '') === String(userId);
+    if (String(r.offered_to || '') === String(userId)) return true;
+    return !!(myCenter && String(r.offered_by_center || '') === String(myCenter));
   });
 
   // الباقي: يتقسم قريب مني / عام
   const open = free.filter(function (r) {
-    return String(r.offered_to || '') !== String(userId);
+    if (String(r.offered_to || '') === String(userId)) return false;
+    return !(myCenter && String(r.offered_by_center || '') === String(myCenter));
   });
   const nearby = open.filter(isNearMe);
   const general = open.filter(function (r) { return !isNearMe(r); });
@@ -654,6 +695,7 @@ async function loadRequests(userId) {
 /* live.js بيستخدم الدالة دي بدل ما يعمل reload للصفحة كل شوية */
 window.repairSoftRefresh = function () {
   if (TECH_BUSY) return Promise.resolve(false);
+  try { if (window.OfferRequests) window.OfferRequests.refresh(); } catch (e) {}
   return loadRequests(MYID).then(function () { return true; });
 };
 
@@ -725,7 +767,7 @@ async function ensurePush() {
   try {
     const t = await supabaseClient
       .from('technicians')
-      .select('full_name, specialty, governorate, city')
+      .select('full_name, specialty, governorate, city, center_id')
       .eq('user_id', user.id)
       .maybeSingle();
     if (!t.error && t.data) {
@@ -733,6 +775,7 @@ async function ensurePush() {
       myName = t.data.full_name || '';
       myGov = t.data.governorate || '';
       myCity = t.data.city || '';
+      myCenter = t.data.center_id ? String(t.data.center_id) : '';
       const hello = document.getElementById('techHello');
       if (hello) {
         hello.textContent = 'أهلاً ' + (t.data.full_name || '') +
@@ -750,6 +793,14 @@ async function ensurePush() {
 
   await loadRequests(user.id);
   ensurePush();
+
+  /* خانة «العروض»: طلبات عروضي + اللي فني تاني طلبه وعايز موافقتي */
+  try {
+    if (window.OfferRequests) window.OfferRequests.mount({ boxId: 'offersBox', countId: 'tabOffersCount' });
+  } catch (e) {}
+  try {
+    if (String(location.hash || '').indexOf('offers') !== -1) openTab('tabOffers');
+  } catch (e) {}
 })();
 
 // ---------- تسجيل خروج ----------
