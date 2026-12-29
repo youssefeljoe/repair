@@ -551,6 +551,9 @@ footer {
 .hb-txt{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1 1 auto}
 .hb-chip{display:inline-flex;width:fit-content;background:linear-gradient(120deg,#FBBF24,#F49B36);color:#3F1676;font-size:10px;font-weight:900;padding:4px 10px;border-radius:999px}
 .hb-name{display:block;font-size:25px;line-height:1.18;font-weight:900;color:#fff;overflow-wrap:anywhere}
+/* لافتة «فني متفوق» جنب اسم الفني في الرائج */
+.hb-name .tt-lbl{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:8px;background:linear-gradient(120deg,#FBBF24,#F49B36);color:#3F1676;font-size:10.5px;font-weight:900;padding:4px 10px;border-radius:999px;line-height:1.4;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+@media (max-width:380px){.hb-name .tt-lbl{font-size:9.5px;padding:3px 8px;margin-inline-start:6px}}
 .hb-meta{font-size:12px;color:rgba(255,255,255,.8);font-weight:700}
 .hb-cta{margin-top:2px;font-size:11.5px;font-weight:900;color:#FBBF24}
 .hb-media{flex:0 0 auto;width:clamp(120px,42%,172px);aspect-ratio:16/9;height:auto;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);box-shadow:0 10px 24px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#fff}

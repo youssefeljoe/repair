@@ -4351,7 +4351,15 @@ function pickOther() {
     return arr.slice(k).concat(arr.slice(0, k));
   }
 
-  /* كارت الفني: تاج «الفني المتفوق» أو «أعلى كفاءة» */
+  /* ===== الفني المتفوق: بيتغيّر كل ٤٨ ساعة من نقطة ثابتة =====
+     النقطة الثابتة هي اللي بتخلي كل الناس تشوف نفس الفني في نفس الوقت.
+     الأفضل إن السيرفر هو اللي يحسبها (featured_slot في trending_techs)،
+     والحساب ده احتياطي لو الـ view لسه مش متعمل في الداتا. */
+  var ROT_EPOCH = Date.UTC(2026, 10, 30, 22, 0, 0); /* ١ ديسمبر ٢٠٢٦ ١٢ بالليل بتوقيت القاهرة */
+  var ROT_MS = 48 * 60 * 60 * 1000;
+  function rotSlot() { return Math.floor((Date.now() - ROT_EPOCH) / ROT_MS); }
+
+  /* كارت الفني في الرائج: كل فني ظاهر بياخد لافتة «فني متفوق» — مش الأعلى بس */
   function techCard(t, r) {
     var a = document.createElement('a');
     a.className = 'rt-card rt-tech';
@@ -4363,9 +4371,7 @@ function pickOther() {
     var avg = r ? Number(r.avg) || 0 : 0;
     var n = r ? Number(r.n) || 0 : 0;
     var done = Number(r && r.done) || Number(t.done_count) || 0;
-    var tag = '';
-    if (avg >= 4.5 && n >= 3) tag = '<span class="tagtop">الفني المتفوق</span>';
-    else if (done >= 5 || n >= 8) tag = '<span class="tagtop v2">أعلى كفاءة</span>';
+    var tag = '<span class="tagtop">فني متفوق</span>';
     var spec = String(t.specialty || '').split(/[،,]/)[0].trim();
     var loc = String(t.governorate || t.city || '').trim();
     var sub = [spec, loc].filter(Boolean).join(' · ') || 'فني صيانة';
@@ -4388,55 +4394,77 @@ function pickOther() {
       var r = await liveOffers(c, '*', 14, 'trending');
       if (r && !r.error && Array.isArray(r.data)) offers = r.data.filter(live);
 
-      /* الفنيين المتفوقين */
-      var techs = [], ratings = {};
+      /* الفنيين المتفوقين — الترتيب والنزول بيتحسبوا في الداتا (view: trending_techs) */
+      var techItems = [], slot = null;
       try {
-        var tr = await c.from('public_techs')
-          .select('id,full_name,photo_url,specialty,governorate,city,verified,is_active')
-          .eq('is_active', true).limit(40);
-        if (tr && !tr.error && Array.isArray(tr.data)) techs = tr.data;
-      } catch (e) {}
-      try {
-        var st = await c.from('public_tech_stats').select('technician_id,avg_rating,ratings_count,done_count').limit(200);
-        if (st && !st.error && Array.isArray(st.data)) {
-          st.data.forEach(function (x) {
-            ratings[String(x.technician_id)] = { avg: Number(x.avg_rating) || 0, n: Number(x.ratings_count) || 0, done: Number(x.done_count) || 0 };
+        var tq = await c.from('trending_techs')
+          .select('id,full_name,photo_url,specialty,governorate,city,verified,avg_rating,ratings_count,done_count,score,rank_no,featured_slot')
+          .order('rank_no', { ascending: true }).limit(24);
+        if (tq && !tq.error && Array.isArray(tq.data) && tq.data.length) {
+          techItems = tq.data.map(function (x) {
+            return { t: x, r: { avg: Number(x.avg_rating) || 0, n: Number(x.ratings_count) || 0, done: Number(x.done_count) || 0 } };
           });
+          slot = Number(tq.data[0].featured_slot);
         }
       } catch (e) {}
-      if (!Object.keys(ratings).length) {
-        var rs = await loadRatings();
-        ratings = avgMap(rs);
+
+      /* لو الـ view لسه مش متعمل في الداتا، منكسرش الصفحة: نفس الطريقة القديمة */
+      if (!techItems.length) {
+        var techs = [], ratings = {};
+        try {
+          var tr = await c.from('public_techs')
+            .select('id,full_name,photo_url,specialty,governorate,city,verified,is_active')
+            .eq('is_active', true).limit(40);
+          if (tr && !tr.error && Array.isArray(tr.data)) techs = tr.data;
+        } catch (e) {}
+        try {
+          var st = await c.from('public_tech_stats').select('technician_id,avg_rating,ratings_count,done_count').limit(200);
+          if (st && !st.error && Array.isArray(st.data)) {
+            st.data.forEach(function (x) {
+              ratings[String(x.technician_id)] = { avg: Number(x.avg_rating) || 0, n: Number(x.ratings_count) || 0, done: Number(x.done_count) || 0 };
+            });
+          }
+        } catch (e) {}
+        if (!Object.keys(ratings).length) {
+          var rs = await loadRatings();
+          ratings = avgMap(rs);
+        }
+        techItems = techs
+          .filter(function (t) { return ratings[String(t.id)] && (ratings[String(t.id)].n >= 1 || ratings[String(t.id)].done >= 1); })
+          .sort(function (a, b) {
+            var ra = ratings[String(a.id)], rb = ratings[String(b.id)];
+            var sa = (ra.avg * 10) + (ra.done * 0.6) + (ra.n * 0.3);
+            var sb = (rb.avg * 10) + (rb.done * 0.6) + (rb.n * 0.3);
+            return sb - sa;
+          })
+          .slice(0, 12)
+          .map(function (t) { return { t: t, r: ratings[String(t.id)] }; });
       }
 
-      /* ترتيب الفنيين: الأعلى تقييمًا الأول، واليوم بيدور عشان ميبقاش نفس الناس كل يوم */
-      var techItems = techs
-        .filter(function (t) { return ratings[String(t.id)] && (ratings[String(t.id)].n >= 1 || ratings[String(t.id)].done >= 1); })
-        .sort(function (a, b) {
-          var ra = ratings[String(a.id)], rb = ratings[String(b.id)];
-          var sa = (ra.avg * 10) + (ra.done * 0.6) + (ra.n * 0.3);
-          var sb = (rb.avg * 10) + (rb.done * 0.6) + (rb.n * 0.3);
-          return sb - sa;
-        })
-        .slice(0, 12);
-
+      /* الفني المتفوق = اللي دوره في الترتيب دلوقتي، وبعده باقي الترتيب */
       var seed = daySeed();
       var offerList = rotate(offers, seed).slice(0, 6);
-      var techList = rotate(techItems, seed + 3).slice(0, 4);
+      /* الفني المتفوق بيلف على أفضل ١٠ في الترتيب — مش على القائمة كلها
+         عشان الرائج ما يوصلش لفني ضعيف في الآخر */
+      var curSlot = (slot === null || !isFinite(slot)) ? rotSlot() : slot;
+      var pool = techItems.slice(0, 10);
+      var fi = pool.length ? ((curSlot % pool.length) + pool.length) % pool.length : 0;
+      var techList = pool.slice(fi).concat(pool.slice(0, fi)).slice(0, 4);
 
-      /* نخلطهم: عرض · فني · عرض · عرض · فني … */
+      /* نخلطهم: الفني المتفوق الأول، وبعده عرض · عرض · فني … */
       var mixed = [], oi = 0, ti = 0;
+      if (techList.length) { mixed.push({ k: 't', v: techList[ti].t, r: techList[ti].r }); ti++; }
       while (oi < offerList.length || ti < techList.length) {
         if (oi < offerList.length) mixed.push({ k: 'o', v: offerList[oi++] });
         if (oi < offerList.length) mixed.push({ k: 'o', v: offerList[oi++] });
-        if (ti < techList.length) mixed.push({ k: 't', v: techList[ti++] });
+        if (ti < techList.length) { mixed.push({ k: 't', v: techList[ti].t, r: techList[ti].r }); ti++; }
       }
       if (!mixed.length) return;
 
       box.innerHTML = '';
       mixed.slice(0, 9).forEach(function (it) {
         if (it.k === 'o') box.appendChild(offerCard(it.v));
-        else box.appendChild(techCard(it.v, ratings[String(it.v.id)]));
+        else box.appendChild(techCard(it.v, it.r));
       });
       sec.hidden = false;
     } catch (e) {}
@@ -4954,7 +4982,9 @@ function pickOther() {
           +'</span></span>';
         return a;
       }
-      var chip=d.tag||(d.tech?'فني':'عرض');
+      /* الفني: اللافتة جنب الاسم · العرض: الشيب فوق زي ما هو */
+      var chip=d.tech?'':(d.tag||'عرض');
+      var lbl=(d.tech&&d.tag)?'<span class="tt-lbl">'+esc(d.tag)+'</span>':'';
       var metaHtml='';
       if(d.pub && !d.tech){
         var bb=(d.verified&&window.vrfHtml)?window.vrfHtml(false,d.role||'admin','sm',true):'';
@@ -4963,8 +4993,8 @@ function pickOther() {
         metaHtml='<small class="hb-meta">'+esc(d.meta)+'</small>';
       }
       a.innerHTML='<div class="hb-txt">'
-        +'<span class="hb-chip">'+chip+'</span>'
-        +'<b class="hb-name"><span class="hb-nm">'+nameWithBadge(d)+'</span></b>'
+        +(chip?'<span class="hb-chip">'+chip+'</span>':'')
+        +'<b class="hb-name"><span class="hb-nm">'+nameWithBadge(d)+'</span>'+lbl+'</b>'
         +metaHtml
         +'<span class="hb-cta">اعرف أكتر &#8249;</span>'
         +'</div>'
