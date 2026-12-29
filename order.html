@@ -549,6 +549,12 @@
 
   offerBanner();
   if(OFFER && OFFER.service) setService(OFFER.service);
+  /* جاي من عرض: مفيش اقتراحات ولا شرايح خدمات — التخصص جاي مع العرض */
+  if(OFFER){
+    closeSug();
+    chipsBox.style.display = 'none';
+    filterIn.value = '';
+  }
 
   /* ====== الصور جوه خانة الوصف ====== */
   document.getElementById('addImgBtn').addEventListener('click', function(){ fileIn.click(); });
