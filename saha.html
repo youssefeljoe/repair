@@ -88,6 +88,10 @@
 .of-title { display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; color:#2E115E; flex-wrap:wrap; }
 .of-badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#F3EDFF; color:#3F1676; }
 .of-badge.is-new { background:#f49b36; color:#fff; }
+/* ===== علامة «جاي من عرض» — الكلاس الوحيد بتاع العلامة ===== */
+.of-offerflag { flex:0 0 auto; font-size:10.5px; font-weight:800; color:#7C2D12; background:#FFEDD5; border:1px solid #FDC38A; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+/* ملاحظة صغيرة في مودال الطلب (التوجيه / الموافقة) */
+.ofm-note { background:#F5F1FF; border:1px solid #E4D8FB; color:#4A2A87; font-size:12.5px; font-weight:700; border-radius:11px; padding:10px 12px; margin-top:14px; line-height:1.85; }
 .of-sub2 { font-size:12px; color:#8A83A3; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .of-title { flex-wrap:nowrap; overflow:hidden; }
 .of-title > span.of-dev { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -143,6 +147,9 @@ body.ofm-lock { overflow:hidden; }
 #ordersFeed.saha .of-row .of-body { width:100%; min-width:0; }
 #ordersFeed.saha .of-chev { display:none; }
 #ordersFeed.saha .of-title { font-size:13.5px; }
+/* علامة العرض: لو النص طويل (عرض مركز) تنزل سطر لوحدها بدل ما تتقطع */
+#ordersFeed.saha .of-title { flex-wrap:wrap; overflow:visible; }
+#ordersFeed.saha .of-offerflag { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 #ordersFeed.saha .of-name { font-size:12.5px; }
 #ordersFeed.saha .of-sub2 { white-space:normal; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
 #ordersFeed.saha .of-meta { font-size:11px; font-weight:700; color:#A29BB5; margin-top:5px; }
@@ -298,6 +305,13 @@ body.ofm-lock { overflow:hidden; }
   var COLS_OLD  = 'id, customer_id, device_type, problem, governorate, status, created_at';
   var COLS_TABLE = 'id, device_type, problem, governorate, status, created_at, technician_id';
   var MAX = 60;
+
+  /* ===== علامة طلب العرض =====
+     شكل العلامة ونصها لسه مؤقتين: الكلاس في CSS اسمه .of-offerflag،
+     والنص في OFFER_FLAG_TEXT اللي تحت ده — تغييرهم بيغيّر العلامة في كل حتة. */
+  var OFFER_FLAG_TEXT = 'جاي من عرض';
+  var OFFER_META = {};          /* id الطلب -> بيانات العرض والتوجيه */
+  var OFFER_RPC_DEAD = false;   /* ملف الـSQL لسه ماتنفذش */
   var NEW_MS = 5 * 60 * 1000;
   /* العرض العام الآمن (من غير موبايل/عنوان). لو لسه مش موجود نرجع للعرض القديم وبعده للجدول */
   var src = 'public_saha_orders';
@@ -374,6 +388,39 @@ body.ofm-lock { overflow:hidden; }
     return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0);
   }
 
+  /* ===== طلبات العروض =====
+     بنجيبها من دالة public_offer_orders (آمنة: من غير موبايل ولا عنوان).
+     لو الدالة لسه مش موجودة، الساحة بتشتغل زي الأول بالظبط. */
+  function offerFlagText(om) {
+    if (!om) return OFFER_FLAG_TEXT;
+    if (om.publisher_type === 'center' && om.center_name) {
+      return OFFER_FLAG_TEXT + ' مركز ' + om.center_name;
+    }
+    return OFFER_FLAG_TEXT;
+  }
+
+  async function loadOffers() {
+    if (OFFER_RPC_DEAD) return [];
+    try {
+      var res = await supabaseClient.rpc('public_offer_orders');
+      if (res && res.error) { OFFER_RPC_DEAD = true; return []; }
+      var list = (res && res.data) ? res.data : [];
+      var meta = {}, out = [];
+      list.forEach(function (o) {
+        if (!o || !o.id) return;
+        meta[String(o.id)] = o;
+        out.push({
+          id: o.id, customer_id: o.customer_id, device_type: o.device_type, problem: o.problem,
+          governorate: o.governorate, city: o.city, status: o.status, created_at: o.created_at,
+          customer_name: o.customer_name, customer_avatar: o.customer_avatar,
+          customer_verified: o.customer_verified
+        });
+      });
+      OFFER_META = meta;
+      return out;
+    } catch (e) { return []; }
+  }
+
   /* ترتيب الفني: تخصصه الأول، بعدين محافظته، بعدين الأحدث.
      مفيش إخفاء لحاجة — الطلبات البعيدة بتفضل موجودة وبتبان بعده. */
   var MY_SPEC = '', MY_GOV = '';
@@ -426,7 +473,6 @@ body.ofm-lock { overflow:hidden; }
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'of-row' + (fresh(String(r.id)) ? ' is-new' : '');
-    btn.setAttribute('data-nrid', String(r.id || ''));
 
     /* ===== فوق: الصورة + اسم العميل جانب بعض ===== */
     var head = document.createElement('div');
@@ -473,6 +519,14 @@ body.ofm-lock { overflow:hidden; }
     dev.className = 'of-dev';
     dev.textContent = String(r.device_type || 'طلب صيانة');
     top.appendChild(dev);
+    /* علامة العرض — بتظهر لكل اللي بيشوفوا الساحة */
+    var om = OFFER_META[String(r.id)];
+    if (om) {
+      var flag = document.createElement('span');
+      flag.className = 'of-offerflag';
+      flag.textContent = offerFlagText(om);
+      top.appendChild(flag);
+    }
     /* شيلنا شارة «مفتوح/جديد» — كانت بتغطي على نوع الجهاز في الموبايل */
     if (isSpec || isNear) {
       var mineTag = document.createElement('span');
@@ -637,6 +691,81 @@ body.ofm-lock { overflow:hidden; }
     mBody.appendChild(wrap);
 
     var canWrite = !!(ME || ME_CUST);
+    var MYID = MY_UID || ME || ME_CUST || '';
+    var replyTo = null;                 /* {id, name} — خانة واحدة للتعليق والرد */
+    var chip = null, chipTxt = null, ta = null, formBox = null;
+
+    /* ===== لايك التعليقات والردود ===== */
+    var LIKES = {}, LIKES_OK = false;
+
+    function likeInfo(id) {
+      var k = String(id);
+      return LIKES[k] || (LIKES[k] = { n: 0, mine: false });
+    }
+
+    function paintLike(btn, info) {
+      btn.innerHTML = '<svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;fill:' +
+        (info.mine ? '#5B13D5' : 'none') + ';stroke:' + (info.mine ? '#5B13D5' : '#8A83A3') +
+        ';stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20.8 8.6c0 5.4-8.8 10.6-8.8 10.6S3.2 14 3.2 8.6a4.6 4.6 0 0 1 8.8-1.7 4.6 4.6 0 0 1 8.8 1.7z"></path></svg>' +
+        '<span style="margin-inline-start:4px">' + (info.n > 0 ? info.n : 'إعجاب') + '</span>';
+      btn.style.color = info.mine ? '#5B13D5' : '#8A83A3';
+    }
+
+    function loadLikes(ids) {
+      LIKES = {};
+      LIKES_OK = false;
+      if (!ids.length) return Promise.resolve();
+      return Promise.resolve(supabaseClient.from('req_comment_likes').select('comment_id,user_id').in('comment_id', ids).limit(1000))
+        .then(function (r) {
+          if (!r || r.error) return;
+          LIKES_OK = true;
+          (r.data || []).forEach(function (x) {
+            var e = likeInfo(x.comment_id);
+            e.n++;
+            if (MYID && String(x.user_id) === String(MYID)) e.mine = true;
+          });
+        })
+        .catch(function () {});
+    }
+
+    function toggleLike(id, btn) {
+      if (!MYID) { toast('سجّل دخول عشان تعمل لايك.'); return; }
+      var k = String(id);
+      var info = likeInfo(k);
+      btn.disabled = true;
+      var wasOn = !!info.mine;
+      function done(ok, nextOn) {
+        btn.disabled = false;
+        if (!ok) { toast('مش عارفين نحفظ اللايك — جرّب تاني.'); return; }
+        info.mine = nextOn;
+        info.n = Math.max(0, info.n + (nextOn ? 1 : 0) - (wasOn && !nextOn ? 1 : 0));
+        paintLike(btn, info);
+      }
+      if (wasOn) {
+        Promise.resolve(supabaseClient.from('req_comment_likes').delete().eq('comment_id', k).eq('user_id', MYID))
+          .then(function (r) { done(!r || !r.error, false); })
+          .catch(function () { done(false); });
+      } else {
+        Promise.resolve(supabaseClient.from('req_comment_likes').insert([{ comment_id: k, user_id: MYID }]))
+          .then(function (r) { done(!r || !r.error, true); })
+          .catch(function () { done(false); });
+      }
+    }
+
+    /* ===== وضع الرد: نفس الخانة بتتحول رد ===== */
+    function setReply(c) {
+      if (c && c.id) {
+        replyTo = { id: c.id, name: c.name || 'التعليق' };
+        if (chip) { chip.style.display = 'flex'; chipTxt.textContent = 'بترد على ' + replyTo.name; }
+        if (ta) ta.placeholder = 'اكتب رد على ' + replyTo.name + '…';
+      } else {
+        replyTo = null;
+        if (chip) { chip.style.display = 'none'; chipTxt.textContent = ''; }
+        if (ta) ta.placeholder = 'اكتب تعليق…';
+      }
+      try { if (ta) ta.focus(); } catch (e) {}
+      try { if (formBox) formBox.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
 
     function cmRow(c, depth, parentName) {
       var row = document.createElement('div');
@@ -684,84 +813,65 @@ body.ofm-lock { overflow:hidden; }
       box.appendChild(hd2);
       box.appendChild(bd);
 
+      var foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;align-items:center;gap:14px;margin-top:3px';
+
       if (canWrite) {
         var rp = document.createElement('button');
         rp.type = 'button';
         rp.textContent = 'رد';
-        rp.style.cssText = 'border:none;background:none;color:#5B13D5;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:3px 0 0';
-        rp.addEventListener('click', function () {
-          var open = box.querySelector('.cm-rf');
-          if (open) { open.remove(); return; }
-          var f = document.createElement('div');
-          f.className = 'cm-rf';
-          f.style.cssText = 'display:flex;gap:6px;margin-top:6px';
-          var t2 = document.createElement('input');
-          t2.type = 'text';
-          t2.maxLength = 500;
-          t2.placeholder = 'اكتب رد على ' + (c.name || 'التعليق') + '…';
-          t2.style.cssText = 'flex:1;min-width:0;padding:7px 9px;border:1px solid #DCD2F5;border-radius:9px;font-family:inherit;font-size:12.5px';
-          var b2 = document.createElement('button');
-          b2.type = 'button';
-          b2.className = 'a1';
-          b2.textContent = 'رد';
-          b2.style.cssText = 'padding:6px 14px;font-size:12px;white-space:nowrap';
-          f.appendChild(t2);
-          f.appendChild(b2);
-          box.appendChild(f);
-          try { t2.focus(); } catch (e) {}
-          b2.addEventListener('click', function () {
-            var v = String(t2.value || '').trim();
-            if (!v) return;
-            b2.disabled = true;
-            b2.textContent = '…';
-            Promise.resolve(supabaseClient.rpc('public_add_req_comment', { p_request_id: req.id, p_body: v, p_parent: c.id }))
-              .then(function (res) {
-                b2.disabled = false;
-                b2.textContent = 'رد';
-                if (res && res.error) { toast('مش عارفين نحفظ الرد — جرّب تاني.'); return; }
-                load();
-              })
-              .catch(function () {
-                b2.disabled = false;
-                b2.textContent = 'رد';
-                toast('مش عارفين نحفظ الرد — جرّب تاني.');
-              });
-          });
-        });
-        box.appendChild(rp);
+        rp.style.cssText = 'border:none;background:none;color:#5B13D5;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:0';
+        rp.addEventListener('click', function () { setReply(c); });
+        foot.appendChild(rp);
       }
+
+      if (LIKES_OK) {
+        var lb = document.createElement('button');
+        lb.type = 'button';
+        lb.style.cssText = 'display:inline-flex;align-items:center;border:none;background:none;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:0;color:#8A83A3';
+        paintLike(lb, likeInfo(c.id));
+        lb.addEventListener('click', function () { toggleLike(c.id, lb); });
+        foot.appendChild(lb);
+      }
+
+      if (foot.childNodes.length) box.appendChild(foot);
 
       row.appendChild(av);
       row.appendChild(box);
       return row;
     }
 
+    function renderList(data) {
+      listEl.innerHTML = '';
+      if (!data.length) {
+        var em = document.createElement('div');
+        em.style.cssText = 'font-size:12.5px;color:#8A83A3;padding:6px 0';
+        em.textContent = 'لسه مفيش تعليقات.';
+        listEl.appendChild(em);
+        return;
+      }
+      var roots = [], kids = {}, ids = {};
+      data.forEach(function (c) { ids[String(c.id)] = true; });
+      data.forEach(function (c) {
+        var pid = c.parent_id ? String(c.parent_id) : '';
+        if (pid && ids[pid]) { (kids[pid] = kids[pid] || []).push(c); }
+        else { roots.push(c); }
+      });
+      roots.forEach(function (c) {
+        listEl.appendChild(cmRow(c, 0));
+        (kids[String(c.id)] || []).forEach(function (rep) { listEl.appendChild(cmRow(rep, 1, c.name || 'التعليق')); });
+      });
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+
     function load() {
       Promise.resolve(supabaseClient.rpc('public_req_comments', { p_request_id: req.id }))
         .then(function (res) {
           var data = (res && !res.error && res.data) ? res.data : [];
-          listEl.innerHTML = '';
-          if (!data.length) {
-            var em = document.createElement('div');
-            em.style.cssText = 'font-size:12.5px;color:#8A83A3;padding:6px 0';
-            em.textContent = 'لسه مفيش تعليقات.';
-            listEl.appendChild(em);
-            return;
-          }
-          /* شجرة: التعليقات الأساسية الأول، وتحت كل واحد ردوده */
-          var roots = [], kids = {}, ids = {};
-          data.forEach(function (c) { ids[String(c.id)] = true; });
-          data.forEach(function (c) {
-            var pid = c.parent_id ? String(c.parent_id) : '';
-            if (pid && ids[pid]) { (kids[pid] = kids[pid] || []).push(c); }
-            else { roots.push(c); }
-          });
-          roots.forEach(function (c) {
-            listEl.appendChild(cmRow(c, 0));
-            (kids[String(c.id)] || []).forEach(function (rep) { listEl.appendChild(cmRow(rep, 1, c.name || 'التعليق')); });
-          });
-          listEl.scrollTop = listEl.scrollHeight;
+          var ids = data.map(function (c) { return String(c.id); });
+          return loadLikes(ids).then(function () { return data; });
         })
+        .then(function (data) { renderList(data || []); })
         .catch(function () {});
     }
     load();
@@ -769,41 +879,63 @@ body.ofm-lock { overflow:hidden; }
     if (!canWrite) return;   /* الزائر بيقرأ بس */
 
     var form = document.createElement('div');
-    form.style.cssText = 'display:flex;gap:8px;align-items:flex-end;margin-top:8px';
-    var ta = document.createElement('textarea');
+    form.style.cssText = 'margin-top:8px';
+    formBox = form;
+
+    chip = document.createElement('div');
+    chip.style.cssText = 'display:none;align-items:center;gap:8px;background:#F3EDFF;border:1px solid #E4D8FB;color:#481A8F;border-radius:9px;padding:5px 9px;font-size:11.5px;font-weight:800;margin-bottom:6px';
+    chipTxt = document.createElement('span');
+    chipTxt.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    var chipX = document.createElement('button');
+    chipX.type = 'button';
+    chipX.textContent = 'إلغاء';
+    chipX.style.cssText = 'border:none;background:none;color:#5B13D5;font-family:inherit;font-weight:800;font-size:11.5px;cursor:pointer;padding:0';
+    chipX.addEventListener('click', function () { setReply(null); });
+    chip.appendChild(chipTxt);
+    chip.appendChild(chipX);
+
+    var rowIn = document.createElement('div');
+    rowIn.style.cssText = 'display:flex;gap:8px;align-items:flex-end';
+
+    ta = document.createElement('textarea');
     ta.rows = 2;
     ta.maxLength = 1000;
     ta.placeholder = 'اكتب تعليق…';
     ta.style.cssText = 'flex:1;min-height:42px;max-height:96px;padding:8px 10px;border:1px solid #DCD2F5;border-radius:10px;font-family:inherit;font-size:13px;resize:vertical';
+
     var snd = document.createElement('button');
     snd.type = 'button';
     snd.className = 'a1';
     snd.textContent = 'إرسال';
-    form.appendChild(ta);
-    form.appendChild(snd);
+
+    rowIn.appendChild(ta);
+    rowIn.appendChild(snd);
+    form.appendChild(chip);
+    form.appendChild(rowIn);
     wrap.appendChild(form);
 
     snd.addEventListener('click', function () {
       var txt = String(ta.value || '').trim();
       if (!txt) return;
+      var parent = replyTo ? replyTo.id : null;
       snd.disabled = true;
       snd.textContent = '…';
-      Promise.resolve(supabaseClient.rpc('public_add_req_comment', { p_request_id: req.id, p_body: txt, p_parent: null }))
+      Promise.resolve(supabaseClient.rpc('public_add_req_comment', { p_request_id: req.id, p_body: txt, p_parent: parent }))
         .then(function (res) {
           snd.disabled = false;
           snd.textContent = 'إرسال';
-          if (res && res.error) { toast('مش عارفين نحفظ التعليق — جرّب تاني.'); return; }
+          if (res && res.error) { toast(parent ? 'مش عارفين نحفظ الرد — جرّب تاني.' : 'مش عارفين نحفظ التعليق — جرّب تاني.'); return; }
           ta.value = '';
+          setReply(null);
           load();
         })
         .catch(function () {
           snd.disabled = false;
           snd.textContent = 'إرسال';
-          toast('مش عارفين نحفظ التعليق — جرّب تاني.');
+          toast(parent ? 'مش عارفين نحفظ الرد — جرّب تاني.' : 'مش عارفين نحفظ التعليق — جرّب تاني.');
         });
     });
   }
-
   function merge(incoming) {
     incoming.forEach(function (r) {
       var id = String(r.id);
@@ -835,6 +967,9 @@ body.ofm-lock { overflow:hidden; }
       MY_OPEN = (data || []).filter(function (r) { return isMine(r) && isOpen(r); }).length;
       rows = [];
       merge(data);
+      /* طلبات العروض: بتتضاف لنفس القايمة (وبتظهر معلّمة) */
+      var offerRows = await loadOffers();
+      if (offerRows.length) merge(offerRows);
       render();
     } catch (e) {}
   }
@@ -914,6 +1049,9 @@ body.ofm-lock { overflow:hidden; }
   function takeJob(r, btn) {
     if (!ME) return;
     if (isMine(r)) { toast('ده طلبك انت — مينفعش تقبله.'); return; }
+    /* طلب جاي من عرض وفني تاني غير صاحبه: بيبعت طلب لصاحب العرض بدل ما ياخده */
+    var om = OFFER_META[String(r.id)];
+    if (om && om.route === 'claim') { claimJob(r, btn); return; }
     btn.disabled = true;
     btn.textContent = 'جاري القبول…';
     Promise.resolve(supabaseClient.from('repair_requests')
@@ -929,6 +1067,14 @@ body.ofm-lock { overflow:hidden; }
             toast('ده طلبك انت — مينفعش تقبله.');
             drop(r.id);
             closeModal();
+            return;
+          }
+          if (String(res.error.message || '').indexOf('offer_center_only') !== -1) {
+            toast('الطلب ده تابع لمركز — فنيين المركز هما اللي بيقبلوه.');
+            return;
+          }
+          if (String(res.error.message || '').indexOf('offer_owner_approval_required') !== -1) {
+            claimJob(r, btn);
             return;
           }
           toast('مش عارفين نقبل الطلب دلوقتي — جرّب تاني.');
@@ -953,6 +1099,46 @@ body.ofm-lock { overflow:hidden; }
       });
   }
 
+  /* طلب عرض من صاحب عرض تاني: بنبعت طلب لصاحب العرض (offer_claim_create) */
+  function claimJob(r, btn) {
+    if (!ME) return;
+    btn.disabled = true;
+    btn.textContent = 'جاري الإرسال…';
+    Promise.resolve(supabaseClient.rpc('offer_claim_create', { p_request_id: String(r.id) }))
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = 'قبول الطلب';
+        if (res && res.error) {
+          toast('مش عارفين نبعت الطلب لصاحب العرض دلوقتي — جرّب تاني.');
+          return;
+        }
+        var out = (res && res.data) || null;
+        var err = (out && typeof out === 'object') ? String(out.error || '') : '';
+        if (err === 'taken') {
+          toast('فني تاني سبقك على الطلب ده.');
+          drop(r.id);
+          closeModal();
+          refresh();
+          return;
+        }
+        if (err === 'self') { toast('ده طلبك انت — مينفعش تقبله.'); return; }
+        if (err === 'owner') { toast('ده عرضك انت — تقدر تقبله على طول من غير موافقة.'); return; }
+        if (out && out.ok) {
+          if (OFFER_META[String(r.id)]) OFFER_META[String(r.id)].my_claim_status = 'pending';
+          closeModal();
+          toast('طلبك راح لصاحب العرض — هيتوافق عليه ويجيلك إشعار.');
+          refresh();
+          return;
+        }
+        toast('مش عارفين نبعت الطلب لصاحب العرض دلوقتي — جرّب تاني.');
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = 'قبول الطلب';
+        toast('مش عارفين نبعت الطلب دلوقتي — جرّب تاني.');
+      });
+  }
+
   function openModal(r) {
     buildModal();
     var cid = r.customer_id ? String(r.customer_id) : '';
@@ -973,6 +1159,10 @@ body.ofm-lock { overflow:hidden; }
       ['وقت الطلب', ago(r.created_at) || '—'],
       ['الحالة', 'مفتوح ومستني فني']
     ];
+    var om = OFFER_META[String(r.id)];
+    if (om) {
+      lines.push(['العرض', (om.offer_title || 'عرض') + (om.offer_discount ? ' · ' + om.offer_discount : '')]);
+    }
     var html = '';
     lines.forEach(function (l) {
       html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>';
@@ -981,7 +1171,22 @@ body.ofm-lock { overflow:hidden; }
       /* صاحب الطلب: مفيش زرار قبول على طلبه — يتابعه من «طلباتي» */
       html += '<div class="ofm-cta"><a class="a2" href="customer.html">تابع طلبك في «طلباتي»</a></div>';
     } else if (ME) {
-      html += '<div class="ofm-cta"><button type="button" class="a1" id="ofmAccept">قبول الطلب</button><a class="a2" href="technician.html">لوحة طلباتي</a></div>';
+      var dash = '<a class="a2" href="technician.html">لوحة طلباتي</a>';
+      var acceptBtn = '<button type="button" class="a1" id="ofmAccept">قبول الطلب</button>';
+      if (!om) {
+        html += '<div class="ofm-cta">' + acceptBtn + dash + '</div>';
+      } else if (om.route === 'claim' && om.my_claim_status === 'pending') {
+        html += '<div class="ofm-note">انت طلبت الطلب ده من صاحب العرض ومستني موافقته. لو وافق هيجيلك إشعار وهتلاقيه في «طلباتي».</div>';
+        html += '<div class="ofm-cta">' + dash + '</div>';
+      } else if (om.route === 'center_wait') {
+        html += '<div class="ofm-note">الطلب ده جاي من عرض مركز ' + esc(om.center_name || '') + ' — فنيين المركز هما اللي بيقبلوه.' + (om.pending_count ? ' فيه ' + om.pending_count + ' فني طالبينه.' : '') + '</div>';
+      } else if ((om.route === 'claim' || om.route === 'center') && !specMatch(r.device_type)) {
+        html += '<div class="ofm-note">الطلب ده لتخصص تاني — بيقبله الفنيين اللي تخصصهم «' + esc(r.device_type || '') + '».</div>';
+      } else if (om.route === 'none') {
+        html += '<div class="ofm-cta"><a class="a2" href="login.html">سجّل دخول كفني عشان تقبل الطلب</a></div>';
+      } else {
+        html += '<div class="ofm-cta">' + acceptBtn + dash + '</div>';
+      }
     } else if (ME_CUST) {
       /* عميل مسجّل: بيشوف الطلب وبياناته وبس — مفيش «أنا فني» ولا قبول طلب */
     } else {

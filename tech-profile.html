@@ -479,8 +479,8 @@
 
   function cmtRow(c, me, canReply, isStaff, onReply, onHide, onDelete, likeInfo, onLike) {
     var item = node('div', 'cmt-item');
-    if (c && c.id) item.setAttribute('data-cid', String(c.id));
     if (c && c.id) item.setAttribute('data-nc', String(c.id));
+    if (c && c.id) item.setAttribute('data-cid', String(c.id));
 
     var top = node('div', 'cmt-top');
     var av = node('span', 'cmt-av');
@@ -953,7 +953,6 @@
 
 <style id="tbFeedCss">
 /* ===== بوستات البروفايل: لايك · تعليق · كارت العرض ===== */
-#tbPostsFeed .post { margin-bottom: 0; }
 .tb-feed { display: flex; flex-direction: column; gap: 14px; }
 .tb-feed .post { background: #fff; border: 1px solid #EDE7FB; border-radius: 16px; padding: 14px; margin: 0; box-shadow: 0 6px 18px rgba(76,29,149,.05); }
 .tb-feed .p-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -993,16 +992,25 @@
 .tb-feed .p-cmt.open { display: block; }
 .tb-feed .c-row { display: flex; gap: 8px; margin-bottom: 8px; }
 .tb-feed .c-row.c-kid { margin-inline-start: 26px; }
-.tb-feed .c-reply { border: none; background: none; color: #6B4FA8; font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 4px 0 0; cursor: pointer; }
+.tb-feed .c-reply { border: none; background: none; color: #6B4FA8; font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 2px 0; cursor: pointer; }
 .tb-feed .c-av { width: 30px; height: 30px; border-radius: 50%; background: #F3EDFF; color: #3F1676; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; overflow: hidden; flex: 0 0 auto; }
 .tb-feed .c-av img { width: 100%; height: 100%; object-fit: cover; }
 .tb-feed .c-body { background: #FAF7FF; border-radius: 10px; padding: 7px 10px; font-size: 13px; line-height: 1.6; color: #22153D; min-width: 0; }
 .tb-feed .c-body b { font-size: 12px; color: #3F1676; display: block; margin-bottom: 2px; }
 .tb-feed .c-body div { white-space: pre-wrap; word-break: break-word; }
-.tb-feed .c-form { display: flex; gap: 8px; margin-top: 6px; }
+.tb-feed .c-form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.tb-feed .c-form-row { display: flex; gap: 8px; }
 .tb-feed .c-form input { flex: 1; border: 1px solid #E4DBF7; border-radius: 10px; padding: 9px 11px; font-family: inherit; font-size: 13px; }
 .tb-feed .c-form input:focus { outline: none; border-color: #3F1676; }
 .tb-feed .c-form button { border: none; background: #3F1676; color: #fff; border-radius: 10px; padding: 0 16px; font-family: inherit; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+.tb-feed .c-replying { display: flex; align-items: center; gap: 8px; background: #F3EDFF; border: 1px solid #E4D8FB; color: #3F1676; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 800; }
+.tb-feed .c-replying span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-feed .c-cancel { border: none; background: none; color: #6B4FA8; font-family: inherit; font-weight: 800; font-size: 11.5px; padding: 0; cursor: pointer; }
+.tb-feed .c-foot { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.tb-feed .c-like { display: inline-flex; align-items: center; gap: 5px; border: none; background: none; color: #6B6480; font-family: inherit; font-weight: 800; font-size: 11.5px; padding: 2px 0; cursor: pointer; }
+.tb-feed .c-like.on { color: #3F1676; }
+.tb-feed .c-like svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tb-feed .c-like.on svg { fill: #3F1676; stroke: #3F1676; }
 .tb-feed .tb-posts-empty { color: #8A83A3; font-size: 13px; padding: 6px 2px; text-align: center; }
 </style>
 <script id="tbFeedJs">
@@ -1053,6 +1061,18 @@
     if (!verified || !window.vrfPaint) return;
     try { window.vrfPaint(el, role || 'customer', 'sm'); } catch (e) {}
   }
+  /* خدمات العرض: ممكن تكون أكتر من واحدة (١ لـ٣) */
+  function offerServices(o) {
+    var a = [];
+    if (o && Array.isArray(o.services)) {
+      a = o.services.filter(function (x) { return x != null && String(x).trim() !== ''; })
+                    .map(function (x) { return String(x).trim(); });
+    }
+    if (!a.length && o && o.service != null && String(o.service).trim() !== '') {
+      a = [String(o.service).trim()];
+    }
+    return a.slice(0, 3);
+  }
   function discLabel(v) {
     var d = String(v || '').trim();
     if (!d) return '';
@@ -1081,6 +1101,8 @@
     return true;
   }
   function offerMine(o) { return !!(me && offerOwner(o) === String(me.id)); }
+  /* الفاتح ده صاحب البروفايل نفسه؟ (مش بيعرض أزرار «اطلب» على بروفايله) */
+  function isMyProfile() { return !!(me && S.owner && String(me.id) === String(S.owner)); }
   function offerBelongs(o) {
     if (S.owner && offerOwner(o) === String(S.owner)) return true;
     if (S.centerId && String(o.publisher_id || '') === String(S.centerId)) return true;
@@ -1099,36 +1121,43 @@
   }
 
   /* ---------- تحميل البوستات ---------- */
+  /* الأول: الفيو اللي بيربط كل بوست بمين يشوفه في بروفايله
+     (بوست عرض المركز بيظهر عند فنيين المركز كمان) — ولو لسه مش متعمل، بنرجع للي قبله */
   function loadPosts(owner) {
     if (!sb || !owner) return Promise.resolve([]);
-    /* الأول: الفيو اللي فيه رقم العرض (بعد تشغيل الـSQL) */
-    return sb.from('public_posts_offers').select('*').eq('author_id', owner)
-      .order('created_at', { ascending: false }).limit(40)
+    return sb.from('public_profile_posts').select('*').eq('profile_id', owner)
+      .order('created_at', { ascending: false }).limit(60)
       .then(function (r) {
         if (r && !r.error) return r.data || [];
-        return sb.from('public_posts').select('*').eq('author_id', owner)
-          .order('created_at', { ascending: false }).limit(40)
+        return sb.from('public_posts_offers').select('*').eq('author_id', owner)
+          .order('created_at', { ascending: false }).limit(60)
           .then(function (r2) {
             if (r2 && !r2.error) return r2.data || [];
-            return sb.from('public_posts').select('*')
-              .order('created_at', { ascending: false }).limit(300)
+            return sb.from('public_posts').select('*').eq('author_id', owner)
+              .order('created_at', { ascending: false }).limit(40)
               .then(function (r3) {
-                if (r3 && !r3.error && r3.data) {
-                  return r3.data.filter(function (p) { return String(p.author_id) === String(owner); });
-                }
-                return [];
+                if (r3 && !r3.error) return r3.data || [];
+                return sb.from('public_posts').select('*')
+                  .order('created_at', { ascending: false }).limit(300)
+                  .then(function (r4) {
+                    if (r4 && !r4.error && r4.data) {
+                      return r4.data.filter(function (p) { return String(p.author_id) === String(owner); });
+                    }
+                    return [];
+                  }, function () { return []; });
               }, function () { return []; });
           }, function () { return []; });
       }, function () { return []; });
   }
 
   /* ---------- تحميل العروض بتاعة صاحب البروفايل ---------- */
-  function loadOffers() {
+  function loadOffers(keep) {
     if (!sb) return Promise.resolve([]);
     return sb.from('offers').select('*').order('created_at', { ascending: false }).limit(200)
       .then(function (r) {
         var rows = (r && !r.error && r.data) ? r.data : [];
         return rows.filter(function (o) {
+          if (keep && keep[String(o.id)]) return true;   /* عرض ظاهر في الفيد (عرض المركز عند الفني) */
           if (!offerBelongs(o)) return false;
           if (offerMine(o)) return true;
           return String(o.status || '') === 'approved' && offerAlive(o);
@@ -1142,11 +1171,16 @@
 
     var likeBtn = txt('button', 'p-btn');
     likeBtn.type = 'button';
-    likeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 10.6-8.8 10.6S3.2 14 3.2 8.6a4.6 4.6 0 0 1 8.8-1.7 4.6 4.6 0 0 1 8.8 1.7z"></path></svg><span></span>';
+    likeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 10.6-8.8 10.6S3.2 14 3.2 8.6a4.6 4.6 0 0 1 8.8-1.7 4.6 4.6 0 0 1 8.8 1.7z"></path></svg><span class="p-like-n"></span>';
     var likeN = Number(p.likes_count) || 0;
     function setLike(n, on) {
       likeN = n;
-      likeBtn.querySelector('span').textContent = n > 0 ? String(n) : 'إعجاب';
+      var lkn = likeBtn.querySelector('.p-like-n');
+      if (lkn) {
+        lkn.textContent = n > 0 ? String(n) : 'إعجاب';
+        lkn.className = 'p-like-n' + (n > 0 ? ' p-like-num' : '');
+        lkn.title = n > 0 ? 'شوف مين عمل لايك' : '';
+      }
       likeBtn.className = 'p-btn' + (on ? ' on' : '');
     }
     setLike(likeN, false);
@@ -1163,6 +1197,14 @@
       } else {
         sb.from('post_likes').insert([{ post_id: p.id, user_id: me.id }]).then(function (r) { done(!r || !r.error); }, function () { done(false); });
       }
+    });
+    /* عدد اللايكات: الضغط على الرقم بيفتح ليستة اللي عملوا لايك (مش بيغيّر اللايك) */
+    var lkNum = likeBtn.querySelector('.p-like-n');
+    if (lkNum) lkNum.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (likeN <= 0) return;
+      if (window.RepairLikers && window.RepairLikers.open) window.RepairLikers.open(p.id, likeN);
     });
     acts.appendChild(likeBtn);
 
@@ -1224,7 +1266,50 @@
     }, function () { return false; });
   }
 
-  function commentRow(c, depth, onReply) {
+  /* ---------- لايك التعليقات ---------- */
+  function loadCommentLikes(ids) {
+    var out = { ready: false, map: {} };
+    if (!sb || !ids.length) return Promise.resolve(out);
+    return sb.from('post_comment_likes').select('comment_id,user_id').in('comment_id', ids).limit(1000)
+      .then(function (r) {
+        if (!r || r.error) return out;
+        out.ready = true;
+        (r.data || []).forEach(function (x) {
+          var k = String(x.comment_id);
+          var e = out.map[k] || (out.map[k] = { n: 0, mine: false });
+          e.n++;
+          if (me && String(x.user_id) === String(me.id)) e.mine = true;
+        });
+        return out;
+      }, function () { return out; });
+  }
+
+  function paintCommentLike(btn, info) {
+    btn.className = 'c-like' + (info.mine ? ' on' : '');
+    btn.querySelector('span').textContent = info.n > 0 ? String(info.n) : 'إعجاب';
+  }
+
+  function toggleCommentLike(commentId, info, btn) {
+    if (!me) { alert('سجّل دخول عشان تعمل لايك.'); return; }
+    btn.disabled = true;
+    var wasOn = !!info.mine;
+    function done(ok, nextOn) {
+      btn.disabled = false;
+      if (!ok) return;
+      info.mine = nextOn;
+      info.n = Math.max(0, info.n + (nextOn ? 1 : 0) - (wasOn && !nextOn ? 1 : 0));
+      paintCommentLike(btn, info);
+    }
+    if (wasOn) {
+      sb.from('post_comment_likes').delete().eq('comment_id', commentId).eq('user_id', me.id)
+        .then(function (r) { done(!r || !r.error, false); }, function () { done(false); });
+    } else {
+      sb.from('post_comment_likes').insert([{ comment_id: commentId, user_id: me.id }])
+        .then(function (r) { done(!r || !r.error, true); }, function () { done(false); });
+    }
+  }
+
+  function commentRow(c, depth, onReply, likeInfo, likesReady) {
     var row = txt('div', 'c-row' + (depth ? ' c-kid' : ''));
     if (c && c.id) row.setAttribute('data-nc', String(c.id));
     var a = txt('div', 'c-av');
@@ -1234,26 +1319,39 @@
     vbadge(nm, c.author_verified, 'customer');
     bd.appendChild(nm);
     bd.appendChild(txt('div', '', c.body || ''));
-    if (onReply) {
-      var rb = txt('button', 'c-reply', 'رد');
-      rb.type = 'button';
-      rb.addEventListener('click', onReply);
-      bd.appendChild(rb);
+
+    var foot = txt('div', 'c-foot');
+    var rb = txt('button', 'c-reply', 'رد');
+    rb.type = 'button';
+    rb.addEventListener('click', function () { onReply(c); });
+    foot.appendChild(rb);
+
+    if (likesReady) {
+      var info = likeInfo || { n: 0, mine: false };
+      var lb = txt('button', 'c-like');
+      lb.type = 'button';
+      lb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 10.6-8.8 10.6S3.2 14 3.2 8.6a4.6 4.6 0 0 1 8.8-1.7 4.6 4.6 0 0 1 8.8 1.7z"></path></svg><span></span>';
+      paintCommentLike(lb, info);
+      lb.addEventListener('click', function () { toggleCommentLike(c.id, info, lb); });
+      foot.appendChild(lb);
     }
+
+    bd.appendChild(foot);
     row.appendChild(a); row.appendChild(bd);
     return row;
   }
 
+  /* ---------- التعليقات: خانة واحدة للتعليق والرد ---------- */
   function renderComments(p, wrap, cmtBtn) {
     wrap.innerHTML = '';
     var list = txt('div', '');
     wrap.appendChild(list);
+    var replyTo = null;
 
     loadComments(p).then(function (data) {
       var rows = data.rows || [], links = data.links || {};
       var count = rows.length;
-      function paintCount() { cmtBtn.querySelector('span').textContent = count > 0 ? String(count) : 'تعليق'; }
-      paintCount();
+      cmtBtn.querySelector('span').textContent = count > 0 ? String(count) : 'تعليق';
 
       var byId = {};
       rows.forEach(function (c) { byId[c.id] = c; });
@@ -1264,67 +1362,79 @@
         else { top.push(c); }
       });
 
-      function replyBox(parentId, host) {
-        if (host._open) { host.innerHTML = ''; host._open = false; return; }
-        host._open = true;
+      var ids = rows.map(function (c) { return c.id; });
+      loadCommentLikes(ids).then(function (lk) {
+        var likeMap = (lk && lk.map) || {}, likesReady = !!(lk && lk.ready);
+
+        function paint(c, depth) {
+          var host = txt('div', '');
+          host.appendChild(commentRow(c, depth, setReply, likeMap[String(c.id)], likesReady));
+          list.appendChild(host);
+          (kids[c.id] || []).forEach(function (k) { paint(k, Math.min(depth + 1, 3)); });
+        }
+
+        if (!rows.length) {
+          var e = txt('div', 'p-body', 'مفيش تعليقات — اكتب أول واحد.');
+          e.style.cssText = 'font-size:12.5px;color:#8A83A3;margin:4px 0 8px';
+          list.appendChild(e);
+        }
+        top.forEach(function (c) { paint(c, 0); });
+
+        if (!me) return;
+
+        /* خانة واحدة بس: تعليق في الوضع العادي، ورد لما تدوس «رد» */
         var f = txt('div', 'c-form');
+        var chip = txt('div', 'c-replying');
+        chip.hidden = true;
+        var chipTxt = txt('span', '');
+        var cancel = txt('button', 'c-cancel', 'إلغاء');
+        cancel.type = 'button';
+        chip.appendChild(chipTxt);
+        chip.appendChild(cancel);
+
+        var row = txt('div', 'c-form-row');
         var inp = document.createElement('input');
-        inp.type = 'text'; inp.placeholder = 'اكتب رد…'; inp.maxLength = 800;
-        var b = txt('button', '', 'إرسال');
-        b.type = 'button';
-        b.addEventListener('click', function () {
-          var v = inp.value.trim();
-          if (!v) return;
-          b.disabled = true;
-          addComment(p, v, parentId).then(function (ok) {
-            if (!ok) { b.disabled = false; alert('مش عارف يعلّق دلوقتي.'); return; }
-            renderComments(p, wrap, cmtBtn);
-          });
-        });
-        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') b.click(); });
-        f.appendChild(inp); f.appendChild(b);
-        host.innerHTML = ''; host.appendChild(f);
-        inp.focus();
-      }
-
-      function paint(c, depth) {
-        var host = txt('div', '');
-        var row = commentRow(c, depth, function () {
-          var box = txt('div', 'c-form-host');
-          host.appendChild(box);
-          replyBox(c.id, box);
-        });
-        host.appendChild(row);
-        list.appendChild(host);
-        (kids[c.id] || []).forEach(function (k) { paint(k, Math.min(depth + 1, 3)); });
-      }
-
-      if (!rows.length) {
-        var e = txt('div', 'p-body', 'مفيش تعليقات — اكتب أول واحد.');
-        e.style.cssText = 'font-size:12.5px;color:#8A83A3;margin:4px 0 8px';
-        list.appendChild(e);
-      }
-      top.forEach(function (c) { paint(c, 0); });
-
-      if (me) {
-        var f = txt('div', 'c-form');
-        var inp = document.createElement('input');
-        inp.type = 'text'; inp.placeholder = 'اكتب تعليق…'; inp.maxLength = 800;
-        var b = txt('button', '', 'إرسال');
-        b.type = 'button';
-        b.addEventListener('click', function () {
-          var v = inp.value.trim();
-          if (!v) return;
-          b.disabled = true;
-          addComment(p, v, null).then(function (ok) {
-            if (!ok) { b.disabled = false; alert('مش عارف يعلّق دلوقتي.'); return; }
-            renderComments(p, wrap, cmtBtn);
-          });
-        });
-        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') b.click(); });
-        f.appendChild(inp); f.appendChild(b);
+        inp.type = 'text';
+        inp.maxLength = 800;
+        var send = txt('button', '', 'إرسال');
+        send.type = 'button';
+        row.appendChild(inp);
+        row.appendChild(send);
+        f.appendChild(chip);
+        f.appendChild(row);
         wrap.appendChild(f);
-      }
+
+        function setReply(c) {
+          if (c && c.id) {
+            replyTo = { id: c.id, name: c.author_name || 'مستخدم' };
+            chip.hidden = false;
+            chipTxt.textContent = 'بترد على ' + replyTo.name;
+            inp.placeholder = 'اكتب رد على ' + replyTo.name + '…';
+          } else {
+            replyTo = null;
+            chip.hidden = true;
+            chipTxt.textContent = '';
+            inp.placeholder = 'اكتب تعليق…';
+          }
+          try { inp.focus(); } catch (e) {}
+          try { f.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+        }
+        cancel.addEventListener('click', function () { setReply(null); });
+
+        send.addEventListener('click', function () {
+          var v = inp.value.trim();
+          if (!v) return;
+          send.disabled = true;
+          addComment(p, v, replyTo ? replyTo.id : null).then(function (ok) {
+            if (!ok) { send.disabled = false; alert('مش عارف يعلّق دلوقتي.'); return; }
+            replyTo = null;
+            renderComments(p, wrap, cmtBtn);
+          });
+        });
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') send.click(); });
+
+        setReply(null);
+      });
     });
   }
 
@@ -1433,9 +1543,10 @@
 
     if (o.body) d.appendChild(txt('div', 'p-body', o.body));
 
-    if (o.service) d.appendChild(txt('div', 'p-svc', 'الخدمة: ' + o.service));
+    var svcs = offerServices(o);
+    if (svcs.length) d.appendChild(txt('div', 'p-svc', (svcs.length > 1 ? 'الخدمات: ' : 'الخدمة: ') + svcs.join(' · ')));
 
-    if (!own) {
+    if (!own && !isMyProfile()) {
       var row = txt('div', 'p-oa');
       var askB = txt('button', 'ask', 'اطلب');
       askB.type = 'button';
@@ -1464,16 +1575,17 @@
   /* ---------- اطلب · مراسلة ---------- */
   function startOfferOrder(o) {
     var owner = offerOwner(o);
-    var svc = String(o.service || '').trim();
-    var body = String(o.body || '').trim();
-    var prob = body || ('عرض: ' + String(o.title || 'عرض'));
+    var svcs = offerServices(o);
+    var svc = svcs[0] || '';
+    /* خانة المشكلة بتفضل فاضية للعميل — تفاصيل العرض بتظهر في كارت فوقها */
     try {
       localStorage.setItem('repair_draft_order', JSON.stringify({
-        problem: prob, service: svc, ts: Date.now(), uid: me ? String(me.id) : ''
+        problem: '', service: svc, offer_id: String(o.id || ''), ts: Date.now(), uid: me ? String(me.id) : ''
       }));
       localStorage.setItem('repair_offer_ctx', JSON.stringify({
-        id: String(o.id || ''), title: String(o.title || ''), discount: String(o.discount || ''),
-        service: svc, owner: owner, name: String(o.publisher_name || ''), ts: Date.now()
+        id: String(o.id || ''), title: String(o.title || ''), body: String(o.body || ''),
+        discount: String(o.discount || ''),
+        service: svc, services: svcs, owner: owner, name: String(o.publisher_name || ''), ts: Date.now()
       }));
       if (owner) {
         localStorage.setItem('repair_pref_tech_id', owner);
@@ -1520,34 +1632,38 @@
     if (!host) return Promise.resolve();
     if (!sb) { host.innerHTML = '<div class="tb-posts-empty">محتاج نت… جرّب تحديث الصفحة.</div>'; return Promise.resolve(); }
     return getMe().then(function () {
-      var jobs = [S.offersOnly ? Promise.resolve([]) : loadPosts(S.owner), loadOffers()];
-      return Promise.all(jobs).then(function (res) {
-        var posts = res[0] || [], offers = res[1] || [];
-        var offById = {};
-        offers.forEach(function (o) { offById[String(o.id)] = o; });
-        var mirrored = {};
-        posts.forEach(function (p) { if (p.offer_id) mirrored[String(p.offer_id)] = true; });
+      var postsP = S.offersOnly ? Promise.resolve([]) : loadPosts(S.owner);
+      return postsP.then(function (posts) {
+        posts = posts || [];
+        var keep = {};
+        posts.forEach(function (p) { if (p && p.offer_id) keep[String(p.offer_id)] = 1; });
+        return loadOffers(keep).then(function (offers) {
+          var offById = {};
+          (offers || []).forEach(function (o) { offById[String(o.id)] = o; });
+          var mirrored = {};
+          posts.forEach(function (p) { if (p.offer_id) mirrored[String(p.offer_id)] = true; });
 
-        var items = [];
-        posts.forEach(function (p) {
-          if (p && p.is_active === false) return;
-          var o = p.offer_id ? offById[String(p.offer_id)] : null;
-          items.push({ t: Date.parse(p.created_at) || 0, p: p, o: o });
-        });
-        offers.forEach(function (o) {
-          if (mirrored[String(o.id)]) return;      /* متكرر — ظاهر خلاص كبوست */
-          items.push({ t: Date.parse(o.created_at) || 0, o: o });
-        });
-        items.sort(function (x, y) { return y.t - x.t; });
+          var items = [];
+          posts.forEach(function (p) {
+            if (!p || p.is_active === false) return;
+            var o = p.offer_id ? offById[String(p.offer_id)] : null;
+            items.push({ t: Date.parse(p.created_at) || 0, p: p, o: o });
+          });
+          (offers || []).forEach(function (o) {
+            if (mirrored[String(o.id)]) return;      /* متكرر — ظاهر خلاص كبوست */
+            items.push({ t: Date.parse(o.created_at) || 0, o: o });
+          });
+          items.sort(function (x, y) { return y.t - x.t; });
 
-        host.innerHTML = '';
-        if (!items.length) {
-          host.appendChild(txt('div', 'tb-posts-empty', S.empty));
-          return;
-        }
-        items.forEach(function (it) {
-          if (it.o) host.appendChild(offerEl(it.o, it.p || null));
-          else host.appendChild(postEl(it.p));
+          host.innerHTML = '';
+          if (!items.length) {
+            host.appendChild(txt('div', 'tb-posts-empty', S.empty));
+            return;
+          }
+          items.forEach(function (it) {
+            if (it.o) host.appendChild(offerEl(it.o, it.p || null));
+            else host.appendChild(postEl(it.p));
+          });
         });
       });
     });
@@ -1569,7 +1685,7 @@
     return reload();
   }
 
-  window.TBFeed = { mount: mount, reload: reload, offerOwner: offerOwner, discLabel: discLabel };
+  window.TBFeed = { mount: mount, reload: reload, offerOwner: offerOwner, discLabel: discLabel, offerServices: offerServices };
 })();
 </script>
 <script id="tbPostsJs">

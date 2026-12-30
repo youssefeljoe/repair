@@ -3708,8 +3708,83 @@ function pickOther() {
     mBody.appendChild(wrap);
 
     var canWrite = !!(ME || ME_CUST);
+    var MYID = MY_UID || ME || ME_CUST || '';
+    var replyTo = null;                 /* {id, name} — خانة واحدة للتعليق والرد */
+    var chip = null, chipTxt = null, ta = null, formBox = null;
 
-    function cmRow(c, depth) {
+    /* ===== لايك التعليقات والردود ===== */
+    var LIKES = {}, LIKES_OK = false;
+
+    function likeInfo(id) {
+      var k = String(id);
+      return LIKES[k] || (LIKES[k] = { n: 0, mine: false });
+    }
+
+    function paintLike(btn, info) {
+      btn.innerHTML = '<svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;fill:' +
+        (info.mine ? '#5B13D5' : 'none') + ';stroke:' + (info.mine ? '#5B13D5' : '#8A83A3') +
+        ';stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20.8 8.6c0 5.4-8.8 10.6-8.8 10.6S3.2 14 3.2 8.6a4.6 4.6 0 0 1 8.8-1.7 4.6 4.6 0 0 1 8.8 1.7z"></path></svg>' +
+        '<span style="margin-inline-start:4px">' + (info.n > 0 ? info.n : 'إعجاب') + '</span>';
+      btn.style.color = info.mine ? '#5B13D5' : '#8A83A3';
+    }
+
+    function loadLikes(ids) {
+      LIKES = {};
+      LIKES_OK = false;
+      if (!ids.length) return Promise.resolve();
+      return Promise.resolve(supabaseClient.from('req_comment_likes').select('comment_id,user_id').in('comment_id', ids).limit(1000))
+        .then(function (r) {
+          if (!r || r.error) return;
+          LIKES_OK = true;
+          (r.data || []).forEach(function (x) {
+            var e = likeInfo(x.comment_id);
+            e.n++;
+            if (MYID && String(x.user_id) === String(MYID)) e.mine = true;
+          });
+        })
+        .catch(function () {});
+    }
+
+    function toggleLike(id, btn) {
+      if (!MYID) { toast('سجّل دخول عشان تعمل لايك.'); return; }
+      var k = String(id);
+      var info = likeInfo(k);
+      btn.disabled = true;
+      var wasOn = !!info.mine;
+      function done(ok, nextOn) {
+        btn.disabled = false;
+        if (!ok) { toast('مش عارفين نحفظ اللايك — جرّب تاني.'); return; }
+        info.mine = nextOn;
+        info.n = Math.max(0, info.n + (nextOn ? 1 : 0) - (wasOn && !nextOn ? 1 : 0));
+        paintLike(btn, info);
+      }
+      if (wasOn) {
+        Promise.resolve(supabaseClient.from('req_comment_likes').delete().eq('comment_id', k).eq('user_id', MYID))
+          .then(function (r) { done(!r || !r.error, false); })
+          .catch(function () { done(false); });
+      } else {
+        Promise.resolve(supabaseClient.from('req_comment_likes').insert([{ comment_id: k, user_id: MYID }]))
+          .then(function (r) { done(!r || !r.error, true); })
+          .catch(function () { done(false); });
+      }
+    }
+
+    /* ===== وضع الرد: نفس الخانة بتتحول رد ===== */
+    function setReply(c) {
+      if (c && c.id) {
+        replyTo = { id: c.id, name: c.name || 'التعليق' };
+        if (chip) { chip.style.display = 'flex'; chipTxt.textContent = 'بترد على ' + replyTo.name; }
+        if (ta) ta.placeholder = 'اكتب رد على ' + replyTo.name + '…';
+      } else {
+        replyTo = null;
+        if (chip) { chip.style.display = 'none'; chipTxt.textContent = ''; }
+        if (ta) ta.placeholder = 'اكتب تعليق…';
+      }
+      try { if (ta) ta.focus(); } catch (e) {}
+      try { if (formBox) formBox.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
+
+    function cmRow(c, depth, parentName) {
       var row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #F3EEFC' +
         (depth ? ';margin-right:28px;padding-right:8px;border-right:2px solid #EFE9FB' : '');
@@ -3746,87 +3821,74 @@ function pickOther() {
       bd.style.cssText = 'font-size:13px;color:#231D32;line-height:1.55;margin-top:2px;white-space:pre-wrap;word-break:break-word';
       bd.textContent = c.body || '';
 
+      if (depth && parentName) {
+        var rl = document.createElement('div');
+        rl.style.cssText = 'font-size:10.5px;color:#8A83A3;font-weight:700;margin-bottom:1px';
+        rl.textContent = '↩ رد على ' + parentName;
+        box.appendChild(rl);
+      }
       box.appendChild(hd2);
       box.appendChild(bd);
+
+      var foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;align-items:center;gap:14px;margin-top:3px';
 
       if (canWrite) {
         var rp = document.createElement('button');
         rp.type = 'button';
         rp.textContent = 'رد';
-        rp.style.cssText = 'border:none;background:none;color:#5B13D5;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:3px 0 0';
-        rp.addEventListener('click', function () {
-          var open = box.querySelector('.cm-rf');
-          if (open) { open.remove(); return; }
-          var f = document.createElement('div');
-          f.className = 'cm-rf';
-          f.style.cssText = 'display:flex;gap:6px;margin-top:6px';
-          var t2 = document.createElement('input');
-          t2.type = 'text';
-          t2.maxLength = 500;
-          t2.placeholder = 'اكتب رد على ' + (c.name || 'التعليق') + '…';
-          t2.style.cssText = 'flex:1;min-width:0;padding:7px 9px;border:1px solid #DCD2F5;border-radius:9px;font-family:inherit;font-size:12.5px';
-          var b2 = document.createElement('button');
-          b2.type = 'button';
-          b2.className = 'a1';
-          b2.textContent = 'رد';
-          b2.style.cssText = 'padding:6px 14px;font-size:12px;white-space:nowrap';
-          f.appendChild(t2);
-          f.appendChild(b2);
-          box.appendChild(f);
-          try { t2.focus(); } catch (e) {}
-          b2.addEventListener('click', function () {
-            var v = String(t2.value || '').trim();
-            if (!v) return;
-            b2.disabled = true;
-            b2.textContent = '…';
-            Promise.resolve(supabaseClient.rpc('public_add_req_comment', { p_request_id: req.id, p_body: v, p_parent: c.id }))
-              .then(function (res) {
-                b2.disabled = false;
-                b2.textContent = 'رد';
-                if (res && res.error) { toast('مش عارفين نحفظ الرد — جرّب تاني.'); return; }
-                load();
-              })
-              .catch(function () {
-                b2.disabled = false;
-                b2.textContent = 'رد';
-                toast('مش عارفين نحفظ الرد — جرّب تاني.');
-              });
-          });
-        });
-        box.appendChild(rp);
+        rp.style.cssText = 'border:none;background:none;color:#5B13D5;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:0';
+        rp.addEventListener('click', function () { setReply(c); });
+        foot.appendChild(rp);
       }
+
+      if (LIKES_OK) {
+        var lb = document.createElement('button');
+        lb.type = 'button';
+        lb.style.cssText = 'display:inline-flex;align-items:center;border:none;background:none;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;padding:0;color:#8A83A3';
+        paintLike(lb, likeInfo(c.id));
+        lb.addEventListener('click', function () { toggleLike(c.id, lb); });
+        foot.appendChild(lb);
+      }
+
+      if (foot.childNodes.length) box.appendChild(foot);
 
       row.appendChild(av);
       row.appendChild(box);
       return row;
     }
 
+    function renderList(data) {
+      listEl.innerHTML = '';
+      if (!data.length) {
+        var em = document.createElement('div');
+        em.style.cssText = 'font-size:12.5px;color:#8A83A3;padding:6px 0';
+        em.textContent = 'لسه مفيش تعليقات.';
+        listEl.appendChild(em);
+        return;
+      }
+      var roots = [], kids = {}, ids = {};
+      data.forEach(function (c) { ids[String(c.id)] = true; });
+      data.forEach(function (c) {
+        var pid = c.parent_id ? String(c.parent_id) : '';
+        if (pid && ids[pid]) { (kids[pid] = kids[pid] || []).push(c); }
+        else { roots.push(c); }
+      });
+      roots.forEach(function (c) {
+        listEl.appendChild(cmRow(c, 0));
+        (kids[String(c.id)] || []).forEach(function (rep) { listEl.appendChild(cmRow(rep, 1)); });
+      });
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+
     function load() {
       Promise.resolve(supabaseClient.rpc('public_req_comments', { p_request_id: req.id }))
         .then(function (res) {
           var data = (res && !res.error && res.data) ? res.data : [];
-          listEl.innerHTML = '';
-          if (!data.length) {
-            var em = document.createElement('div');
-            em.style.cssText = 'font-size:12.5px;color:#8A83A3;padding:6px 0';
-            em.textContent = 'لسه مفيش تعليقات.';
-            listEl.appendChild(em);
-            return;
-          }
-          /* شجرة: التعليقات الأساسية الأول، وتحت كل واحد ردوده */
-          var roots = [], kids = {}, ids = {};
-          data.forEach(function (c) { ids[String(c.id)] = true; });
-          data.forEach(function (c) {
-            var pid = c.parent_id ? String(c.parent_id) : '';
-            if (pid && ids[pid]) { (kids[pid] = kids[pid] || []).push(c); }
-            else { roots.push(c); }
-          });
-          roots.forEach(function (c) {
-            listEl.appendChild(cmRow(c, 0));
-            (kids[String(c.id)] || []).forEach(function (rep) { listEl.appendChild(cmRow(rep, 1)); });
-          });
-          listEl.scrollTop = listEl.scrollHeight;
+          var ids = data.map(function (c) { return String(c.id); });
+          return loadLikes(ids).then(function () { return data; });
         })
+        .then(function (data) { renderList(data || []); })
         .catch(function () {});
     }
     load();
@@ -3834,41 +3896,63 @@ function pickOther() {
     if (!canWrite) return;   /* الزائر بيقرأ بس */
 
     var form = document.createElement('div');
-    form.style.cssText = 'display:flex;gap:8px;align-items:flex-end;margin-top:8px';
-    var ta = document.createElement('textarea');
+    form.style.cssText = 'margin-top:8px';
+    formBox = form;
+
+    chip = document.createElement('div');
+    chip.style.cssText = 'display:none;align-items:center;gap:8px;background:#F3EDFF;border:1px solid #E4D8FB;color:#481A8F;border-radius:9px;padding:5px 9px;font-size:11.5px;font-weight:800;margin-bottom:6px';
+    chipTxt = document.createElement('span');
+    chipTxt.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    var chipX = document.createElement('button');
+    chipX.type = 'button';
+    chipX.textContent = 'إلغاء';
+    chipX.style.cssText = 'border:none;background:none;color:#5B13D5;font-family:inherit;font-weight:800;font-size:11.5px;cursor:pointer;padding:0';
+    chipX.addEventListener('click', function () { setReply(null); });
+    chip.appendChild(chipTxt);
+    chip.appendChild(chipX);
+
+    var rowIn = document.createElement('div');
+    rowIn.style.cssText = 'display:flex;gap:8px;align-items:flex-end';
+
+    ta = document.createElement('textarea');
     ta.rows = 2;
     ta.maxLength = 1000;
     ta.placeholder = 'اكتب تعليق…';
     ta.style.cssText = 'flex:1;min-height:42px;max-height:96px;padding:8px 10px;border:1px solid #DCD2F5;border-radius:10px;font-family:inherit;font-size:13px;resize:vertical';
+
     var snd = document.createElement('button');
     snd.type = 'button';
     snd.className = 'a1';
     snd.textContent = 'إرسال';
-    form.appendChild(ta);
-    form.appendChild(snd);
+
+    rowIn.appendChild(ta);
+    rowIn.appendChild(snd);
+    form.appendChild(chip);
+    form.appendChild(rowIn);
     wrap.appendChild(form);
 
     snd.addEventListener('click', function () {
       var txt = String(ta.value || '').trim();
       if (!txt) return;
+      var parent = replyTo ? replyTo.id : null;
       snd.disabled = true;
       snd.textContent = '…';
-      Promise.resolve(supabaseClient.rpc('public_add_req_comment', { p_request_id: req.id, p_body: txt, p_parent: null }))
+      Promise.resolve(supabaseClient.rpc('public_add_req_comment', { p_request_id: req.id, p_body: txt, p_parent: parent }))
         .then(function (res) {
           snd.disabled = false;
           snd.textContent = 'إرسال';
-          if (res && res.error) { toast('مش عارفين نحفظ التعليق — جرّب تاني.'); return; }
+          if (res && res.error) { toast(parent ? 'مش عارفين نحفظ الرد — جرّب تاني.' : 'مش عارفين نحفظ التعليق — جرّب تاني.'); return; }
           ta.value = '';
+          setReply(null);
           load();
         })
         .catch(function () {
           snd.disabled = false;
           snd.textContent = 'إرسال';
-          toast('مش عارفين نحفظ التعليق — جرّب تاني.');
+          toast(parent ? 'مش عارفين نحفظ الرد — جرّب تاني.' : 'مش عارفين نحفظ التعليق — جرّب تاني.');
         });
     });
   }
-
   function merge(incoming) {
     incoming.forEach(function (r) {
       var id = String(r.id);
@@ -4221,34 +4305,68 @@ function pickOther() {
     }
     return '';
   }
-  /* نص الطلب اللي بيتفتح بيه الفورم: عنوان العرض + الخصم + التفاصيل */
-  function offerOrderText(o) {
-    var out = ['عرض: ' + String(o.title || 'عرض من REPAIR')];
-    var d = discLabel(o.discount);
-    if (d) out.push(d);
-    if (o.body) out.push(String(o.body));
-    var tl = left(o.ends_at);
-    if (tl) out.push(tl);
-    return out.join('\n');
+  /* خدمات العرض: ممكن تكون أكتر من واحدة */
+  function offerServiceList(o) {
+    var a = [];
+    if (o && Array.isArray(o.services)) {
+      a = o.services.filter(function (x) { return x != null && String(x).trim() !== ''; })
+                    .map(function (x) { return String(x).trim(); });
+    }
+    if (!a.length && o && o.service != null && String(o.service).trim() !== '') a = [String(o.service).trim()];
+    return a.slice(0, 3);
   }
+
+  /* «اطلب» من العرض: الخدمة والخصم والربط بيتحطوا في المسودة لوحدهم،
+     وخانة المشكلة بتفضل فاضية للعميل. */
   function startOfferOrder(o) {
     var owner = offerOwner(o);
+
+    function go(svcs) {
+      svcs = (svcs || []).slice(0, 3);
+      var first = svcs[0] || '';
+      try {
+        localStorage.setItem('repair_draft_order', JSON.stringify({
+          problem: '', service: first, offer_id: String(o.id || ''), ts: Date.now()
+        }));
+        localStorage.setItem('repair_offer_ctx', JSON.stringify({
+          id: String(o.id || ''),
+          title: String(o.title || ''),
+          body: String(o.body || ''),
+          discount: String(o.discount || ''),
+          service: first,
+          services: svcs,
+          owner: owner,
+          name: String(o.publisher_name || ''),
+          ts: Date.now()
+        }));
+        if (owner) {
+          localStorage.setItem('repair_pref_tech_id', owner);
+          localStorage.setItem('repair_pref_tech', String(o.publisher_name || ''));
+        } else {
+          localStorage.removeItem('repair_pref_tech_id');
+          localStorage.removeItem('repair_pref_tech');
+        }
+      } catch (e) {}
+      location.href = 'order.html';
+    }
+
+    var have = offerServiceList(o);
+    if (have.length || !o.id) { go(have); return; }
+
+    /* الكارت مش جايبه الخدمة — بنجيبها من العرض نفسه */
     try {
-      /* بنبعت سياق العرض بس — مش بنحط كلام العرض في خانة «اكتب مشكلتك» */
-      localStorage.setItem('repair_offer_ctx', JSON.stringify({
-        id: String(o.id || ''), title: String(o.title || ''), discount: String(o.discount || ''),
-        service: String(o.service || '').trim(), owner: owner, name: String(o.publisher_name || ''), ts: Date.now()
-      }));
-      if (owner) {
-        localStorage.setItem('repair_pref_tech_id', owner);
-        localStorage.setItem('repair_pref_tech', String(o.publisher_name || ''));
-      } else {
-        localStorage.removeItem('repair_pref_tech_id');
-        localStorage.removeItem('repair_pref_tech');
+      var c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient;
+      if (c && c.from) {
+        c.from('offers').select('service').eq('id', o.id).limit(1).then(function (r) {
+          var v = (r && !r.error && r.data && r.data[0] && r.data[0].service) ? String(r.data[0].service).trim() : '';
+          go(v ? [v] : []);
+        }, function () { go([]); });
+        return;
       }
     } catch (e) {}
-    location.href = 'order.html';
+    go([]);
   }
+
   function offerNote(t) {
     var n = document.getElementById('osNote');
     if (!n) return;
@@ -4924,13 +5042,14 @@ function pickOther() {
           rest=txt(cl).replace(/^[\s·،\-]+/,'').replace(/[\s·،\-]+$/,'');
         }
         var meta=rest||txt(c.querySelector('.meta small'))||txt(c.querySelector('small'));
+        var spec=txt(c.querySelector('.tx small'))||txt(c.querySelector('small'));
         var tag=txt(c.querySelector('.tagtop'));
         var img=c.querySelector('img');
         var dEl=c.querySelector('.disc');
         var href=c.getAttribute('href')||c.getAttribute('data-href')||'';
         var vr=c.querySelector('.vrf');
         var role=(vr&&(vr.getAttribute('data-vrf-role')||vr.getAttribute('data-role')))||'tech';
-        out.push({name:name, meta:meta, pub:pub, tag:tag, disc:dEl?txt(dEl):'', img:img?img.src:'', href:href,
+        out.push({name:name, meta:meta, pub:pub, tag:tag, spec:spec, done:(rest||''), disc:dEl?txt(dEl):'', img:img?img.src:'', href:href,
                   tech:c.classList.contains('rt-tech'), verified:!!vr, role:role, obj:c.__offer||null});
       });
       return out;
@@ -4986,6 +5105,28 @@ function pickOther() {
           +'</span></span>';
         return a;
       }
+      /* ===== كارت الفني المتفوق: صورة دايرية واضحة + مساحة مريحة ===== */
+      if(d.tech && !d.obj){
+        a.className += ' hb-tech';
+        var av = d.img
+          ? '<img src="'+d.img+'" alt="">'
+          : '<span>'+esc(String(d.name||'ف').charAt(0))+'</span>';
+        var rate = d.pub
+          ? '<div class="hb-rate"><span class="hb-stars">'+esc(d.pub)+'</span>'
+            +(d.done?'<span class="hb-done">· '+esc(d.done)+'</span>':'')+'</div>'
+          : '';
+        a.innerHTML='<div class="hb-tcard">'
+          +'<div class="hb-ava">'+av+'</div>'
+          +'<div class="hb-txt">'
+          +(d.tag?'<span class="tt-lbl"><span class="tt-star">&#9733;</span>'+esc(d.tag)+'</span>':'')
+          +'<b class="hb-name"><span class="hb-nm">'+nameWithBadge(d)+'</span></b>'
+          +(d.spec?'<small class="hb-meta">'+esc(d.spec)+'</small>':'')
+          +rate
+          +'<span class="hb-cta">شوف ملفه &#8249;</span>'
+          +'</div></div>';
+        return a;
+      }
+
       /* الفني: اللافتة جنب الاسم · العرض: الشيب فوق زي ما هو */
       var chip=d.tech?'':(d.tag||'عرض');
       var lbl=(d.tech&&d.tag)?'<span class="tt-lbl">'+esc(d.tag)+'</span>':'';

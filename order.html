@@ -366,6 +366,7 @@
     } else {
       hits=ALL.filter(function(x){ return norm(x.v).indexOf(nq)!==-1; });
     }
+    if(window.__offerSvcs && window.__offerSvcs.length) hits = hits.filter(function(x){ return window.__offerSvcs.indexOf(x.v) !== -1; });
     if(nq) hits.sort(function(a,b){ return norm(a.v).indexOf(nq)-norm(b.v).indexOf(nq) || a.v.length-b.v.length; });
     hits=hits.slice(0,5);
     sugBox.innerHTML='';
@@ -436,11 +437,18 @@
     });
   }
 
+  /* لو الطلب جاي من عرض: الخدمات المسموحة هي خدمات العرض بس */
+  function offerScoped(v){
+    var a = window.__offerSvcs;
+    if (!a || !a.length) return true;
+    return a.indexOf(v) !== -1;
+  }
+
   function pickService(v, scroll){
     sel.value = v || '';
     Object.keys(chipEls).forEach(function(k){
       chipEls[k].classList.toggle('on', k===v);
-      chipEls[k].style.display='';          /* بعد الاختيار نرجّع كل الشرائح ظاهرة */
+      chipEls[k].style.display = offerScoped(k) ? '' : 'none';   /* بعد الاختيار: شرائح العرض بس */
     });
     if(scroll && chipEls[v]) chipEls[v].scrollIntoView({block:'nearest'});
     if(v){
@@ -473,7 +481,7 @@
     chipsBox.style.display='';            /* أول ما يكتب، الشرائح ترجع تظهر */
     var q=norm(this.value);
     Object.keys(chipEls).forEach(function(k){
-      chipEls[k].style.display = (!q || norm(k).indexOf(q)!==-1) ? '' : 'none';
+      chipEls[k].style.display = (offerScoped(k) && (!q || norm(k).indexOf(q)!==-1)) ? '' : 'none';
     });
     suggest(this.value);
   });
@@ -505,10 +513,6 @@
     var known=ALL.some(function(x){ return x.v===qs; });
     if(!known){ var o=document.createElement('option'); o.value=qs; o.textContent=qs; sel.appendChild(o); }
     pickService(qs);
-    /* جاي من صفحة الخدمات والخدمة متحددة خلاص: مفيش اقتراحات ولا شرائح */
-    closeSug();
-    chipsBox.style.display = 'none';
-    filterIn.value = '';
   }
 
   /* ===== جاي من عرض؟ الخدمة والخصم والربط بيتظبطوا لوحدهم ===== */
@@ -517,10 +521,73 @@
     var oraw = localStorage.getItem('repair_offer_ctx');
     if (oraw) {
       var oc = JSON.parse(oraw);
-      if (oc && oc.id && oc.ts && (Date.now() - Number(oc.ts)) < 2*60*60*1000) OFFER = oc;
+      var dPeek = null;
+      try { var draw = localStorage.getItem('repair_draft_order'); if (draw) dPeek = JSON.parse(draw); } catch (e) { dPeek = null; }
+      var age = oc && oc.ts ? (Date.now() - Number(oc.ts)) : Infinity;
+      var tied = dPeek && dPeek.offer_id && oc && oc.id && String(dPeek.offer_id) === String(oc.id);
+      var fresh = age < 30 * 60 * 1000;
+      if (oc && oc.id && (tied || (fresh && !(dPeek && dPeek.offer_id)))) OFFER = oc;
       else localStorage.removeItem('repair_offer_ctx');
     }
   } catch(e){ OFFER = null; }
+
+  /* خدمات العرض: ممكن تكون ١ لـ٣ — والعميل بيختار من دول بس */
+  var OFFER_SVCS = [];
+  if (OFFER) {
+    var _arr = Array.isArray(OFFER.services) ? OFFER.services : [];
+    if (!_arr.length && OFFER.service) _arr = [OFFER.service];
+    OFFER_SVCS = _arr.map(function (x) { return String(x == null ? '' : x).trim(); })
+                     .filter(Boolean)
+                     .filter(function (v, i, a) { return a.indexOf(v) === i; })
+                     .slice(0, 3);
+  }
+  /* لو العرض مش متسجل فيه خدمة: بنستنتجها من عنوان العرض ونصه */
+  var SERVICE_NAMES = [];
+  SERVICES.forEach(function (g) { g[1].forEach(function (v) { SERVICE_NAMES.push(v); }); });
+  var GENERIC_WORDS = ['فني', 'صيانه', 'خدمه', 'اصلاح', 'تركيب', 'عرض', 'خصم', 'جديد'];
+
+  function normAr(t) {
+    return String(t || '').toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0626/g, '\u064A').replace(/\u0624/g, '\u0648')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function stemAr(w) { return w.replace(/(ات|ون|ين|ها|ه)$/, ''); }
+  function inferServices(text) {
+    var t = normAr(text);
+    if (!t) return [];
+    var out = [];
+    for (var i = 0; i < SERVICE_NAMES.length && out.length < 3; i++) {
+      var name = SERVICE_NAMES[i];
+      var n = normAr(name);
+      if (n && t.indexOf(n) !== -1) { out.push(name); continue; }
+      var words = n.split(' ').filter(function (w) { return w.length >= 3 && GENERIC_WORDS.indexOf(w) === -1; });
+      if (!words.length) continue;
+      var all = words.every(function (w) {
+        var st = stemAr(w);
+        return st.length >= 3 && t.indexOf(st) !== -1;
+      });
+      if (all) out.push(name);
+    }
+    return out;
+  }
+
+  if (!OFFER_SVCS.length && OFFER) {
+    OFFER_SVCS = inferServices(String(OFFER.title || '') + ' ' + String(OFFER.body || ''));
+  }
+
+  window.__offerSvcs = OFFER_SVCS;
+
+  function applyOfferScope(){
+    if (!OFFER_SVCS.length) return;
+    Object.keys(chipEls).forEach(function (k) {
+      chipEls[k].style.display = OFFER_SVCS.indexOf(k) !== -1 ? '' : 'none';
+    });
+    var cnt = document.getElementById('svcCount');
+    if (cnt) cnt.textContent = OFFER_SVCS.length === 1 ? 'خدمة واحدة في العرض' : (OFFER_SVCS.length + ' خدمات في العرض');
+  }
 
   function setService(v){
     if(!v) return;
@@ -543,18 +610,21 @@
     var t = document.createElement('span'); t.className = 'oc-t'; t.textContent = OFFER.title || 'عرض';
     d.appendChild(b); d.appendChild(t);
     if(OFFER.discount){ var dd = document.createElement('span'); dd.className = 'oc-d'; dd.textContent = OFFER.discount; d.appendChild(dd); }
-    if(OFFER.service){ var ss = document.createElement('span'); ss.className = 'oc-s'; ss.textContent = 'الخدمة: ' + OFFER.service; d.appendChild(ss); }
+    if(OFFER_SVCS.length){
+      var ss = document.createElement('span'); ss.className = 'oc-s';
+      ss.textContent = (OFFER_SVCS.length > 1 ? 'الخدمات: ' : 'الخدمة: ') + OFFER_SVCS.join(' · ');
+      d.appendChild(ss);
+    } else {
+      var sn = document.createElement('span'); sn.className = 'oc-s';
+      sn.textContent = 'العرض مش محدد فيه خدمة — اختار الخدمة اللي محتاجها';
+      d.appendChild(sn);
+    }
     host.parentNode.insertBefore(d, host);
   }
 
   offerBanner();
-  if(OFFER && OFFER.service) setService(OFFER.service);
-  /* جاي من عرض: مفيش اقتراحات ولا شرايح خدمات — التخصص جاي مع العرض */
-  if(OFFER){
-    closeSug();
-    chipsBox.style.display = 'none';
-    filterIn.value = '';
-  }
+  applyOfferScope();
+  if(OFFER_SVCS.length) setService(OFFER_SVCS[0]);
 
   /* ====== الصور جوه خانة الوصف ====== */
   document.getElementById('addImgBtn').addEventListener('click', function(){ fileIn.click(); });

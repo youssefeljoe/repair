@@ -552,8 +552,31 @@ footer {
 .hb-chip{display:inline-flex;width:fit-content;background:linear-gradient(120deg,#FBBF24,#F49B36);color:#3F1676;font-size:10px;font-weight:900;padding:4px 10px;border-radius:999px}
 .hb-name{display:block;font-size:25px;line-height:1.18;font-weight:900;color:#fff;overflow-wrap:anywhere}
 /* لافتة «فني متفوق» جنب اسم الفني في الرائج */
-.hb-name .tt-lbl{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:8px;background:linear-gradient(120deg,#FBBF24,#F49B36);color:#3F1676;font-size:10.5px;font-weight:900;padding:4px 10px;border-radius:999px;line-height:1.4;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.22)}
-@media (max-width:380px){.hb-name .tt-lbl{font-size:9.5px;padding:3px 8px;margin-inline-start:6px}}
+.tt-lbl{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:8px;background:linear-gradient(120deg,#FBBF24,#F49B36);color:#3F1676;font-size:10.5px;font-weight:900;padding:4px 10px;border-radius:999px;line-height:1.4;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+@media (max-width:380px){.tt-lbl{font-size:9.5px;padding:3px 8px;margin-inline-start:6px}}
+/* ===== كارت الفني المتفوق في الرائج: صورة دايرية واضحة + مساحة مريحة ===== */
+.hb-slide.hb-tech{display:flex;align-items:center;justify-content:center;padding:10px 14px 16px;min-height:0;box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+.hb-tcard{display:flex;align-items:center;gap:16px;text-align:start;box-sizing:border-box;width:100%;max-width:100%;min-width:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:16px;box-shadow:0 10px 26px rgba(0,0,0,.18)}
+.hb-ava{flex:0 0 auto;width:86px;height:86px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.85);box-shadow:0 10px 22px rgba(0,0,0,.3);background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#fff}
+.hb-ava img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.hb-tech .hb-txt{gap:6px;min-width:0;text-align:start;align-items:flex-start}
+.hb-tech .tt-lbl{align-self:flex-start;margin-inline-start:0;margin-bottom:2px}
+.tt-lbl .tt-star{font-size:12px;line-height:1;margin-inline-end:4px;color:#3F1676}
+.hb-tech .hb-name{font-size:21px;line-height:1.3;text-align:start}
+.hb-tech .hb-meta{font-size:12.5px;color:rgba(255,255,255,.82);font-weight:700}
+.hb-rate{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.hb-stars{background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.45);color:#FBBF24;font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px}
+.hb-done{font-size:11.5px;color:rgba(255,255,255,.72);font-weight:700}
+.hb-tech .hb-cta{margin-top:4px}
+@media (min-width:761px){
+  .hb-slide.hb-tech{padding:12px 22px 20px}
+  .hb-tcard{max-width:620px;margin:0 auto;gap:24px;padding:24px 28px}
+  .hb-ava{width:150px;height:150px;border-width:4px;font-size:52px}
+  .hb-tech .hb-name{font-size:31px}
+  .hb-tech .hb-meta{font-size:14px}
+  .hb-stars{font-size:13.5px;padding:4px 12px}
+  .hb-done{font-size:12.5px}
+}
 .hb-meta{font-size:12px;color:rgba(255,255,255,.8);font-weight:700}
 .hb-cta{margin-top:2px;font-size:11.5px;font-weight:900;color:#FBBF24}
 .hb-media{flex:0 0 auto;width:clamp(120px,42%,172px);aspect-ratio:16/9;height:auto;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);box-shadow:0 10px 24px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#fff}

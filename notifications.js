@@ -415,16 +415,83 @@
     });
   }
 
+  /* ============ تعليم الإشعار كمقروء (بنستنى الرد) ==================
+     قبل كده الطلب كان بيتبعت وبعديه على طول بننقل الصفحة، فالمتصفح
+     بيلغي الطلب في الطريق والعداد مش بيتشال. دلوقتي بنستنى الرد
+     (بحد أقصى ٣ ثواني) وبعدين ننقل. */
+  function markRead(id) {
+    var c = sb();
+    if (!c || !id) return Promise.resolve(false);
+    var body = { is_read: true, read_at: new Date().toISOString() };
+    function once() {
+      return c.from(TABLE).update(body).eq('id', id).then(function (r) {
+        return !(r && r.error);
+      }, function () { return false; });
+    }
+    var p = once().then(function (ok) { return ok ? true : once(); });
+    return Promise.race([p, new Promise(function (res) {
+      setTimeout(function () { res(false); }, 3000);
+    })]);
+  }
+
+  /* ============ صفحات الموقع الحقيقية ===============================
+     أي لينك مخزّن على صفحة مش موجودة بيتحوّل لصفحة حقيقية بدل ٤٠٤. */
+  var PAGES = ['index.html', 'profile.html', 'profile-posts.html', 'user-profile.html',
+    'tech-profile.html', 'customer.html', 'technician.html', 'center.html', 'center-profile.html',
+    'card-verify.html', 'messages.html', 'offers.html', 'saha.html', 'admin.html', 'order.html',
+    'services.html', 'login.html', 'signup.html', 'technicians.html', 'cust-profile.html',
+    'rate.html', 'tech-account.html', 'center-login.html', 'center-signup.html', 'reset.html'];
+
+  function cleanLink(link) {
+    var v = String(link == null ? '' : link).trim();
+    if (!v) return '';
+    v = v.replace(/&amp;/g, '&').replace(/%3F/gi, '?').replace(/%26/gi, '&').replace(/%23/g, '#');
+    var i = v.indexOf('/repair/');
+    if (i >= 0) v = v.slice(i + 8);
+    v = v.replace(/^https?:\/\/[^\/]+\/?/i, '');
+    v = v.replace(/^\.?\/+/, '').replace(/^repair\//, '');
+    return v;
+  }
+  function pageOf(link) {
+    return cleanLink(link).split('?')[0].split('#')[0].toLowerCase();
+  }
+  function qsOf(link) {
+    var v = cleanLink(link), i = v.indexOf('?');
+    return i < 0 ? '' : v.slice(i + 1);
+  }
+  function paramOf(q, name) {
+    try { return new URLSearchParams(q).get(name) || ''; } catch (e) { return ''; }
+  }
+  function defaultPage(type) {
+    var t = String(type || '').toLowerCase();
+    if (t === 'like' || t === 'comment' || t === 'reply') return 'profile-posts.html';
+    if (t === 'chat' || t === 'chat_admin') return 'messages.html';
+    if (t.indexOf('verify') === 0) return 'card-verify.html';
+    if (t === 'account' || t === 'account_new' || t === 'account_status' || t === 'rating') return 'profile.html';
+    if (t.indexOf('offer') === 0) return 'offers.html';
+    if (t === 'request_new' || t === 'request_status') return 'saha.html';
+    if (t === 'center' || t === 'center_logo') return 'center.html';
+    return 'index.html';
+  }
+  /* لينك آمن على صفحة موجودة، وبيعيد بناءه من الأرقام لو موجودة */
+  function safeLink(link, type) {
+    var v = cleanLink(link), page = pageOf(v), q = qsOf(v);
+    if (v && PAGES.indexOf(page) >= 0) return v;
+    if (paramOf(q, 'post') || paramOf(q, 'c')) return 'profile-posts.html' + (q ? '?' + q : '');
+    if (paramOf(q, 'request')) return 'saha.html?request=' + encodeURIComponent(paramOf(q, 'request'));
+    if (paramOf(q, 'offer')) return 'offers.html#o' + encodeURIComponent(paramOf(q, 'offer'));
+    if (paramOf(q, 'thread')) return 'messages.html?thread=' + encodeURIComponent(paramOf(q, 'thread'));
+    if (paramOf(q, 'tab')) return 'admin.html?tab=' + encodeURIComponent(paramOf(q, 'tab'));
+    return defaultPage(type);
+  }
+
   async function open(o) {
     if (!o) return;
     if (isNoticeType(o.type)) {
       if (o.unread) {
         o.unread = false;
         paint();
-        var cn = sb();
-        if (cn) {
-          try { cn.from(TABLE).update({ is_read: true, read_at: new Date().toISOString() }).eq('id', o.id).then(function () {}, function () {}); } catch (e) {}
-        }
+        await markRead(o.id);
       }
       closePanel();
       noticeModal({ level: o.type, title: o.title, body: o.body, created_at: o.at });
@@ -433,23 +500,17 @@
     if (o.unread) {
       o.unread = false;
       paint();
-      var c = sb();
-      if (c) {
-        try {
-          c.from(TABLE).update({ is_read: true, read_at: new Date().toISOString() }).eq('id', o.id).then(function () {}, function () {});
-        } catch (e) {}
-      }
+      await markRead(o.id);
     }
     closePanel();
     var link = String(o.link || '');
-    if (!link) return;
     if (link.indexOf('thread:') === 0) {
       var rid = link.slice(7);
       if (typeof window.admOpenThread === 'function') { window.admOpenThread(rid); return; }
-      window.location.href = 'admin.html';
+      window.location.href = 'admin.html?thread=' + encodeURIComponent(rid);
       return;
     }
-    window.location.href = link;
+    window.location.href = safeLink(link, o.type);
   }
 
   async function markAll() {
@@ -582,6 +643,149 @@
       }, markTarget, 40);
     }
   }
+
+  /* ============ ليستة اللي عملوا لايك =================================
+     window.RepairLikers.open(postId, count) — بتفتح ليستة بالأسماء والصور،
+     والضغط على أي حد بيفتح بروفايله. الأسماء بتيجي من فيو post_likers
+     في سوبابيز (مش من جدول accounts المقفول). */
+  var LK_CSS = [
+    '.lk-ov{position:fixed;inset:0;background:rgba(20,10,40,.5);z-index:9750;display:none;}',
+    '.lk-ov.on{display:block;}',
+    '.lk{position:fixed;left:0;right:0;bottom:0;z-index:9760;background:#fff;border-radius:18px 18px 0 0;max-height:78vh;display:none;flex-direction:column;font-family:inherit;box-shadow:0 -12px 40px rgba(20,10,40,.25);}',
+    '.lk.on{display:flex;}',
+    '@media(min-width:641px){.lk{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:420px;border-radius:18px;max-height:70vh;}}',
+    '.lk-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #F1ECFA;flex:0 0 auto;}',
+    '.lk-h b{font-size:15px;color:#2E115E;font-weight:800;}',
+    '.lk-h small{color:#8A83A3;font-size:11.5px;font-weight:700;margin-inline-start:6px;}',
+    '.lk-x{width:32px;height:32px;border-radius:50%;border:none;background:#F5F1FF;color:#3F1676;font-size:18px;line-height:1;cursor:pointer;font-family:inherit;}',
+    '.lk-l{overflow-y:auto;-webkit-overflow-scrolling:touch;}',
+    '.lk-i{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:#fff;border:none;border-bottom:1px solid #F6F3FD;padding:10px 16px;font-family:inherit;cursor:pointer;}',
+    '.lk-i:hover{background:#FAF8FF;}',
+    '.lk-av{width:40px;height:40px;border-radius:50%;background:#F3EDFF;color:#3F1676;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;overflow:hidden;flex:0 0 auto;}',
+    '.lk-av img{width:100%;height:100%;object-fit:cover;display:block;}',
+    '.lk-nm{flex:1;min-width:0;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:800;color:#22153D;}',
+    '.lk-nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.lk-e{padding:26px 18px;text-align:center;color:#8A83A3;font-size:13.5px;line-height:1.9;}',
+    '.p-btn .p-like-n{cursor:pointer;}',
+    '.p-btn .p-like-n.p-like-num{text-decoration:underline dotted;text-underline-offset:3px;}'
+  ].join('\n');
+
+  function lkCss() {
+    if (document.getElementById('lkCss')) return;
+    var s = document.createElement('style');
+    s.id = 'lkCss';
+    s.textContent = LK_CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  var lkBox = null, lkOv = null, lkList = null, lkTitle = null;
+
+  function lkBuild() {
+    if (lkBox) return;
+    lkCss();
+    lkOv = el('div', 'lk-ov');
+    lkOv.addEventListener('click', lkClose);
+    document.body.appendChild(lkOv);
+
+    lkBox = el('div', 'lk');
+    var h = el('div', 'lk-h');
+    var t = el('div', '');
+    lkTitle = el('b', '', 'الإعجابات');
+    var cnt = el('small', '');
+    cnt.id = 'lkCount';
+    t.appendChild(lkTitle); t.appendChild(cnt);
+    var x = el('button', 'lk-x', '\u00d7');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'إغلاق');
+    x.addEventListener('click', lkClose);
+    h.appendChild(t); h.appendChild(x);
+    lkBox.appendChild(h);
+
+    lkList = el('div', 'lk-l');
+    lkBox.appendChild(lkList);
+    document.body.appendChild(lkBox);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && lkBox && lkBox.classList.contains('on')) lkClose();
+    });
+  }
+
+  function lkClose() {
+    if (lkBox) lkBox.classList.remove('on');
+    if (lkOv) lkOv.classList.remove('on');
+  }
+
+  function lkRow(r) {
+    var b = el('button', 'lk-i');
+    b.type = 'button';
+    var a = el('span', 'lk-av');
+    var url = String(r.avatar_url || '');
+    var nm = String(r.full_name || 'مستخدم');
+    if (url) {
+      var i = document.createElement('img');
+      i.src = url; i.alt = ''; i.loading = 'lazy';
+      a.appendChild(i);
+    } else {
+      a.textContent = (nm.trim().charAt(0) || '؟');
+    }
+    var w = el('span', 'lk-nm');
+    var s = el('span', '', nm);
+    w.appendChild(s);
+    b.appendChild(a); b.appendChild(w);
+
+    /* العلامة: الإدارة دهبي، غير كده حسب الدور */
+    try {
+      if (r.verified === true && typeof window.vrfPaint === 'function') {
+        var role = String(r.role_tok || 'customer');
+        if (window.vrfRoleFor) { try { role = window.vrfRoleFor(String(r.user_id), role) || role; } catch (e) {} }
+        window.vrfPaint(w, role, 'sm');
+      }
+    } catch (e) {}
+
+    b.addEventListener('click', function () {
+      location.href = 'user-profile.html?id=' + encodeURIComponent(String(r.user_id || ''));
+    });
+    return b;
+  }
+
+  function lkOpen(postId, count) {
+    if (!postId) return;
+    lkBuild();
+    var cnt = document.getElementById('lkCount');
+    if (cnt) cnt.textContent = count > 0 ? '(' + count + ')' : '';
+    lkList.innerHTML = '';
+    lkList.appendChild(el('div', 'lk-e', 'بنجيب الأسماء…'));
+    lkBox.classList.add('on');
+    lkOv.classList.add('on');
+
+    var c = sb();
+    if (!c) { lkList.innerHTML = ''; lkList.appendChild(el('div', 'lk-e', 'محتاج نت… جرّب تحديث الصفحة.')); return; }
+
+    c.from('post_likers')
+      .select('post_id,user_id,full_name,avatar_url,verified,role_tok,created_at')
+      .eq('post_id', postId)
+      .order('created_at', { ascending: false })
+      .limit(200)
+      .then(function (r) {
+        lkList.innerHTML = '';
+        if (r && r.error) {
+          lkList.appendChild(el('div', 'lk-e', 'مش لاقي الأسماء دلوقتي — جرّب تحديث الصفحة.'));
+          return;
+        }
+        var rows = (r && r.data) || [];
+        if (!rows.length) {
+          lkList.appendChild(el('div', 'lk-e', 'مفيش لايكات لسه.'));
+          return;
+        }
+        if (cnt) cnt.textContent = '(' + rows.length + ')';
+        rows.forEach(function (x) { lkList.appendChild(lkRow(x)); });
+      }, function () {
+        lkList.innerHTML = '';
+        lkList.appendChild(el('div', 'lk-e', 'مش لاقي الأسماء دلوقتي — جرّب تحديث الصفحة.'));
+      });
+  }
+
+  window.RepairLikers = { open: lkOpen, close: lkClose };
 
   /* ============ التشغيل ============ */
   /* الجرس بيظهر للحسابات المسجّلة بس. بنستنى الهيدر، وبعدين بنشوف الجلسة،
