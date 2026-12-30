@@ -485,6 +485,34 @@
     return defaultPage(type);
   }
 
+  /* لو اللينك قديم ومفيهوش رقم البوست، بندوّر على البوست من نص الإشعار */
+  async function findPostId(body, type) {
+    var c = sb();
+    if (!c || !uid) return '';
+    var t = String(body || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!t) return '';
+    try {
+      if (type === 'like') {
+        var r = await c.from('public_posts').select('id,body,created_at')
+          .eq('author_id', uid).order('created_at', { ascending: false }).limit(40);
+        var hit = '';
+        ((r && r.data) || []).forEach(function (p) {
+          var b = String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+          if (!hit && b && (b === t || b.indexOf(t) === 0 || t.indexOf(b) === 0)) hit = p.id;
+        });
+        return hit;
+      }
+      var r2 = await c.from('public_post_comments').select('id,post_id,body,created_at')
+        .order('created_at', { ascending: false }).limit(60);
+      var hit2 = '';
+      ((r2 && r2.data) || []).forEach(function (cm) {
+        var b = String(cm.body || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        if (!hit2 && b && (b === t || b.indexOf(t) === 0 || t.indexOf(b) === 0)) hit2 = cm.post_id;
+      });
+      return hit2;
+    } catch (e) { return ''; }
+  }
+
   async function open(o) {
     if (!o) return;
     if (isNoticeType(o.type)) {
@@ -510,7 +538,13 @@
       window.location.href = 'admin.html?thread=' + encodeURIComponent(rid);
       return;
     }
-    window.location.href = safeLink(link, o.type);
+    var dest = safeLink(link, o.type);
+    /* إشعار جاي من بوست: لازم يفتح البوست نفسه — حتى لو اللينك القديم مفيهوش رقمه */
+    if (/^(like|comment|reply)$/.test(String(o.type || '')) && !paramOf(qsOf(dest), 'post')) {
+      var pid = await findPostId(o.body, o.type);
+      if (pid) dest = 'profile-posts.html?post=' + encodeURIComponent(pid);
+    }
+    window.location.href = dest;
   }
 
   async function markAll() {
@@ -528,10 +562,10 @@
      الإشعار بيحمل لينك على الحاجة بالظبط (بوست / تعليق / عرض / طلب).
      الجزء ده بيشتغل في أي صفحة: بيستنى العنصر يترسم، بينزل عليه،
      وبيعلّمه بشكل واضح شوية. لو الحاجة اتمسحت، مفيش أي غلط — بيسيبها. */
+  /* تلميح خفيف بنفسجي بيختفي لوحده بعد ثانيتين — مفيش أي تحديد أصفر */
   var HL_CSS =
-    '.nb-target{position:relative;animation:nbGlow 2.2s ease-out 1;outline:3px solid #F49B36;outline-offset:4px;border-radius:16px;background:#FFF8EF;}' +
-    '.nb-target::after{content:"من الإشعار";position:absolute;top:-11px;inset-inline-start:10px;background:#F49B36;color:#fff;font-family:inherit;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;z-index:5;}' +
-    '@keyframes nbGlow{0%{box-shadow:0 0 0 0 rgba(244,155,54,.6);}70%{box-shadow:0 0 0 16px rgba(244,155,54,0);}100%{box-shadow:0 0 0 0 rgba(244,155,54,0);}}';
+    '.nb-target{animation:nbSoft 2s ease-out 1;border-radius:16px;}' +
+    '@keyframes nbSoft{0%{background:#F3EEFC;box-shadow:0 0 0 2px #E4DBF7;}100%{background:transparent;box-shadow:none;}}';
 
   function hlCss() {
     if (document.getElementById('nbHlCss')) return;
@@ -553,7 +587,7 @@
     } catch (e) {
       try { el.scrollIntoView(); } catch (e2) {}
     }
-    setTimeout(function () { try { el.classList.remove('nb-target'); } catch (e) {} }, 9000);
+    setTimeout(function () { try { el.classList.remove('nb-target'); } catch (e) {} }, 2000);
   }
 
   /* بنستنى العنصر يترسم (الصفحات بتحمّل من سوبابيز بعد شوية) */
@@ -606,7 +640,7 @@
           return pEl.querySelector('[data-nc="' + escSel(cid) + '"]') ||
                  document.querySelector('[data-nc="' + escSel(cid) + '"]');
         }, function (cEl) { markTarget(cEl); }, 60);
-      }, 80);
+      }, 120);
       return;
     }
 

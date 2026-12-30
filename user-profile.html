@@ -394,6 +394,106 @@
   try { sb = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient; } catch (e) { sb = window.supabaseClient || null; }
 
   var me = null, meReady = false;
+
+  /* ===== حالة اللايك الحقيقية بعد الريفريش =====
+     البوست بييجي من الفيو بعدد اللايكات بس، ومفيش فيه «أنا عملت لايك؟».
+     فبنسأل post_likes مرة واحدة عن كل البوستات اللي على الشاشة، والقلب
+     بيتلوّن لو أنا من ضمن اللي عملوا لايك. */
+  var POST_LIKE_PAINT = {};    /* id البوست -> تلوين القلب */
+  var MY_LIKED = {};           /* id البوست -> أنا عامل لايك */
+  var MY_LIKED_ASKED = {};     /* اتسألنا عن البوست ده خلاص */
+  var LIKE_IDS = [], likeTimer = null;
+
+  /* ===== اللي عملوا لايك: صورتين + «وآخرون» =====
+     بنجيب أول اتنين من فيو post_likers، والدوس على الصور أو «وآخرون»
+     بيفتح ليستة اللي عملوا لايك كاملة (RepairLikers). */
+  var LIKER_IDS = [], likerTimer = null, LIKER_PAINT = {}, CROWD_CSS = false;
+
+  function arNum(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; });
+  }
+
+  function crowdCss() {
+    if (CROWD_CSS) return;
+    CROWD_CSS = true;
+    var st = document.createElement('style');
+    st.id = 'pCrowdCss';
+    st.textContent = '.p-crowd{display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 6px;border-radius:9px;flex:0 0 auto}' +
+      '.p-crowd:hover{background:#F7F3FF}' +
+      '.p-crowd-av{display:flex}' +
+      '.p-crowd-a{width:22px;height:22px;border-radius:50%;overflow:hidden;border:2px solid #fff;background:#F3EDFF;color:#3F1676;' +
+      'font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;font-style:normal;margin-inline-start:-7px}' +
+      '.p-crowd-a:first-child{margin-inline-start:0}' +
+      '.p-crowd-a img{width:100%;height:100%;object-fit:cover;display:block}' +
+      '.p-crowd-t{font-size:11.5px;font-weight:800;color:#6B6480;white-space:nowrap}' +
+      '.p-crowd-sp{flex:1}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function fillCrowd(box, rows, total) {
+    if (!box) return;
+    rows = (rows || []).slice(0, 2);
+    total = Number(total) || rows.length;
+    if (!total) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    var inner = '';
+    rows.forEach(function (r) {
+      var nm = String((r && r.full_name) || 'مستخدم').trim();
+      var ini = nm.charAt(0) || '؟';
+      var url = String((r && r.avatar_url) || '').replace(/"/g, '%22');
+      inner += '<i class="p-crowd-a">' + (url ? '<img src="' + url + '" alt="">' : ini) + '</i>';
+    });
+    var extra = total - rows.length;
+    var lbl = '';
+    if (extra === 1) lbl = 'وآخر';
+    else if (extra > 1) lbl = 'و' + arNum(extra) + ' آخرون';
+    box.innerHTML = '<span class="p-crowd-av">' + inner + '</span>' + (lbl ? '<span class="p-crowd-t">' + lbl + '</span>' : '');
+  }
+
+  function paintLikers() {
+    if (!sb || !LIKER_IDS.length) return;
+    var ids = LIKER_IDS.slice(0, 40);
+    LIKER_IDS = [];
+    sb.from('post_likers').select('post_id,user_id,full_name,avatar_url')
+      .in('post_id', ids).order('created_at', { ascending: false }).limit(400)
+      .then(function (r) {
+        if (!r || r.error || !r.data) return;
+        var by = {};
+        r.data.forEach(function (x) { var k = String(x.post_id); (by[k] = by[k] || []).push(x); });
+        Object.keys(by).forEach(function (k) { if (LIKER_PAINT[k]) LIKER_PAINT[k](by[k]); });
+      }, function () {});
+  }
+
+  function askLikers(id) {
+    if (!id) return;
+    if (LIKER_IDS.indexOf(id) < 0) LIKER_IDS.push(id);
+    if (likerTimer) clearTimeout(likerTimer);
+    likerTimer = setTimeout(paintLikers, 150);
+  }
+
+  function paintMyLikes() {
+    if (!sb || !me) return;
+    var need = [];
+    LIKE_IDS.forEach(function (id) {
+      if (!MY_LIKED_ASKED[id]) { MY_LIKED_ASKED[id] = true; need.push(id); }
+    });
+    if (!need.length) return;
+    sb.from('post_likes').select('post_id').eq('user_id', me.id).in('post_id', need.slice(0, 200))
+      .then(function (r) {
+        if (r && !r.error && r.data) {
+          r.data.forEach(function (x) { MY_LIKED[String(x.post_id)] = true; });
+        }
+        Object.keys(MY_LIKED).forEach(function (id) { if (POST_LIKE_PAINT[id]) POST_LIKE_PAINT[id](); });
+      }, function () {});
+  }
+
+  function askMyLikes(id) {
+    id = String(id || '');
+    if (!id) return;
+    if (LIKE_IDS.indexOf(id) < 0) LIKE_IDS.push(id);
+    if (likeTimer) clearTimeout(likeTimer);
+    likeTimer = setTimeout(paintMyLikes, 120);
+  }
   var S = {
     host: null, owner: '', centerId: '', offersOnly: false,
     allowDelete: false, showPending: false, empty: 'مفيش بوستات لسه.'
@@ -484,6 +584,7 @@
     if (!sb || !sb.auth) return Promise.resolve(null);
     return sb.auth.getSession().then(function (r) {
       me = (r && r.data && r.data.session && r.data.session.user) || null;
+      if (me) { MY_LIKED_ASKED = {}; paintMyLikes(); }   /* الجلسة وصلت متأخر: نعيد السؤال */
       return me;
     }, function () { me = null; return null; });
   }
@@ -552,13 +653,19 @@
       likeBtn.className = 'p-btn' + (on ? ' on' : '');
     }
     setLike(likeN, false);
+    /* القلب ملوّن لو أنا عامل لايك على البوست ده */
+    var PID = String((p && p.id) || '');
+    if (PID) {
+      POST_LIKE_PAINT[PID] = function () { if (MY_LIKED[PID]) likeBtn.className = 'p-btn on'; };
+      askMyLikes(PID);
+    }
     likeBtn.addEventListener('click', function () {
       if (!me) { alert('سجّل دخول عشان تعمل لايك.'); return; }
       var on = likeBtn.classList.contains('on');
       likeBtn.disabled = true;
       var done = function (ok) {
         likeBtn.disabled = false;
-        if (ok) setLike(on ? Math.max(0, likeN - 1) : likeN + 1, !on);
+        if (ok) { setLike(on ? Math.max(0, likeN - 1) : likeN + 1, !on); MY_LIKED[PID] = !on; }
       };
       if (on) {
         sb.from('post_likes').delete().eq('post_id', p.id).eq('user_id', me.id).then(function (r) { done(!r || !r.error); }, function () { done(false); });
@@ -566,14 +673,22 @@
         sb.from('post_likes').insert([{ post_id: p.id, user_id: me.id }]).then(function (r) { done(!r || !r.error); }, function () { done(false); });
       }
     });
-    /* عدد اللايكات: الضغط على الرقم بيفتح ليستة اللي عملوا لايك (مش بيغيّر اللايك) */
-    var lkNum = likeBtn.querySelector('.p-like-n');
-    if (lkNum) lkNum.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (likeN <= 0) return;
-      if (window.RepairLikers && window.RepairLikers.open) window.RepairLikers.open(p.id, likeN);
-    });
+    /* الرقم بقى للعرض بس — الليستة بتفتح من الصور و«وآخرون» */
+    /* اللي عملوا لايك: صورتين + «وآخرون» — الدوس بيفتح الليستة */
+    if (PID && likeN > 0) {
+      crowdCss();
+      var crowd = txt('div', 'p-crowd');
+      crowd.title = 'شوف مين عمل لايك';
+      crowd.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.RepairLikers && window.RepairLikers.open) window.RepairLikers.open(p.id, likeN);
+      });
+      LIKER_PAINT[PID] = function (rows) { fillCrowd(crowd, rows, likeN); };
+      acts.appendChild(crowd);
+      acts.appendChild(txt('div', 'p-crowd-sp'));
+      askLikers(PID);
+    }
     acts.appendChild(likeBtn);
 
     var cmtBtn = txt('button', 'p-btn');
@@ -872,15 +987,13 @@
     d.setAttribute('data-oid', String(o.id));
 
     var head = txt('div', 'p-head');
-    var a = txt('div', 'p-av');
-    av(a, null, o.publisher_name);
     var who = txt('div', 'p-who');
     var nm = txt('b', '', o.publisher_name || 'مستخدم');
     vbadge(nm, o.publisher_verified, o.publisher_type === 'technician' ? 'tech' : 'customer');
     nm.appendChild(txt('span', 'p-off', 'عرض'));
     who.appendChild(nm);
     who.appendChild(txt('small', '', when(o.created_at)));
-    head.appendChild(a); head.appendChild(who);
+    head.appendChild(who);
 
     if (S.allowDelete && own) {
       var del = txt('button', 'p-del', 'حذف');
