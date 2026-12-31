@@ -870,6 +870,11 @@
 .tb-feed .c-like svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tb-feed .c-like.on svg { fill: #3F1676; stroke: #3F1676; }
 .tb-feed .tb-posts-empty { color: #8A83A3; font-size: 13px; padding: 6px 2px; text-align: center; }
+#tbPostsFeed .tb-sec-h{font-size:16px;font-weight:800;color:#2E115E;margin:18px 0 8px;padding:0 2px}
+#tbPostsFeed .tb-sec-empty{font-size:13px;color:#8A83A3;padding:10px 12px;background:#fff;border:1px dashed #E4DBF7;border-radius:12px;margin:0 0 6px;text-align:center}
+#tbPostsSec > .tb-posts-h{display:none}
+.p-odetails[hidden]{display:none}
+.p-omore{margin:2px 0 6px}
 </style>
 <script id="tbFeedJs">
 /* ==========================================================================
@@ -1583,10 +1588,13 @@
     cover.appendChild(txt('span', 'p-cov-ttl', o.title || 'عرض'));
     d.appendChild(cover);
 
-    if (o.body) d.appendChild(txt('div', 'p-body', o.body));
+    /* ===== تفاصيل العرض مقفولة: العنوان والصورة بس، والباقي يفتح ===== */
+    var det = txt('div', 'p-odetails');
+    det.setAttribute('hidden', '');
+    if (o.body) det.appendChild(txt('div', 'p-body', o.body));
 
     var svcs = offerServices(o);
-    if (svcs.length) d.appendChild(txt('div', 'p-svc', (svcs.length > 1 ? 'الخدمات: ' : 'الخدمة: ') + svcs.join(' · ')));
+    if (svcs.length) det.appendChild(txt('div', 'p-svc', (svcs.length > 1 ? 'الخدمات: ' : 'الخدمة: ') + svcs.join(' · ')));
 
     if (!own && !isMyProfile()) {
       var row = txt('div', 'p-oa');
@@ -1597,8 +1605,19 @@
       msgB.type = 'button';
       msgB.addEventListener('click', function () { messageOfferOwner(o, row); });
       row.appendChild(askB); row.appendChild(msgB);
-      d.appendChild(row);
+      det.appendChild(row);
     }
+
+    /* زرار «عرض التفاصيل»: النص والخدمات وأزرار الطلب تفضل مقفولة لحد ما يتفتح */
+    var oMore = txt('button', 'p-more p-omore', 'عرض التفاصيل');
+    oMore.type = 'button';
+    oMore.addEventListener('click', function () {
+      var closed = det.hasAttribute('hidden');
+      if (closed) det.removeAttribute('hidden'); else det.setAttribute('hidden', '');
+      oMore.textContent = closed ? 'عرض أقل' : 'عرض التفاصيل';
+    });
+    d.appendChild(oMore);
+    d.appendChild(det);
 
     var st = String(o.status || '');
     if (own && st !== 'approved') {
@@ -1775,14 +1794,32 @@
 
           host.innerHTML = '';
           if (!items.length) {
-            host.appendChild(txt('div', 'tb-posts-empty', S.empty));
+            /* مفيش حاجة خالص: بنعرض القسمين بسطر قصير بدل ما القسم يبقى فاضي */
+            host.appendChild(txt('h3', 'tb-sec-h', 'العروض'));
+            host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
+            host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
+            host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
             return;
           }
           /* العروض: شريط أفقي بيتقلب · المنشورات: لستة عادية فوق-تحت */
           var offs = items.filter(function (it) { return !!it.o; });
           var psts = items.filter(function (it) { return !it.o; });
-          strip(host, 'العروض', offs, function (it) { return offerEl(it.o, it.p || null); });
-          psts.forEach(function (it) { host.appendChild(postEl(it.p)); });
+          /* ===== العروض فوق ===== */
+          if (offs.length) {
+            strip(host, 'العروض', offs, function (it) { return offerEl(it.o, it.p || null); });
+          } else {
+            var eo = txt('div', 'tb-strip-sec');
+            eo.appendChild(txt('h3', 'tb-strip-h', 'العروض'));
+            eo.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
+            host.appendChild(eo);
+          }
+          /* ===== المنشورات تحتها ===== */
+          if (psts.length) {
+            strip(host, 'المنشورات', psts, function (it) { return postEl(it.p); });
+          } else {
+            host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
+            host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
+          }
         });
       });
     });
@@ -1811,6 +1848,57 @@
 <script src="topbar.js" defer></script>
 <script src="pwa.js" defer></script>
 <script src="push.js" defer></script>
-<script src="branding.js" defer></script>
+<script src="branding.js" defer>
+</script>
+
+<script>
+  /* ===== نص طويل في البوست: أول ٣ سطور بس + «عرض التفاصيل» ===== */
+  (function () {
+    var CSS = '.p-body.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}'
+      + '.p-more{display:inline-block;background:none;border:0;padding:2px 0 8px;margin:0;color:#6D28D9;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;}'
+      + '.p-more:hover{text-decoration:underline;}';
+    function css() {
+      if (document.getElementById('pClampCss')) return;
+      var s = document.createElement('style'); s.id = 'pClampCss'; s.textContent = CSS;
+      (document.head || document.documentElement).appendChild(s);
+    }
+    function clamp(b) {
+      if (!b || b.hasAttribute('data-clamped')) return;
+      b.setAttribute('data-clamped', '1');
+      var cs = window.getComputedStyle(b);
+      var lh = parseFloat(cs.lineHeight);
+      if (!lh || isNaN(lh)) lh = (parseFloat(cs.fontSize) || 14) * 1.75;
+      if (b.scrollHeight <= Math.ceil(lh * 3) + 6) return;   /* ٣ سطور أو أقل: يظهر كامل */
+      b.classList.add('is-clamped');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'p-more';
+      btn.textContent = 'عرض التفاصيل';
+      btn.addEventListener('click', function () {
+        var closed = b.classList.toggle('is-clamped');
+        btn.textContent = closed ? 'عرض التفاصيل' : 'عرض أقل';
+      });
+      if (b.parentNode) b.parentNode.insertBefore(btn, b.nextSibling);
+    }
+    function scan(root) {
+      if (!root || root.nodeType !== 1) return;
+      if (root.classList && root.classList.contains('p-body')) clamp(root);
+      if (root.querySelectorAll) [].forEach.call(root.querySelectorAll('.p-body'), clamp);
+    }
+    function boot() {
+      css();
+      scan(document.body);
+      try {
+        new MutationObserver(function (muts) {
+          muts.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) scan(n); }); });
+        }).observe(document.body, { childList: true, subtree: true });
+      } catch (e) {}
+      setTimeout(function () { scan(document.body); }, 1200);
+      setTimeout(function () { scan(document.body); }, 3000);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  })();
+</script>
 </body>
 </html>
