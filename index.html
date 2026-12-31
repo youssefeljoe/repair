@@ -988,31 +988,51 @@
         .news-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; }
         .news-head h3 { margin:0; font-size:19px; color:#2E115E; font-weight:800; }
         .news-head a { font-size:12.5px; font-weight:800; color:#3F1676; text-decoration:none; background:#F1EAFE; border:1px solid #E4D8FB; padding:5px 12px; border-radius:999px; }
-        /* كروت الأخبار: صغيرة ومضغوطة — ٢-٣ كروت على الشاشة */
-        .news-strip { display:flex; align-items:flex-start; gap:10px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; padding:2px 2px 8px; scrollbar-width:none; }
-        .news-strip::-webkit-scrollbar { display:none; }
-        .news-card { flex:0 0 44%; max-width:198px; min-width:152px; scroll-snap-align:start; text-align:start; background:#fff; border:1px solid #EBE3FA; border-radius:14px; padding:9px; font-family:inherit; cursor:pointer; box-shadow:0 3px 12px rgba(76,29,149,.05); display:flex; flex-direction:column; gap:6px; align-self:flex-start; }
+        /* الأخبار: فيد رأسي — منشور ورا منشور بعرض الشاشة */
+        .news { max-width:660px; margin:18px auto 4px; }
+        .news-strip { display:flex; flex-direction:column; gap:12px; overflow:visible; padding:2px 2px 8px; }
+        .news-card { width:100%; max-width:none; min-width:0; text-align:start; background:#fff; border:1px solid #EBE3FA; border-radius:16px; padding:12px; font-family:inherit; cursor:pointer; box-shadow:0 3px 12px rgba(76,29,149,.05); display:flex; flex-direction:column; gap:8px; }
         .news-card:hover { border-color:#D9C9F7; }
-        .nc-head { display:flex; align-items:center; gap:6px; min-width:0; }
-        .nc-av { width:24px; height:24px; border-radius:50%; background:#EDE7FB; color:#3F1676; font-weight:800; font-size:11px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
+        .nc-head { display:flex; align-items:center; gap:8px; min-width:0; }
+        .nc-av { width:32px; height:32px; border-radius:50%; background:#EDE7FB; color:#3F1676; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
         .nc-av img { width:100%; height:100%; object-fit:cover; display:block; }
         .nc-who { display:flex; flex-direction:column; min-width:0; flex:1; }
-        .nc-who b { font-size:11.5px; color:#22153D; display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .nc-who small { font-size:9.5px; color:#8A83A3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .nc-who b { font-size:13.5px; color:#22153D; display:flex; align-items:center; gap:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .nc-who small { font-size:11px; color:#8A83A3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .nc-role { font-size:10px; font-weight:800; color:#6D28D9; background:#F3EDFF; border-radius:999px; padding:1px 6px; }
-        .nc-body { font-size:11.5px; line-height:1.5; color:#2B1B4D; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
-        .nc-img { width:100%; height:82px; border-radius:10px; display:block; object-fit:cover; }
-        .nc-img-ph { display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#F3EDFF,#E7DCFB); color:#5B21B6; font-weight:800; font-size:26px; }
-        .nc-foot { display:flex; align-items:center; gap:9px; font-size:10px; color:#6B6480; font-weight:700; }
+        .nc-body { font-size:13.5px; line-height:1.7; color:#2B1B4D; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+        .nc-img { width:100%; height:200px; border-radius:12px; display:block; object-fit:cover; }
+        .nc-img-ph { display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#3F1676,#6D28D9); color:#fff; font-weight:900; font-size:22px; letter-spacing:1px; }
+        .nc-foot { display:flex; align-items:center; gap:12px; font-size:12px; color:#6B6480; font-weight:700; }
         .news-card.is-offer { position:relative; border-color:#E7D6FB; }
         .nc-who-link { cursor:pointer; border-radius:10px; }
         .nc-who-link:active { background:#F7F3FF; }
-        .nc-tag { font-size:9.5px; font-weight:800; color:#fff; background:#6D28D9; border-radius:999px; padding:1px 6px; flex:0 0 auto; }
-        .nc-disc { position:absolute; inset-inline-end:14px; top:14px; background:#FBBF24; color:#4A1D00; font-size:9.5px; font-weight:900; border-radius:999px; padding:2px 7px; box-shadow:0 2px 6px rgba(0,0,0,.18); }
-        .nc-title { font-size:11.5px; font-weight:800; color:#2B1B4D; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-        .nc-more { display:inline-block; margin-top:auto; font-size:10.5px; font-weight:800; color:#6D28D9; background:#F3EDFF; border-radius:999px; padding:4px 10px; text-align:center; }
+        .nc-tag { font-size:11px; font-weight:800; color:#fff; background:#6D28D9; border-radius:999px; padding:2px 9px; flex:0 0 auto; }
+        .nc-disc { position:absolute; background:#FBBF24; color:#4A1D00; font-size:11.5px; font-weight:900; border-radius:999px; padding:4px 10px; box-shadow:0 2px 8px rgba(0,0,0,.22); z-index:2; }
+        /* كارت العرض: صورة مالية الكارت والكلام فوقها (نفس شكل الرائج) */
+        .news-card.is-offer { padding:0; border:none; background:#2E115E; box-shadow:0 10px 26px rgba(40,16,90,.18); }
+        .nc-cover { position:relative; width:100%; height:340px; border-radius:16px; overflow:hidden; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
+        .nc-cover-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+        .nc-cover-ph { position:absolute; inset:0; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
+        .nc-cover-ph:after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 22% 18%,rgba(255,255,255,.18),transparent 42%),radial-gradient(circle at 78% 82%,rgba(244,155,54,.22),transparent 46%); }
+        .nc-cover-shade { position:absolute; inset:0; background:linear-gradient(180deg,rgba(20,10,40,.05) 0%,rgba(20,10,40,.2) 42%,rgba(20,10,40,.88) 100%); }
+        .nc-cover-body { position:absolute; inset-inline:14px; bottom:12px; display:flex; flex-direction:column; gap:7px; z-index:3; }
+        .nc-cover-title { color:#fff; font-size:14.5px; font-weight:900; line-height:1.45; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; text-shadow:0 2px 8px rgba(0,0,0,.4); }
+        .nc-cover .nc-disc { position:absolute; top:12px; inset-inline-start:12px; z-index:3; }
+        .nc-cover .nc-who b { color:#fff; }
+        .nc-cover .nc-who small { color:rgba(255,255,255,.85); }
+        .nc-cover .nc-av { width:36px; height:36px; border:2px solid #fff; background:#fff; color:#3F1676; box-shadow:0 2px 8px rgba(0,0,0,.35); opacity:1; }
+        .nc-cover .nc-av img { width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; }
+        .nc-cover .nc-foot { color:rgba(255,255,255,.9); }
+        .nc-cover .nc-more { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); color:#fff; margin-top:2px; }
+        .nc-title { font-size:15px; font-weight:900; color:#2B1B4D; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+        .nc-more { display:block; margin-top:2px; font-size:12.5px; font-weight:800; color:#6D28D9; background:#F3EDFF; border-radius:999px; padding:8px 12px; text-align:center; }
         .nw-offer-t { font-size:17px; font-weight:900; color:#2E115E; margin:10px 0 6px; }
         .nw-disc { display:inline-block; font-size:12.5px; font-weight:900; color:#4A1D00; background:#FBBF24; border-radius:999px; padding:4px 12px; margin-bottom:10px; }
+        .nw-acts { display:flex; gap:10px; margin-top:14px; }
+        .nw-acts button { flex:1; border:none; border-radius:12px; padding:12px; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; }
+        .nw-order { background:#3F1676; color:#fff; }
+        .nw-msg { background:#F3EDFF; color:#3F1676; border:1px solid #E4D8FB !important; }
         .news-empty { font-size:13px; color:#8A83A3; padding:14px; background:#fff; border:1px dashed #E4DBF7; border-radius:14px; text-align:center; }
         /* مودال البوست */
         .nw-ov { position:fixed; inset:0; background:rgba(20,10,40,.55); z-index:9650; display:none; align-items:center; justify-content:center; padding:16px; }
@@ -1126,22 +1146,24 @@
 .rt-head a:hover { background: #E8DCFD; }
 .rt-track { display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 2px 2px 8px; scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; }
 .rt-track::-webkit-scrollbar { display: none; }
-.rt-card { flex: 0 0 232px; scroll-snap-align: start; border: 1px solid #EDE7FB; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(76,29,149,.06); text-decoration: none; color: inherit; display: flex; flex-direction: column; }
-.rt-card .im { height: 104px; background: linear-gradient(135deg,#3F1676 0%,#5B13D5 100%); position: relative; display: flex; align-items: center; justify-content: center; }
+/* كارت الرائج: الصورة مالية الكارت، والكلام فوقها */
+.rt-card { flex: 0 0 82%; max-width: 340px; min-width: 250px; scroll-snap-align: start; border-radius: 20px; overflow: hidden; background: #2E115E; box-shadow: 0 10px 26px rgba(40,16,90,.18); text-decoration: none; color: #fff; position: relative; display: block; height: 340px; }
+.rt-card .im { position: absolute; inset: 0; background: linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
 .rt-card .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rt-card .im .ph { color: rgba(255,255,255,.9); font-size: 26px; font-weight: 800; letter-spacing: .5px; }
-.rt-card .disc { position: absolute; top: 8px; inset-inline-start: 8px; background: #f49b36; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 999px; box-shadow: 0 4px 10px rgba(244,155,54,.35); }
-.rt-card .tx { padding: 10px 12px 12px; }
-.rt-card b { font-size: 13.5px; color: #22153D; display: block; line-height: 1.45; margin-bottom: 4px; }
-.rt-card small { font-size: 11.5px; color: #6B6480; display: block; line-height: 1.4; }
-.rt-card .meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: #8A83A3; }
-.rt-card .pub { color: #3F1676; font-weight: 700; }
-/* كارت الفني في الرائج */
-.rt-card.rt-tech .im { background: #F3EDFF; }
-.rt-card.rt-tech .im img { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 6px 16px rgba(76,29,149,.18); }
-.rt-card.rt-tech .im .ph { color: #3F1676; font-size: 30px; }
-.rt-card.rt-tech .tagtop { position: absolute; top: 8px; inset-inline-start: 8px; background: #f49b36; color: #fff; font-weight: 800; font-size: 10.5px; padding: 3px 8px; border-radius: 999px; box-shadow: 0 4px 10px rgba(244,155,54,.35); white-space: nowrap; }
-.rt-card.rt-tech .tagtop.v2 { background: #3F1676; box-shadow: 0 4px 10px rgba(76,29,149,.3); }
+.rt-card .im .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.92); font-size: 30px; font-weight: 900; letter-spacing: .5px; }
+.rt-card .im:after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,10,40,.05) 0%, rgba(20,10,40,.18) 42%, rgba(20,10,40,.86) 100%); }
+.rt-card .disc { position: absolute; top: 12px; inset-inline-start: 12px; z-index: 3; background: #FBBF24; color: #4A1D00; font-weight: 900; font-size: 12.5px; padding: 5px 12px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.28); }
+.rt-card .tx { position: absolute; inset-inline: 14px; bottom: 12px; z-index: 3; }
+.rt-card b { font-size: 14.5px; color: #fff; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.45; margin-bottom: 6px; text-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.rt-card small { font-size: 12px; color: rgba(255,255,255,.82); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.5; }
+.rt-card .meta { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: rgba(255,255,255,.9); }
+.rt-card .pub { color: #fff; font-weight: 800; }
+.rt-card .rt-go { display: block; margin-top: 10px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(6px); color: #fff; font-size: 12.5px; font-weight: 800; text-align: center; padding: 9px; border-radius: 999px; }
+/* كارت الفني في الرائج: نفس الشكل — الصورة/الأفاتار مالي الكارت */
+.rt-card.rt-tech .im img { width: 100%; height: 100%; border-radius: 0; object-fit: cover; border: none; box-shadow: none; }
+.rt-card.rt-tech .im .ph { color: rgba(255,255,255,.92); font-size: 64px; font-weight: 900; }
+.rt-card.rt-tech .tagtop { position: absolute; top: 12px; inset-inline-start: 12px; z-index: 3; background: #FBBF24; color: #4A1D00; font-weight: 900; font-size: 11.5px; padding: 5px 11px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,.28); white-space: nowrap; }
+.rt-card.rt-tech .tagtop.v2 { background: #fff; color: #3F1676; }
 
 /* ===== سلايدر العروض (أول ٧ عروض — تقليب تلقائي كل ٧ ثواني) ===== */
 .ofs { padding: 18px 0 6px; background: #fff; }
@@ -1505,17 +1527,17 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
 <link rel="stylesheet" href="fonts.css">
 <style id="offer-card-sheet">
 /* ===== كارت العرض في «الرائج»: صورة غلاف مالية الكارت والنص فوقها ===== */
-.hb-slide.hb-offer { position: relative; display: block; padding: 0 12px 8px; }
-.hb-offer .hb-ocard { position: relative; display: block; width: 100%; max-width: 720px; margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: linear-gradient(135deg,#3F1676 0%,#5B13D5 100%); }
+.hb-slide.hb-offer { position: relative; display: block; padding: 0 0 8px; }
+.hb-offer .hb-ocard { position: relative; display: block; width: 100%; max-width: 720px; margin: 0 auto; height: 400px; border-radius: 18px; overflow: hidden; background: linear-gradient(135deg,#3F1676 0%,#5B13D5 100%); }
 .hb-offer .hb-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
 .hb-offer .hb-cover-ph { background: linear-gradient(135deg,#3F1676 0%,#5B13D5 100%); }
 .hb-offer .hb-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(16,6,38,.93) 0%, rgba(16,6,38,.55) 40%, rgba(16,6,38,.06) 76%); }
 .hb-offer > .hb-ocard > .hb-chip { position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2; background: linear-gradient(120deg,#FBBF24,#F49B36); color: #3F1676; box-shadow: 0 6px 16px rgba(0,0,0,.3); font-size: 11.5px; padding: 5px 11px; }
 .hb-offer .hb-otxt { position: absolute; inset-inline: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
-.hb-offer .hb-name { font-size: 20px; line-height: 1.28; text-align: start !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
+.hb-offer .hb-name { font-size: 15px; line-height: 1.28; text-align: start !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
 .hb-offer .hb-meta { color: rgba(255,255,255,.9); text-align: start; }
 .hb-offer .hb-cta { margin-top: 0; }
-@media (min-width: 761px) { .hb-offer .hb-name { font-size: 26px; } }
+@media (min-width: 761px) { .hb-offer .hb-name { font-size: 24px; } .hb-offer .hb-ocard { height: auto; aspect-ratio: 16 / 9; } }
 
 /* ===== أزرار شيت تفاصيل العرض ===== */
 .osheet .os-cta { display: flex; gap: 8px; margin-top: 16px; }
@@ -4483,9 +4505,10 @@ function pickOther() {
     a.innerHTML =
       '<div class="im">' + im + (disc ? '<span class="disc">' + esc(disc) + '</span>' : '') + '</div>' +
       '<div class="tx"><b>' + esc(o.title || 'عرض') + '</b>' +
-      (o.body ? '<small>' + esc(String(o.body).slice(0, 70)) + '</small>' : '') +
+      (o.body ? '<small>' + esc(String(o.body).slice(0, 80)) + '</small>' : '') +
       '<div class="meta"><span class="pub">' + esc(o.publisher_name || pubLabel(o.publisher_type)) + '</span>' +
-      (tl ? '<span>· ' + esc(tl) + '</span>' : '') + '</div></div>';
+      (tl ? '<span>· ' + esc(tl) + '</span>' : '') + '</div>' +
+      '<span class="rt-go">عرض التفاصيل</span></div>';
     paintBadge(a.querySelector('.pub'), o);
     a.__offer = o;
     a.addEventListener('click', function (ev) {
@@ -4640,7 +4663,7 @@ function pickOther() {
       '<div class="os-body">' + esc(o.body || 'التفاصيل عند صاحب العرض — كلّمنا من الموقع.') + '</div>' +
       '<div class="os-note" id="osNote" hidden></div>' +
       '<div class="os-cta">' +
-        '<button type="button" class="os-main" id="osAsk">اطلب</button>' +
+        '<button type="button" class="os-main" id="osAsk">طلب</button>' +
         '<button type="button" class="os-ghost" id="osMsg">' + (owner ? 'مراسلة' : 'تواصل معنا') + '</button>' +
       '</div>' +
       '<a class="os-all" href="offers.html">شوف كل العروض ‹</a>';
@@ -5352,7 +5375,7 @@ function pickOther() {
           +'<span class="hb-otxt">'
           +'<b class="hb-name"><span class="hb-nm">'+esc(d.name)+'</span></b>'
           +oMeta
-          +'<span class="hb-cta">شوف العرض واطلبه &#8249;</span>'
+          +'<span class="hb-cta">عرض التفاصيل</span>'
           +'</span></span>';
         return a;
       }
@@ -5587,7 +5610,7 @@ document.addEventListener('click', function (e) {
       strip.innerHTML = '<div class="news-skel"></div><div class="news-skel"></div><div class="news-skel"></div>';
     }
 
-    var CACHE_KEY = 'repair_news_v2', CACHE_TTL = 60000;
+    var CACHE_KEY = 'repair_news_v3', CACHE_TTL = 60000;
     function readCache() {
       try {
         var raw = sessionStorage.getItem(CACHE_KEY);
@@ -5636,15 +5659,22 @@ document.addEventListener('click', function (e) {
       var av = it.avatar ? '<img src="' + esc(it.avatar) + '" alt="" loading="lazy">' : esc(String(name).trim().charAt(0) || '؟');
       var tag = it.kind === 'offer' ? '<span class="nc-tag">عرض</span>' : '';
       if (it.kind === 'offer') {
+        var cover = img
+          ? '<img class="nc-cover-img" src="' + esc(img) + '" alt="" loading="lazy">'
+          : '<div class="nc-cover-ph"></div>';
         b.innerHTML =
-          (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">'
-               : '<span class="nc-img nc-img-ph" aria-hidden="true">%</span>') +
-          (it.discount ? '<span class="nc-disc">خصم ' + esc(it.discount) + '</span>' : '') +
-          '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
-          '<span class="nc-who"><b>' + esc(name) + '</b>' +
-          '<small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span>' + tag + '</div>' +
-          '<div class="nc-title">' + esc(it.title || it.text) + '</div>' +
-          '<span class="nc-more">عرض التفاصيل</span>';
+          '<div class="nc-cover">' + cover +
+            '<div class="nc-cover-shade"></div>' +
+            (it.discount ? '<span class="nc-disc">خصم ' + esc(it.discount) + '</span>' : '') +
+            '<div class="nc-cover-body">' +
+              '<div class="nc-cover-title">' + esc(it.title || it.text) + '</div>' +
+              '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
+              '<span class="nc-who"><b>' + esc(name) + '</b>' +
+              '<small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span>' + tag + '</div>' +
+              '<div class="nc-foot">♥ ' + (it.likes || 0) + ' · تعليقات ' + (it.comments || 0) + '</div>' +
+              '<span class="nc-more">عرض التفاصيل</span>' +
+            '</div>' +
+          '</div>';
       } else {
         b.innerHTML =
           (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">'
@@ -5656,9 +5686,19 @@ document.addEventListener('click', function (e) {
           '<div class="nc-foot">♥ ' + (it.likes || 0) + ' · تعليقات ' + (it.comments || 0) + '</div>';
       }
       /* البادج من نفس المصدر الموحّد (إدارة > مركز > فني > عميل) */
+      /* البادج من المصدر الموحّد (users_badge_types + staff) — مش من صف البوست */
       try {
         var nmEl = b.querySelector('.nc-who b');
-        if (nmEl && it.verified && it.uid && window.vrfBadgePaint) window.vrfBadgePaint(nmEl, it.uid, it.role || 'customer');
+        var smEl = b.querySelector('.nc-who small');
+        var paintRole = function () {
+          var r = it.role || 'customer';
+          try { if (window.vrfBadgeFor) r = window.vrfBadgeFor(it.uid, r) || r; } catch (e) {}
+          if (smEl) smEl.textContent = (ROLE[String(r)] ? ROLE[String(r)] + ' · ' : '') + when(it.at);
+          if (nmEl && it.verified && window.vrfBadgePaint) window.vrfBadgePaint(nmEl, it.uid, it.role || 'customer');
+        };
+        paintRole();
+        setTimeout(paintRole, 1200);
+        setTimeout(paintRole, 3200);
       } catch (e) {}
       /* الاسم والصورة يودّوا لبروفايل صاحب البوست — باقي الكارت يفتح التفاصيل */
       var who = b.querySelector('.nc-head');
@@ -5692,7 +5732,10 @@ document.addEventListener('click', function (e) {
           '<div class="nw-offer-t">' + esc(it.title || '') + '</div>' +
           (it.discount ? '<div class="nw-disc">خصم ' + esc(it.discount) + (it.code ? ' · كود: ' + esc(it.code) : '') + '</div>' : '') +
           '<div class="nc-body">' + esc(it.text) + '</div>' +
-          (it.link ? '<a class="nw-go" href="' + esc(it.link) + '">اطلب العرض</a>' : '');
+          '<div class="nw-acts">' +
+            '<button type="button" class="nw-order" id="nwOrder">طلب</button>' +
+            '<button type="button" class="nw-msg" id="nwMsg">مراسلة</button>' +
+          '</div>';
       } else {
       box.innerHTML = '<button type="button" class="nw-close" aria-label="قفل">×</button>' +
         '<div class="nc-head"><span class="nc-av">' + (it.avatar ? '<img src="' + esc(it.avatar) + '" alt="">' : esc(String(it.name || '؟').charAt(0))) + '</span>' +
@@ -5702,6 +5745,18 @@ document.addEventListener('click', function (e) {
         (it.link ? '<a class="nw-go" href="' + esc(it.link) + '">شوف البوست والتعليقات</a>' : '');
       }
       box.querySelector('.nw-close').addEventListener('click', function () { ov.classList.remove('on'); });
+      var ob = box.querySelector('#nwOrder');
+      if (ob) ob.addEventListener('click', function () {
+        try {
+          if (it.uid) { localStorage.setItem('repair_pref_tech_id', String(it.uid)); localStorage.setItem('repair_pref_tech', String(it.name || '')); }
+          localStorage.removeItem('repair_offer_ctx');
+        } catch (e) {}
+        location.href = 'order.html';
+      });
+      var mb = box.querySelector('#nwMsg');
+      if (mb) mb.addEventListener('click', function () {
+        location.href = it.uid ? ('messages.html?c=' + encodeURIComponent(String(it.uid))) : 'index.html#contact';
+      });
       ov.classList.add('on');
     }
 
@@ -5710,8 +5765,8 @@ document.addEventListener('click', function (e) {
 
     var c = supabaseClient;
     Promise.all([
-      c.from('public_profile_posts').select('id,author_id,author_name,author_role,author_avatar,author_verified,body,media,likes_count,comments_count,created_at,profile_id').order('created_at', { ascending: false }).limit(24),
-      c.from('offers_live').select('id,title,body,image_url,discount,publisher_id,publisher_name,publisher_type,publisher_verified,created_at').eq('is_active', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(8)
+      c.from('public_profile_posts').select('id,author_id,author_name,author_role,author_avatar,author_verified,body,media,likes_count,comments_count,created_at,profile_id,offer_id').order('created_at', { ascending: false }).limit(24),
+      c.from('offers_live').select('id,title,body,image_url,discount,publisher_id,publisher_name,publisher_type,publisher_verified,created_by,created_at').eq('is_active', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(8)
     ]).then(function (res) {
       var posts = (res[0] && !res[0].error && res[0].data) ? res[0].data : [];
       var offers = (res[1] && !res[1].error && res[1].data) ? res[1].data : [];
@@ -5719,7 +5774,7 @@ document.addEventListener('click', function (e) {
       offers.forEach(function (o) { offById[String(o.id)] = o; });
 
       function offerItem(o, p) {
-        return { kind: 'offer', id: o.id, uid: (p && p.author_id) || o.publisher_id,
+        return { kind: 'offer', id: o.id, uid: (p && p.author_id) || o.created_by || o.publisher_id,
           name: (p && p.author_name) || o.publisher_name || 'REPAIR',
           role: (p && p.author_role) || o.publisher_type || 'center',
           avatar: (p && p.author_avatar) || '',
@@ -5750,14 +5805,19 @@ document.addEventListener('click', function (e) {
           likes: p.likes_count || 0, comments: p.comments_count || 0, at: p.created_at,
           link: profLink(p.author_role, p.author_id, p.profile_id) });
       });
-      /* العروض اللي مالهاش بوست: عرض كل ٤ بوستات */
+      /* كل ٤ منشورات عادية → عرض واحد. مفيش عروض ورا بعض ومفيش عروض في الآخر. */
       var extra = offers.filter(function (o) { return !mirrored[String(o.id)]; }).map(function (o) { return offerItem(o, null); });
-      var out = [], oi = 0;
-      items.forEach(function (it, i) {
+      var out = [], oi = 0, sinceOffer = 0;
+      items.forEach(function (it) {
+        if (it.kind === 'offer') {
+          /* بوست العرض نفسه بيمشي في مكانه بس مش بيحسب في العدّ */
+          out.push(it);
+          return;
+        }
         out.push(it);
-        if ((i + 1) % 4 === 0 && oi < extra.length) out.push(extra[oi++]);
+        sinceOffer++;
+        if (sinceOffer >= 4 && oi < extra.length) { out.push(extra[oi++]); sinceOffer = 0; }
       });
-      while (oi < extra.length) out.push(extra[oi++]);
       writeCache(out);
       paint(out);
     }, function () { sec.hidden = true; });

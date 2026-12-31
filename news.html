@@ -42,24 +42,39 @@
   .sub { color:#6B6480; font-size:13px; margin-bottom:16px; }
 
   /* ===== كروت الأخبار الصغيرة ===== */
-  .news-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-  @media (max-width:340px) { .news-grid { grid-template-columns:1fr; } }
-  .news-card { text-align:start; background:#fff; border:1px solid #EBE3FA; border-radius:14px; padding:9px; font-family:inherit; cursor:pointer; box-shadow:0 3px 12px rgba(76,29,149,.05); display:flex; flex-direction:column; gap:6px; position:relative; }
+  .news-grid { display:flex; flex-direction:column; gap:12px; max-width:660px; margin:0 auto; }
+  .news-card { width:100%; max-width:none; text-align:start; background:#fff; border:1px solid #EBE3FA; border-radius:16px; padding:12px; font-family:inherit; cursor:pointer; box-shadow:0 3px 12px rgba(76,29,149,.05); display:flex; flex-direction:column; gap:8px; position:relative; }
   .news-card:hover { border-color:#D9C9F7; }
   .nc-head { display:flex; align-items:center; gap:6px; min-width:0; }
-  .nc-av { width:24px; height:24px; border-radius:50%; background:#EDE7FB; color:#3F1676; font-weight:800; font-size:11px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
+  .nc-av { width:32px; height:32px; border-radius:50%; background:#EDE7FB; color:#3F1676; font-weight:800; font-size:11px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
   .nc-av img { width:100%; height:100%; object-fit:cover; display:block; }
   .nc-who { display:flex; flex-direction:column; min-width:0; flex:1; }
-  .nc-who b { font-size:11.5px; color:#22153D; display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nc-who b { font-size:13.5px; color:#22153D; display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .nc-who small { font-size:9.5px; color:#8A83A3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .nc-body { font-size:11.5px; line-height:1.5; color:#2B1B4D; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
-  .nc-img { width:100%; height:82px; border-radius:10px; display:block; object-fit:cover; }
+  .nc-body { font-size:13.5px; line-height:1.7; color:#2B1B4D; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+  .nc-img { width:100%; height:200px; border-radius:12px; display:block; object-fit:cover; }
   .nc-img-ph { display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#F3EDFF,#E7DCFB); color:#5B21B6; font-weight:800; font-size:26px; }
-  .nc-foot { display:flex; align-items:center; gap:9px; font-size:10px; color:#6B6480; font-weight:700; }
-  .nc-tag { font-size:9.5px; font-weight:800; color:#fff; background:#6D28D9; border-radius:999px; padding:1px 6px; flex:0 0 auto; }
-  .nc-disc { position:absolute; inset-inline-end:14px; top:14px; background:#FBBF24; color:#4A1D00; font-size:9.5px; font-weight:900; border-radius:999px; padding:2px 7px; box-shadow:0 2px 6px rgba(0,0,0,.18); }
-  .nc-title { font-size:11.5px; font-weight:800; color:#2B1B4D; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-  .nc-more { display:inline-block; margin-top:auto; font-size:10.5px; font-weight:800; color:#6D28D9; background:#F3EDFF; border-radius:999px; padding:4px 10px; text-align:center; }
+  .nc-foot { display:flex; align-items:center; gap:12px; font-size:12px; color:#6B6480; font-weight:700; }
+  .nc-tag { font-size:11px; font-weight:800; color:#fff; background:#6D28D9; border-radius:999px; padding:1px 6px; flex:0 0 auto; }
+  .nc-disc { position:absolute; background:#FBBF24; color:#4A1D00; font-size:11.5px; font-weight:900; border-radius:999px; padding:4px 10px; box-shadow:0 2px 8px rgba(0,0,0,.22); z-index:2; }
+  /* غلاف العرض: الصورة/التدرّج وفوقه العنوان وشارة الخصم */
+  .news-card.is-offer { padding:0; border:none; background:#2E115E; box-shadow:0 10px 26px rgba(40,16,90,.18); }
+  .nc-cover { position:relative; width:100%; height:340px; border-radius:16px; overflow:hidden; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
+  .nc-cover-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .nc-cover-ph { position:absolute; inset:0; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
+  .nc-cover-ph:after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 22% 18%,rgba(255,255,255,.18),transparent 42%),radial-gradient(circle at 78% 82%,rgba(244,155,54,.22),transparent 46%); }
+  .nc-cover-shade { position:absolute; inset:0; background:linear-gradient(180deg,rgba(20,10,40,.05) 0%,rgba(20,10,40,.2) 42%,rgba(20,10,40,.88) 100%); }
+  .nc-cover-body { position:absolute; inset-inline:14px; bottom:12px; display:flex; flex-direction:column; gap:7px; z-index:3; }
+  .nc-cover-title { color:#fff; font-size:14.5px; font-weight:900; line-height:1.45; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; text-shadow:0 2px 8px rgba(0,0,0,.4); }
+  .nc-cover .nc-disc { position:absolute; top:12px; inset-inline-start:12px; z-index:3; }
+  .nc-cover .nc-who b { color:#fff; }
+  .nc-cover .nc-who small { color:rgba(255,255,255,.85); }
+  .nc-cover .nc-av { width:36px; height:36px; border:2px solid #fff; background:#fff; color:#3F1676; box-shadow:0 2px 8px rgba(0,0,0,.35); opacity:1; }
+  .nc-cover .nc-av img { width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; }
+  .nc-cover .nc-foot { color:rgba(255,255,255,.9); }
+  .nc-cover .nc-more { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); color:#fff; margin-top:2px; }
+  .nc-title { font-size:15px; font-weight:800; color:#2B1B4D; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .nc-more { display:block; margin-top:2px; font-size:12.5px; font-weight:800; color:#6D28D9; background:#F3EDFF; border-radius:999px; padding:8px 12px; text-align:center; }
   .news-card.is-offer { border-color:#E7D6FB; }
   .nc-who-link { cursor:pointer; border-radius:10px; }
   .nc-who-link:active { background:#F7F3FF; }
@@ -74,10 +89,14 @@
   .nw-go { display:block; margin-top:14px; text-align:center; background:#3F1676; color:#fff; text-decoration:none; border-radius:12px; padding:12px; font-weight:800; font-size:14px; }
   .nw-offer-t { font-size:17px; font-weight:900; color:#2E115E; margin:10px 0 6px; }
   .nw-disc { display:inline-block; font-size:12.5px; font-weight:900; color:#4A1D00; background:#FBBF24; border-radius:999px; padding:4px 12px; margin-bottom:10px; }
+  .nw-acts { display:flex; gap:10px; margin-top:14px; }
+  .nw-acts button { flex:1; border:none; border-radius:12px; padding:12px; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; }
+  .nw-order { background:#3F1676; color:#fff; }
+  .nw-msg { background:#F3EDFF; color:#3F1676; border:1px solid #E4D8FB !important; }
 
   .empty { text-align:center; color:#94a3b8; padding:36px 0; font-size:14px; }
   .loader { text-align:center; color:#8A83A3; font-size:12.5px; padding:16px 0; }
-  .skl { height:230px; border-radius:14px; background:#fff; border:1px solid #EBE3FA; position:relative; overflow:hidden; }
+  .skl { height:320px; border-radius:14px; background:#fff; border:1px solid #EBE3FA; position:relative; overflow:hidden; }
   .skl:after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(109,40,217,.07),transparent); animation:sw 1.3s linear infinite; }
   @keyframes sw { from{transform:translateX(-100%)} to{transform:translateX(100%)} }
 </style>
@@ -138,7 +157,7 @@
 <script>
 (function () {
   var PAGE = 12, from = 0, loading = false, done = false, seen = {};
-  var offers = [], offerIdx = 0, postCount = 0;
+  var offers = [], offerIdx = 0, postCount = 0, usedOffers = {};
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
   function when(ts) {
@@ -166,14 +185,21 @@
     var av = it.avatar ? '<img src="' + esc(it.avatar) + '" alt="" loading="lazy">' : esc(String(name).trim().charAt(0) || '؟');
     var tag = it.kind === 'offer' ? '<span class="nc-tag">عرض</span>' : '';
     if (it.kind === 'offer') {
+      var cover = img
+        ? '<img class="nc-cover-img" src="' + esc(img) + '" alt="" loading="lazy">'
+        : '<div class="nc-cover-ph"></div>';
       b.innerHTML =
-        (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">'
-             : '<span class="nc-img nc-img-ph" aria-hidden="true">%</span>') +
-        (it.discount ? '<span class="nc-disc">خصم ' + esc(it.discount) + '</span>' : '') +
-        '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
-        '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span>' + tag + '</div>' +
-        '<div class="nc-title">' + esc(it.title || it.text) + '</div>' +
-        '<span class="nc-more">عرض التفاصيل</span>';
+        '<div class="nc-cover">' + cover +
+          '<div class="nc-cover-shade"></div>' +
+          (it.discount ? '<span class="nc-disc">خصم ' + esc(it.discount) + '</span>' : '') +
+          '<div class="nc-cover-body">' +
+            '<div class="nc-cover-title">' + esc(it.title || it.text) + '</div>' +
+            '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
+            '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span>' + tag + '</div>' +
+            '<div class="nc-foot">♥ ' + (it.likes || 0) + ' · تعليقات ' + (it.comments || 0) + '</div>' +
+            '<span class="nc-more">عرض التفاصيل</span>' +
+          '</div>' +
+        '</div>';
     } else {
       b.innerHTML =
         (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">'
@@ -185,7 +211,16 @@
     }
     try {
       var nmEl = b.querySelector('.nc-who b');
-      if (nmEl && it.verified && it.uid && window.vrfBadgePaint) window.vrfBadgePaint(nmEl, it.uid, it.role || 'customer');
+      var smEl = b.querySelector('.nc-who small');
+      var paintRole = function () {
+        var r = it.role || 'customer';
+        try { if (window.vrfBadgeFor) r = window.vrfBadgeFor(it.uid, r) || r; } catch (e) {}
+        if (smEl) smEl.textContent = (ROLE[String(r)] ? ROLE[String(r)] + ' · ' : '') + when(it.at);
+        if (nmEl && it.verified && window.vrfBadgePaint) window.vrfBadgePaint(nmEl, it.uid, it.role || 'customer');
+      };
+      paintRole();
+      setTimeout(paintRole, 1200);
+      setTimeout(paintRole, 3200);
     } catch (e) {}
     /* الاسم والصورة يودّوا لبروفايل صاحب البوست */
     var who = b.querySelector('.nc-head');
@@ -220,7 +255,10 @@
         '<div class="nw-offer-t">' + esc(it.title || '') + '</div>' +
         (it.discount ? '<div class="nw-disc">خصم ' + esc(it.discount) + (it.code ? ' · كود: ' + esc(it.code) : '') + '</div>' : '') +
         '<div class="nc-body">' + esc(it.text) + '</div>' +
-        '<a class="nw-go" href="' + esc(it.link || 'offers.html') + '">اطلب العرض</a>';
+        '<div class="nw-acts">' +
+          '<button type="button" class="nw-order" id="nwOrder">طلب</button>' +
+          '<button type="button" class="nw-msg" id="nwMsg">مراسلة</button>' +
+        '</div>';
     } else {
       box.innerHTML = head +
         '<div class="nc-body">' + esc(it.text) + '</div>' +
@@ -228,6 +266,18 @@
         (it.link ? '<a class="nw-go" href="' + esc(it.link) + '">شوف البوست والتعليقات</a>' : '');
     }
     box.querySelector('.nw-close').addEventListener('click', function () { ov.classList.remove('on'); });
+    var ob = box.querySelector('#nwOrder');
+    if (ob) ob.addEventListener('click', function () {
+      try {
+        if (it.uid) { localStorage.setItem('repair_pref_tech_id', String(it.uid)); localStorage.setItem('repair_pref_tech', String(it.name || '')); }
+        localStorage.removeItem('repair_offer_ctx');
+      } catch (e) {}
+      location.href = 'order.html';
+    });
+    var mb = box.querySelector('#nwMsg');
+    if (mb) mb.addEventListener('click', function () {
+      location.href = it.uid ? ('messages.html?c=' + encodeURIComponent(String(it.uid))) : 'index.html#contact';
+    });
     ov.classList.add('on');
   }
 
@@ -242,7 +292,7 @@
       }
 
   function offerItem(o) {
-    return { kind: 'offer', id: o.id, uid: o.publisher_id, name: o.publisher_name || 'REPAIR', role: o.publisher_type || 'center',
+    return { kind: 'offer', id: o.id, uid: o.created_by || o.publisher_id, name: o.publisher_name || 'REPAIR', role: o.publisher_type || 'center',
       avatar: '', verified: o.publisher_verified, title: o.title || '', text: o.body || '', discount: o.discount || '',
       code: o.code || '', image: o.image_url || '', likes: 0, comments: 0, at: o.created_at, link: 'offers.html', profileLink: '' };
   }
@@ -265,7 +315,7 @@
       .select('id,author_id,author_name,author_role,author_avatar,author_verified,body,media,likes_count,comments_count,created_at,offer_id,profile_id')
       .order('created_at', { ascending: false }).range(from, from + PAGE - 1);
     var offersP = offers.length ? Promise.resolve({ data: offers }) :
-      c.from('offers_live').select('id,title,body,image_url,discount,code,publisher_id,publisher_name,publisher_type,publisher_verified,created_at')
+      c.from('offers_live').select('id,title,body,image_url,discount,code,publisher_id,publisher_name,publisher_type,publisher_verified,created_by,created_at')
         .eq('is_active', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(20);
 
     Promise.all([postsP, offersP]).then(function (res) {
@@ -276,31 +326,52 @@
       if (!posts.length) { done = true; loader.hidden = true; loading = false; if (!feed.children.length) emptyEl.hidden = false; return; }
       from += posts.length;
 
+      var offMap = {};
+      offers.forEach(function (o) { offMap[String(o.id)] = o; });
+
       var batch = [];
       posts.forEach(function (p) {
         if (seen[p.id]) return;
         seen[p.id] = 1;
         var img = firstImage(p.media);
+        var link = profLink(p.author_role, p.author_id, p.profile_id);
+        var o = p.offer_id ? offMap[String(p.offer_id)] : null;
+        if (o) {
+          /* بوست العرض: يظهر بكارت عرض (صورة + خصم + عنوان + عرض التفاصيل) */
+          usedOffers[String(o.id)] = 1;
+          batch.push({
+            kind: 'offer', id: o.id, uid: p.author_id || o.uid,
+            name: p.author_name || o.name, role: p.author_role || o.role, avatar: p.author_avatar || '',
+            verified: p.author_verified != null ? p.author_verified : o.verified,
+            title: o.title || '', text: o.text || '', discount: o.discount || '', code: o.code || '',
+            image: o.image || img || '', likes: p.likes_count || 0, comments: p.comments_count || 0,
+            at: p.created_at || o.at, profileLink: link, link: link
+          });
+          return;
+        }
         batch.push({ kind: 'post', id: p.id, uid: p.author_id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
           verified: p.author_verified, text: p.body || '', image: img, likes: p.likes_count || 0, comments: p.comments_count || 0,
           at: p.created_at, offer_id: p.offer_id,
-          profileLink: profLink(p.author_role, p.author_id, p.profile_id),
-          link: profLink(p.author_role, p.author_id, p.profile_id) });
+          profileLink: link, link: link });
       });
 
-      /* كل ٤ بوستات: بوست عرض */
+      /* كل ٤ منشورات عادية → عرض واحد (بوست العرض مش بيتحسب في العدّ) */
       var out = [];
       batch.forEach(function (it) {
         out.push(it);
+        if (it.kind === 'offer') return;
         postCount++;
         if (postCount % 4 === 0 && offers.length) {
-          out.push(offers[offerIdx % offers.length]); offerIdx++;
+          var guard = 0;
+          while (guard < offers.length && usedOffers[String(offers[offerIdx % offers.length].id)]) {
+            offerIdx++; guard++;
+          }
+          if (guard < offers.length) {
+            out.push(offers[offerIdx % offers.length]); offerIdx++;
+          }
         }
       });
-      /* العروض اللي مالهاش بوست: تتحط في الآخر */
-      if (posts.length < PAGE) {
-        while (offerIdx < offers.length) out.push(offers[offerIdx++]);
-      }
+      /* مفيش عروض في الآخر — كل ٤ منشورات عادية وعرض واحد بس */
       appendCards(out);
       var sk = feed.querySelectorAll('.skl');
       for (var i = 0; i < sk.length; i++) sk[i].remove();

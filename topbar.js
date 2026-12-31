@@ -2274,7 +2274,91 @@
     } catch (e) {}
   }
 
+  /* زرار الرجوع على اللابتوب/الديسكتوب بس (الموبايل بيسحب من الجنب) */
+  function desktopBack() {
+    try {
+      if (document.getElementById('tbBack')) return;
+      var actions = document.querySelector('header .header-actions');
+      if (!actions) return;
+      var st = document.createElement('style');
+      st.id = 'tbBackCss';
+      st.textContent =
+        '.tb-back{display:none !important}' +
+        '@media(min-width:900px){.tb-back{display:inline-flex !important;align-items:center;justify-content:center;' +
+        'width:42px;height:42px;border:2px solid #E4DBF7;border-radius:10px;background:#fff;color:#3F1676;' +
+        'cursor:pointer;padding:0;flex:0 0 auto;transition:border-color .16s,background .16s}}' +
+        '.tb-back:hover{border-color:#3F1676;background:#F7F3FF}' +
+        '.tb-back:active{transform:scale(.96)}';
+      (document.head || document.documentElement).appendChild(st);
+
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'tbBack'; b.className = 'nav-toggle tb-back';
+      b.setAttribute('aria-label', 'رجوع');
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>';
+      b.addEventListener('click', function () {
+        try {
+          if (history.length > 1) { history.back(); return; }
+        } catch (e) {}
+        location.href = 'index.html';
+      });
+      actions.insertBefore(b, actions.firstChild);
+
+      /* الإظهار/الإخفاء بالكود نفسه — أضمن من الـmedia query لو فيه CSS تاني بيغلب */
+      var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
+      function syncBack() {
+        try {
+          if (mq && mq.matches) b.style.setProperty('display', 'inline-flex', 'important');
+          else b.style.setProperty('display', 'none', 'important');
+        } catch (e) {}
+      }
+      syncBack();
+      try {
+        if (mq) {
+          if (mq.addEventListener) mq.addEventListener('change', syncBack);
+          else if (mq.addListener) mq.addListener(syncBack);
+        }
+        window.addEventListener('resize', syncBack);
+      } catch (e) {}
+    } catch (e) {}
+  }
+
+  /* البار السفلي: يختفي مع النزول ويظهر مع الطلوع (عكس الهيدر) */
+  function stickyTabs() {
+    try {
+      var css = document.createElement('style');
+      css.id = 'tbTabsScrollCss';
+      css.textContent =
+        '.tb-tabs{transition:transform .24s ease,opacity .24s ease}' +
+        'html.tb-tabs-hide .tb-tabs{transform:translateY(150%) !important;opacity:0 !important;pointer-events:none !important}' +
+        '@media (prefers-reduced-motion: reduce){.tb-tabs{transition:none}}';
+      (document.head || document.documentElement).appendChild(css);
+
+      var lastY = window.pageYOffset || 0, tick = false, hidden = false;
+      function apply(y) {
+        if (y < 80) { if (hidden) { hidden = false; document.documentElement.classList.remove('tb-tabs-hide'); } lastY = y; return; }
+        var d = y - lastY;
+        if (d > 8 && !hidden) { hidden = true; document.documentElement.classList.add('tb-tabs-hide'); }
+        else if (d < -8 && hidden) { hidden = false; document.documentElement.classList.remove('tb-tabs-hide'); }
+        lastY = y;
+      }
+      window.addEventListener('scroll', function () {
+        if (tick) return;
+        tick = true;
+        var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+        var run = function () { tick = false; apply(y); };
+        if (window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 60);
+      }, { passive: true });
+      /* لو الصفحة قفلت (مودال/درج) نرجّع البار */
+      window.addEventListener('tb:tabs-show', function () {
+        hidden = false;
+        document.documentElement.classList.remove('tb-tabs-hide');
+      });
+    } catch (e) {}
+  }
+
   function boot() {
+    try { desktopBack(); } catch (e) {}
+    try { stickyTabs(); } catch (e) {}
     try { smoothNav(); } catch (e) {}
     try { linkLogo(); } catch (e) {}
     try { stickyHeader(); } catch (e) {}
