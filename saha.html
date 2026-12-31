@@ -793,7 +793,7 @@ body.ofm-lock { overflow:hidden; }
       }
       nmS.textContent = c.name || 'مستخدم';
       hd2.appendChild(nmS);
-      try { if (window.vrfPaint) window.vrfPaint(nmS, c.verified ? (c.is_tech ? 'tech' : 'customer') : '', 'sm'); } catch (e) {}
+      try { if (c.verified && window.vrfBadgePaint) window.vrfBadgePaint(nmS, c.user_id, c.is_tech ? 'tech' : 'customer'); else if (window.vrfPaint) window.vrfPaint(nmS, c.verified ? (c.is_tech ? 'tech' : 'customer') : '', 'sm'); } catch (e) {}
 
       var tm = document.createElement('span');
       tm.style.cssText = 'font-size:11px;color:#9A93B3;font-weight:600';

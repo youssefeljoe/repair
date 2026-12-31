@@ -273,6 +273,50 @@
     });
   };
 
+  /* ===== نوع حساب صاحب التعليق =====
+     الشارة بتترسم من نوع الحساب الحقيقي (إدارة / مركز / فني / عميل) اللي
+     بترجّعه دالة users_badge_types في سوبابيز — مرة واحدة لكل اللي على الشاشة. */
+  var BTYPE = {}, BTYPE_ASKED = {}, BTYPE_WAIT = {}, BTYPE_IDS = [], BTYPE_T = null;
+
+  window.vrfBadgeFor = function (uid, fallback) {
+    var k = String(uid || '');
+    if (!k) return fallback || '';
+    var base = BTYPE[k] || fallback || '';
+    try { return window.vrfRoleFor(k, base) || base; } catch (e) { return base; }
+  };
+
+  function btypeFlush() {
+    BTYPE_T = null;
+    var ids = BTYPE_IDS.slice(0, 200);
+    BTYPE_IDS = [];
+    var c = pickSb();
+    if (!ids.length || !c || !c.rpc) return;
+    c.rpc('users_badge_types', { p_ids: ids }).then(function (r) {
+      if (!r || r.error || !r.data) return;
+      r.data.forEach(function (x) {
+        var k = String((x && (x.user_id || x.users_badge_types)) || '');
+        if (!k) return;
+        BTYPE[k] = String(x.badge_type || 'customer');
+        (BTYPE_WAIT[k] || []).forEach(function (n) {
+          try { window.vrfPaint(n, window.vrfBadgeFor(k, 'customer'), 'sm'); } catch (e) {}
+        });
+        BTYPE_WAIT[k] = [];
+      });
+    }, function () {});
+  }
+
+  window.vrfBadgePaint = function (node, uid, fallback) {
+    if (!node) return;
+    var k = String(uid || '');
+    try { window.vrfPaint(node, window.vrfBadgeFor(k, fallback), 'sm'); } catch (e) {}
+    if (!k || BTYPE[k] || BTYPE_ASKED[k]) return;
+    BTYPE_ASKED[k] = true;
+    (BTYPE_WAIT[k] = BTYPE_WAIT[k] || []).push(node);
+    if (BTYPE_IDS.indexOf(k) < 0) BTYPE_IDS.push(k);
+    if (BTYPE_T) clearTimeout(BTYPE_T);
+    BTYPE_T = setTimeout(btypeFlush, 140);
+  };
+
   window.vrfInto = function (node, isVerified, withWord, role, size, onDark) {
     if (!node || isVerified !== true || !inScope(node)) return;
     if (node.querySelector && node.querySelector('.vrf')) return;

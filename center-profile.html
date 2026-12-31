@@ -861,6 +861,8 @@
 .tb-feed .c-form button { border: none; background: #3F1676; color: #fff; border-radius: 10px; padding: 0 16px; font-family: inherit; font-weight: 800; font-size: 12.5px; cursor: pointer; }
 .tb-feed .c-replying { display: flex; align-items: center; gap: 8px; background: #F3EDFF; border: 1px solid #E4D8FB; color: #3F1676; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 800; }
 .tb-feed .c-replying span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-replying[hidden] { display: none !important; }
+.tb-feed .c-replying[hidden] { display: none !important; }
 .tb-feed .c-cancel { border: none; background: none; color: #6B4FA8; font-family: inherit; font-weight: 800; font-size: 11.5px; padding: 0; cursor: pointer; }
 .tb-feed .c-foot { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 .tb-feed .c-like { display: inline-flex; align-items: center; gap: 5px; border: none; background: none; color: #6B6480; font-family: inherit; font-weight: 800; font-size: 11.5px; padding: 2px 0; cursor: pointer; }
@@ -1287,7 +1289,7 @@
     av(a, c.author_avatar, c.author_name);
     var bd = txt('div', 'c-body');
     var nm = txt('b', '', c.author_name || 'مستخدم');
-    vbadge(nm, c.author_verified, 'customer');
+    if (c.author_verified) { if (window.vrfBadgePaint) window.vrfBadgePaint(nm, c.author_id, 'customer'); else vbadge(nm, true, 'customer'); }
     bd.appendChild(nm);
     bd.appendChild(txt('div', '', c.body || ''));
 
@@ -1356,7 +1358,7 @@
         /* خانة واحدة بس: تعليق في الوضع العادي، ورد لما تدوس «رد» */
         var f = txt('div', 'c-form');
         var chip = txt('div', 'c-replying');
-        chip.hidden = true;
+        chip.hidden = true; chip.style.display = 'none';
         var chipTxt = txt('span', '');
         var cancel = txt('button', 'c-cancel', 'إلغاء');
         cancel.type = 'button';
@@ -1378,12 +1380,12 @@
         function setReply(c) {
           if (c && c.id) {
             replyTo = { id: c.id, name: c.author_name || 'مستخدم' };
-            chip.hidden = false;
+            chip.hidden = false; chip.style.display = 'flex';
             chipTxt.textContent = 'بترد على ' + replyTo.name;
             inp.placeholder = 'اكتب رد على ' + replyTo.name + '…';
           } else {
             replyTo = null;
-            chip.hidden = true;
+            chip.hidden = true; chip.style.display = 'none';
             chipTxt.textContent = '';
             inp.placeholder = 'اكتب تعليق…';
           }
