@@ -414,6 +414,15 @@
     html += '</div>';
 
     view.innerHTML = html;
+    /* البادج من نفس المصدر الموحّد — بيترسم فوراً بالدور اللي من السيرفر ويعيد الرسم لو لسه بيوصل */
+    try {
+      var h1 = view.querySelector('.card .who h1') || view.querySelector('.who h1');
+      if (h1) {
+        var vnode = h1.querySelector('.vrf');
+        if (!vnode) { vnode = document.createElement('span'); h1.appendChild(vnode); }
+        if (window.vrfBadgePaint) window.vrfBadgePaint(vnode, t.user_id, tBase);
+      }
+    } catch (e) {}
     if (byUid) {
       setTimeout(function () {
         var cm = document.querySelector('.cmt-card');

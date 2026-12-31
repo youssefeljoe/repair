@@ -390,15 +390,25 @@ async function renderMe() {
   var nm = (cust && cust.full_name) || (tech && tech.full_name) || m.full_name || ($('pName') && $('pName').value) || 'ملفي';
   nameEl.textContent = nm;
 
+  /* ===== الأدمن: بادج الإدارة بس، ومن غير أي حوار توثيق بالبطاقة ===== */
+  var isAdmin = false;
+  try {
+    if (ME && ME.id && window.vrfStaffFetch) await window.vrfStaffFetch([ME.id]);
+    isAdmin = !!(ME && ME.id && window.vrfRoleFor && window.vrfRoleFor(ME.id, '') === 'admin');
+  } catch (e) { isAdmin = false; }
+
   var badge = $('meBadge');
   if (badge) {
     badge.innerHTML = '';
-    var role = '';
-    if (cust && cust.verified === true) role = 'customer';
-    else if (tech && tech.verified === true) role = tech.center_id ? 'center_tech' : 'tech';
-    if (role) {
-      if (window.vrfHtml) badge.innerHTML = window.vrfHtml(false, role, 'sm');
-      else setTimeout(renderMe, 400);
+    /* الدور من نفس المصدر الموحّد: إدارة > مركز > فني > عميل */
+    var fb = (cust && cust.verified === true) ? 'customer'
+           : ((tech && tech.verified === true) ? (tech.center_id ? 'center_tech' : 'tech') : '');
+    if (window.vrfBadgePaint) {
+      var bnode = document.createElement('span');
+      badge.appendChild(bnode);
+      window.vrfBadgePaint(bnode, ME && ME.id, fb);
+    } else if (window.vrfHtml && fb) {
+      badge.innerHTML = window.vrfHtml(false, fb, 'sm');
     }
   }
 
@@ -424,6 +434,8 @@ async function renderMe() {
 
   var chip = $('meVerifyChip');
   if (!chip) return;
+  /* الإدارة: مفيش شيب توثيق بالبطاقة خالص */
+  if (isAdmin) { chip.hidden = true; chip.style.display = 'none'; return; }
   var st = await cardState();
   if (st && st.status === 'approved') {
     chip.hidden = true;

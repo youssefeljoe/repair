@@ -278,8 +278,7 @@
       try {
         if (window.vrfStaffFetch) await window.vrfStaffFetch([uid]);
         var nm = document.getElementById('pname');
-        var role = window.vrfRoleFor ? window.vrfRoleFor(uid, 'customer') : 'customer';
-        if (window.vrfPaint && nm) window.vrfPaint(nm, role, '');
+        if (window.vrfBadgePaint && nm) window.vrfBadgePaint(nm, uid, 'customer');
       } catch (e) {}
     }
 

@@ -5550,11 +5550,16 @@ document.addEventListener('click', function (e) {
       var av = it.avatar ? '<img src="' + esc(it.avatar) + '" alt="" loading="lazy">' : esc(String(name).trim().charAt(0) || '؟');
       b.innerHTML =
         '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
-        '<span class="nc-who"><b>' + esc(name) + (it.verified ? ' <span class="vrf" data-vrf-role="' + (it.role === 'technician' || it.role === 'tech' ? 'tech' : (it.role === 'center' ? 'center' : 'customer')) + '">✓</span>' : '') + '</b>' +
+        '<span class="nc-who"><b>' + esc(name) + '</b>' +
         '<small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span></div>' +
         '<div class="nc-body">' + esc(it.text) + '</div>' +
         (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">' : '') +
         '<div class="nc-foot">♥ ' + (it.likes || 0) + ' · تعليقات ' + (it.comments || 0) + '</div>';
+      /* البادج من نفس المصدر الموحّد (إدارة > مركز > فني > عميل) */
+      try {
+        var nmEl = b.querySelector('.nc-who b');
+        if (nmEl && it.verified && it.uid && window.vrfBadgePaint) window.vrfBadgePaint(nmEl, it.uid, it.role || 'customer');
+      } catch (e) {}
       b.addEventListener('click', function () { open(it); });
       return b;
     }
@@ -5586,13 +5591,13 @@ document.addEventListener('click', function (e) {
       var posts = (res[0] && !res[0].error && res[0].data) ? res[0].data : [];
       var offers = (res[1] && !res[1].error && res[1].data) ? res[1].data : [];
       var items = posts.map(function (p) {
-        return { kind: 'post', id: p.id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
+        return { kind: 'post', id: p.id, uid: p.author_id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
           verified: p.author_verified, text: p.body || '', image: firstImage(p.media),
           likes: p.likes_count || 0, comments: p.comments_count || 0, at: p.created_at,
           link: p.profile_id ? ('profile-posts.html?id=' + encodeURIComponent(p.profile_id)) : 'profile-posts.html' };
       });
       var offs = offers.map(function (o) {
-        return { kind: 'offer', id: o.id, name: o.publisher_name, role: o.publisher_type, avatar: '',
+        return { kind: 'offer', id: o.id, uid: o.publisher_id, name: o.publisher_name, role: o.publisher_type, avatar: '',
           verified: o.publisher_verified, text: o.title || '', image: o.image_url || '',
           likes: 0, comments: 0, at: o.created_at,
           link: 'offers.html' };

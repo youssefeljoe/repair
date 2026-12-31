@@ -328,7 +328,8 @@ function render() {
     // الدور بيغلب: مشرف/مالك = علامة إدارة ذهبية، وإلا حالة التوثيق العادية
     var baseRole = t.center_id ? 'center_tech' : 'tech';
     var effRole = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.__v === true ? baseRole : '') : (t.__v === true ? baseRole : '');
-    if (window.vrfPaint) window.vrfPaint(nm, effRole);
+    if (window.vrfBadgePaint) window.vrfBadgePaint(nm, t.user_id, t.__v === true ? baseRole : '');
+    else if (window.vrfPaint) window.vrfPaint(nm, effRole);
     head.appendChild(nm);
     card.appendChild(head);
 

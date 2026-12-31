@@ -2297,3 +2297,45 @@
   else boot();
   window.addEventListener('load', function () { try { linkLogo(); } catch (e) {} });
 })();
+
+/* ===== تلميح: اسحب من جنب الشاشة للرجوع — ٣ مرات وبس، مرة واحدة في الزيارة ===== */
+(function () {
+  try {
+    var KEY = 'repair_swipe_hint_n', SEEN = 'repair_swipe_hint_seen';
+    var path = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (!path || path === 'index.html') return;                 /* الرئيسية مالهاش رجوع */
+    var n = parseInt(localStorage.getItem(KEY) || '0', 10) || 0;
+    if (n >= 3) return;                                        /* خلصت التلاتة */
+    if (sessionStorage.getItem(SEEN)) return;                  /* مرة واحدة في الزيارة */
+    sessionStorage.setItem(SEEN, '1');
+    localStorage.setItem(KEY, String(n + 1));
+
+    function show() {
+      if (document.getElementById('swipeHint')) return;
+      var st = document.createElement('style');
+      st.id = 'swipeHintCss';
+      st.textContent = '#swipeHint{position:fixed;top:50%;right:0;transform:translateY(-50%) translateX(105%);'
+        + 'z-index:9400;display:flex;align-items:center;gap:7px;background:rgba(46,17,94,.94);color:#fff;'
+        + 'font-family:inherit;font-size:12.5px;font-weight:800;padding:10px 14px 10px 12px;'
+        + 'border-radius:14px 0 0 14px;box-shadow:0 8px 24px rgba(20,10,40,.28);cursor:pointer;'
+        + 'transition:transform .35s ease,opacity .35s ease;opacity:0}'
+        + '#swipeHint.on{transform:translateY(-50%) translateX(0);opacity:1}'
+        + '#swipeHint i{font-style:normal;font-size:16px;line-height:1;opacity:.85}';
+      document.head.appendChild(st);
+      var d = document.createElement('div');
+      d.id = 'swipeHint';
+      d.setAttribute('role', 'note');
+      d.innerHTML = '<span>اسحب من هنا للرجوع</span><i>›</i>';
+      d.addEventListener('click', hide);
+      document.body.appendChild(d);
+      requestAnimationFrame(function () { d.classList.add('on'); });
+      var t = setTimeout(hide, 5200);
+      function hide() {
+        clearTimeout(t);
+        d.classList.remove('on');
+        setTimeout(function () { if (d.parentNode) d.remove(); }, 420);
+      }
+    }
+    setTimeout(show, 1600);
+  } catch (e) {}
+})();

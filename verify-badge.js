@@ -264,6 +264,9 @@
   window.vrfRoleFor = function (uid, fallbackRole) {
     var k = uid ? String(uid) : '';
     if (k && staffMap[k] === true) return 'admin';
+    /* نوع الحساب الحقيقي من السيرفر (users_badge_types) بيغلب أي تخمين محلي:
+       إدارة > مركز > فني > عميل */
+    try { if (k && typeof BTYPE !== 'undefined' && BTYPE[k]) return BTYPE[k]; } catch (e) {}
     return fallbackRole || '';
   };
 

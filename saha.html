@@ -646,7 +646,7 @@ body.ofm-lock { overflow:hidden; }
       var avEl = el.parentNode ? el.parentNode.parentNode.querySelector('.of-av') : null;
       if (avEl && avEl.getAttribute('data-cid') === cid) paintAvatar(avEl, info && info.avatar, name);
       var role = (info && info.verified) ? ((window.vrfRoleFor ? window.vrfRoleFor(cid, 'customer') : 'customer')) : '';
-      try { if (window.vrfPaint) window.vrfPaint(el, role, 'sm'); } catch (e) {}
+      try { if (window.vrfBadgePaint) window.vrfBadgePaint(el, cid, (info && info.verified) ? 'customer' : ''); else if (window.vrfPaint) window.vrfPaint(el, role, 'sm'); } catch (e) {}
     }
   }
 
@@ -1214,7 +1214,8 @@ body.ofm-lock { overflow:hidden; }
       nline.appendChild(nk);
       nline.appendChild(nv);
       mBody.insertBefore(nline, mBody.firstChild);
-      if (window.vrfPaint) {
+      if (window.vrfBadgePaint) window.vrfBadgePaint(nv, cid, (info && info.verified) ? 'customer' : '');
+      else if (window.vrfPaint) {
         var cRole = window.vrfRoleFor ? window.vrfRoleFor(cid, (info && info.verified) ? 'customer' : '') : ((info && info.verified) ? 'customer' : '');
         window.vrfPaint(nv, cRole, 'sm');
       }

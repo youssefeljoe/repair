@@ -312,7 +312,8 @@
       var body = node('div', 'tm-body');
       var nm = node('div', 'tm-name', t.full_name || 'فني');
       var role = window.vrfRoleFor ? window.vrfRoleFor(t.user_id, t.verified === true ? 'center_tech' : '') : (t.verified === true ? 'center_tech' : '');
-      if (window.vrfPaint) window.vrfPaint(nm, role);
+      if (window.vrfBadgePaint) window.vrfBadgePaint(nm, t.user_id, t.verified === true ? 'center_tech' : '');
+      else if (window.vrfPaint) window.vrfPaint(nm, role);
 
       var spec = String(t.specialty || '').split(/[،,]/)[0].trim();
       var area = t.city || t.governorate || '';
@@ -717,7 +718,7 @@
         ? '<img src="' + esc(c.logo_url) + (c.logo_ver ? '?v=' + esc(c.logo_ver) : '') + '" alt="">'
         : esc(ini)) + '</div>';
     html += '<div class="who">';
-    html += '<h1>' + esc(c.name || 'مركز') + (c.verified === true ? vrfHtml(false, 'center') : '') + '</h1>';
+    html += '<h1>' + esc(c.name || 'مركز') + '</h1>';
     if (c.code) {
       html += '<div class="acode" data-code="' + esc(codeDigits(c.code)) + '" style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#8A83A3;font-weight:700;letter-spacing:.6px;margin:2px 0 4px;cursor:pointer;-webkit-user-select:none;user-select:none">ID ' + esc(codeDigits(c.code)) +
         '<button type="button" class="acode-cp" title="انسخ" aria-label="انسخ الـ ID" style="background:none;border:none;padding:0;margin:0;display:inline-flex;align-items:center;cursor:pointer;color:#8A83A3;">' + AC_ICON + '</button></div>';
@@ -758,6 +759,15 @@
     html += '</div>';
 
     view.innerHTML = html;
+    /* بادج المركز من نفس المصدر الموحّد */
+    try {
+      var h1 = view.querySelector('.card .who h1') || view.querySelector('.who h1');
+      if (h1 && c && (c.user_id || c.id)) {
+        var vnode = h1.querySelector('.vrf');
+        if (!vnode) { vnode = document.createElement('span'); h1.appendChild(vnode); }
+        if (window.vrfBadgePaint) window.vrfBadgePaint(vnode, c.user_id || c.id, 'center');
+      }
+    } catch (e) {}
 
     // اللوجو لو مش بيفتح: الحرف بداله
     (function () {
