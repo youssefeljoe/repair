@@ -281,6 +281,7 @@
     if (res.error || !res.data) { state('مش لاقي الفني ده. <a href="technicians.html">شوف كل الفنيين</a>'); return; }
 
     var t = res.data;
+    try { window.__profileSpec = String(t.specialty || ''); } catch (e) {}
     try { window.__tbProfileUid = t.user_id || t.id; } catch (e) {}
     try { var vmap = await vrfMap('technicians', 'id'); t.__v = !!vmap[String(t.id)]; } catch (e) { t.__v = false; }
     if (t.is_active === false) { state('الفني ده مش متاح دلوقتي. <a href="technicians.html">شوف فنيين تانيين</a>'); return; }
@@ -1205,9 +1206,33 @@
   function offerMine(o) { return !!(me && offerOwner(o) === String(me.id)); }
   /* الفاتح ده صاحب البروفايل نفسه؟ (مش بيعرض أزرار «اطلب» على بروفايله) */
   function isMyProfile() { return !!(me && S.owner && String(me.id) === String(S.owner)); }
+
+  /* ===== عرض المركز: بينزل بس عند فنيين نفس التخصص =====
+     عرض على «شبكات» يظهر لفنيين الشبكات بس. عرض من غير تخصص محدد
+     مش بينزل لحد تلقائي (أصح وأهدى من إنه يتبعت للكل). */
+  window.__profileSpec = window.__profileSpec || '';   /* تخصص صاحب البروفايل */
+  function specNorm(t) {
+    return String(t == null ? '' : t)
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function offerMatchesSpec(o, spec) {
+    var mine = String(spec || '').split(/[\u060C,\/|]+/).map(specNorm).filter(Boolean);
+    if (!mine.length) return false;
+    var svcs = Array.isArray(o && o.services) ? o.services.filter(Boolean) : [];
+    if (!svcs.length && o && o.service) svcs = [o.service];
+    var theirs = svcs.map(specNorm).filter(Boolean);
+    if (!theirs.length) return false;
+    return theirs.some(function (s) {
+      return mine.some(function (m) { return m === s || m.indexOf(s) !== -1 || s.indexOf(m) !== -1; });
+    });
+  }
+
   function offerBelongs(o) {
     if (S.owner && offerOwner(o) === String(S.owner)) return true;
-    if (S.centerId && String(o.publisher_id || '') === String(S.centerId)) return true;
+    if (S.centerId && String(o.publisher_id || '') === String(S.centerId)) return offerMatchesSpec(o, window.__profileSpec || '');
     return false;
   }
 
@@ -1615,19 +1640,66 @@
   }
 
   /* ---------- كارت العرض كبوست ---------- */
+
+  /* ===== صورة صاحب العرض =====
+     جدول العروض فيه الاسم بس من غير صورة، فبنجيب صورة صاحب العرض من
+     technicians.photo_url أو customers.avatar_url حسب نوعه، ونحطها في الكارت.
+     لو مفيش صورة فعلاً، بيفضل الحرف الأول زي الأول. */
+  var OFFER_AV = {}, OFFER_AV_ASKED = {}, OFFER_AV_NODES = {}, OFFER_AV_IDS = [], OFFER_AV_T = null;
+
+  function offerAvPaint(map) {
+    Object.keys(map || {}).forEach(function (id) {
+      OFFER_AV[id] = map[id];
+      (OFFER_AV_NODES[id] || []).forEach(function (it) { try { av(it.node, map[id], it.name); } catch (e) {} });
+    });
+  }
+
+  function flushOfferAv() {
+    OFFER_AV_T = null;
+    var ids = OFFER_AV_IDS.slice(0, 100);
+    OFFER_AV_IDS = [];
+    if (!ids.length || !sb) return;
+    sb.from('public_techs').select('user_id,photo_url').in('user_id', ids).then(function (r) {
+      var got = {};
+      ((r && r.data) || []).forEach(function (x) { if (x && x.photo_url) got[String(x.user_id)] = x.photo_url; });
+      offerAvPaint(got);
+      var miss = ids.filter(function (id) { return !got[id]; });
+      if (!miss.length) return;
+      sb.from('public_customers').select('user_id,avatar_url').in('user_id', miss).then(function (r2) {
+        var got2 = {};
+        ((r2 && r2.data) || []).forEach(function (x) { if (x && x.avatar_url) got2[String(x.user_id)] = x.avatar_url; });
+        offerAvPaint(got2);
+      }, function () {});
+    }, function () {});
+  }
+
+  function askOfferAvatar(pid, node, name) {
+    pid = String(pid || '');
+    if (!pid) return;
+    (OFFER_AV_NODES[pid] = OFFER_AV_NODES[pid] || []).push({ node: node, name: name });
+    if (OFFER_AV[pid] || OFFER_AV_ASKED[pid]) return;
+    OFFER_AV_ASKED[pid] = true;
+    if (OFFER_AV_IDS.indexOf(pid) < 0) OFFER_AV_IDS.push(pid);
+    if (OFFER_AV_T) clearTimeout(OFFER_AV_T);
+    OFFER_AV_T = setTimeout(flushOfferAv, 140);
+  }
+
   function offerEl(o, post) {
     var own = offerMine(o);
     var d = txt('div', 'post');
     d.setAttribute('data-oid', String(o.id));
 
     var head = txt('div', 'p-head');
+    var a = txt('div', 'p-av');
+    av(a, OFFER_AV[String(o.publisher_id || '')] || '', o.publisher_name);
+    askOfferAvatar(o.publisher_id, a, o.publisher_name);
     var who = txt('div', 'p-who');
     var nm = txt('b', '', o.publisher_name || 'مستخدم');
     vbadge(nm, o.publisher_verified, o.publisher_type === 'technician' ? 'tech' : 'customer');
     nm.appendChild(txt('span', 'p-off', 'عرض'));
     who.appendChild(nm);
     who.appendChild(txt('small', '', when(o.created_at)));
-    head.appendChild(who);
+    head.appendChild(a); head.appendChild(who);
 
     if (S.allowDelete && own) {
       var del = txt('button', 'p-del', 'حذف');
@@ -1742,6 +1814,82 @@
   }
 
   /* ---------- الرسم ---------- */
+
+  /* ===== شرايين أفقية: العروض · أعمالي =====
+     كروت جنب بعض بتتزحلق بالإيد على الموبايل وبالماوس/الأسهم على اللابتوب،
+     وبتتحرك لوحدها كل شوية وتقف أول ما المستخدم يلمسها. */
+  var STRIP_CSS = false;
+  function stripCss() {
+    if (STRIP_CSS) return;
+    STRIP_CSS = true;
+    var st = document.createElement('style');
+    st.id = 'tbStripCss';
+    st.textContent =
+      '.tb-strip-sec{position:relative;margin:0 0 16px}' +
+      '.tb-strip-h{font-size:15px;font-weight:900;color:#3F1676;margin:0 0 8px;display:flex;align-items:center;gap:8px}' +
+      '.tb-strip-h:after{content:"";width:28px;height:3px;border-radius:2px;background:linear-gradient(90deg,#FBBF24,#F97316)}' +
+      '.tb-strip{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;' +
+      '-webkit-overflow-scrolling:touch;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x pan-y}' +
+      '.tb-strip::-webkit-scrollbar{display:none}' +
+      '.tb-strip > .post{flex:0 0 86%;max-width:360px;min-width:0;scroll-snap-align:start;margin:0}' +
+      '@media(min-width:761px){.tb-strip > .post{flex-basis:340px}}' +
+      '.tb-strip-ar{position:absolute;top:-40px;width:30px;height:30px;border-radius:50%;border:1px solid #E4DBF7;' +
+      'background:#fff;color:#3F1676;font-size:16px;font-weight:900;line-height:1;cursor:pointer;' +
+      'box-shadow:0 4px 12px rgba(40,16,90,.10);display:none;align-items:center;justify-content:center;padding:0}' +
+      '@media(min-width:761px){.tb-strip-ar{display:inline-flex}}' +
+      '.tb-strip-ar.prev{inset-inline-start:0}.tb-strip-ar.next{inset-inline-end:0}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function strip(host, title, items, make) {
+    if (!items.length) return;
+    stripCss();
+    var sec = txt('div', 'tb-strip-sec');
+    sec.appendChild(txt('h3', 'tb-strip-h', title));
+    var vp = txt('div', 'tb-strip');
+    var cards = [];
+    items.forEach(function (it) { var el = make(it); cards.push(el); vp.appendChild(el); });
+    sec.appendChild(vp);
+    host.appendChild(sec);
+    if (cards.length < 2) return;
+
+    var idx = 0;
+    function show(k) {
+      idx = Math.max(0, Math.min(k, cards.length - 1));
+      try { cards[idx].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+    }
+    var prev = txt('button', 'tb-strip-ar prev', '\u2039');
+    var next = txt('button', 'tb-strip-ar next', '\u203a');
+    prev.type = 'button'; next.type = 'button';
+    prev.setAttribute('aria-label', 'السابق');
+    next.setAttribute('aria-label', 'التالي');
+    prev.addEventListener('click', function () { show(idx - 1); });
+    next.addEventListener('click', function () { show(idx + 1); });
+    sec.appendChild(prev); sec.appendChild(next);
+
+    /* تحرك لوحده — ويقف أول ما حد يلمس */
+    var timer = null, hold = false;
+    function tick() {
+      if (hold) return;
+      if (vp.scrollWidth <= vp.clientWidth + 4) return;
+      var nxt = idx + 1;
+      if (nxt >= cards.length) nxt = 0;
+      show(nxt);
+    }
+    function start() { if (!timer) timer = setInterval(tick, 5000); }
+    function pause() { hold = true; }
+    function resume() { hold = false; }
+    ['pointerdown', 'touchstart', 'mouseenter', 'focusin'].forEach(function (ev) { vp.addEventListener(ev, pause, { passive: true }); });
+    ['pointerup', 'touchend', 'mouseleave', 'focusout'].forEach(function (ev) { vp.addEventListener(ev, resume, { passive: true }); });
+    try {
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (rows) {
+          rows.forEach(function (r) { if (r.isIntersecting) start(); });
+        }, { threshold: 0.25 }).observe(sec);
+      } else { start(); }
+    } catch (e) { start(); }
+  }
+
   function reload() {
     var host = S.host;
     if (!host) return Promise.resolve();
@@ -1775,10 +1923,11 @@
             host.appendChild(txt('div', 'tb-posts-empty', S.empty));
             return;
           }
-          items.forEach(function (it) {
-            if (it.o) host.appendChild(offerEl(it.o, it.p || null));
-            else host.appendChild(postEl(it.p));
-          });
+          /* شرايين أفقية بدل اللستة الرأسية: العروض لوحدها وأعمالي لوحدها */
+          var offs = items.filter(function (it) { return !!it.o; });
+          var psts = items.filter(function (it) { return !it.o; });
+          strip(host, 'العروض', offs, function (it) { return offerEl(it.o, it.p || null); });
+          strip(host, 'أعمالي', psts, function (it) { return postEl(it.p); });
         });
       });
     });
