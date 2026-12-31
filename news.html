@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script id="brandBoot">/* اللوجو من الكاش قبل أول رسمة — يمنع ظهور اللوجو القديم لحظة الريفريش */
+(function(){try{
+ var c=JSON.parse(localStorage.getItem('repairLogo')||'null');if(!c||!c.u)return;
+ var w=c.r?('calc(1.12em * '+c.r+')'):'auto';
+ var s=document.createElement('style');s.id='brandCache';
+ s.textContent='html.brand-cached .logo{display:inline-block;height:1.12em;max-height:46px;width:'+w+';background:url("'+String(c.u).replace(/"/g,'%22')+'") center/contain no-repeat;color:transparent!important;text-shadow:none}'+
+ 'html.brand-cached .logo span{color:transparent!important}'+
+ 'html.brand-cached .logo[data-brand="1"]{background:none!important;width:auto;color:inherit!important}';
+ (document.head||document.documentElement).appendChild(s);
+ document.documentElement.className+=' brand-cached';
+ if(c.i){var l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=c.i;}
+}catch(e){}})();</script>
+
+<script>(function(){try{document.documentElement.className+=' tb-booting';}catch(e){}})();</script>
+<style id="tb-boot">
+  /* القائمة مقفولة من أول رسمة قبل أي جافاسكريبت — تمنع ظهور الدرج لحظة التحميل.
+     لو topbar.js ما اشتغلش لأي سبب، بترجع تظهر لوحدها بعد 2.5 ثانية. */
+  html.tb-booting #mainNav, html.tb-booting #siteMenu { visibility: hidden !important; }
+</style>
+<script>(function(){setTimeout(function(){try{document.documentElement.classList.remove('tb-booting');}catch(e){}},2500);})();</script>
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3F1676"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
+<title>REPAIR | الأخبار</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Cairo',Arial,sans-serif; }
+  body { background:#f7f9fc; color:#17243b; padding:0 0 40px; }
+
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 6%; background:#fff; border-bottom:1px solid #EDE7FB; }
+  .logo { font-size:24px; font-weight:700; color:#3F1676; letter-spacing:1px; }
+  .logo span { color:#f49b36; }
+  .header-actions { display:flex; align-items:center; gap:10px; flex-wrap:nowrap; }
+  .bell-btn { flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#3F1676; width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
+
+  .wrap { max-width:1050px; margin:0 auto; padding:18px 14px 0; }
+  h1 { color:#2E115E; font-size:23px; margin-bottom:4px; }
+  .sub { color:#6B6480; font-size:13px; margin-bottom:16px; }
+
+  /* ===== كروت الأخبار الصغيرة ===== */
+  .news-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  @media (max-width:340px) { .news-grid { grid-template-columns:1fr; } }
+  .news-card { text-align:start; background:#fff; border:1px solid #EBE3FA; border-radius:14px; padding:9px; font-family:inherit; cursor:pointer; box-shadow:0 3px 12px rgba(76,29,149,.05); display:flex; flex-direction:column; gap:6px; position:relative; }
+  .news-card:hover { border-color:#D9C9F7; }
+  .nc-head { display:flex; align-items:center; gap:6px; min-width:0; }
+  .nc-av { width:24px; height:24px; border-radius:50%; background:#EDE7FB; color:#3F1676; font-weight:800; font-size:11px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
+  .nc-av img { width:100%; height:100%; object-fit:cover; display:block; }
+  .nc-who { display:flex; flex-direction:column; min-width:0; flex:1; }
+  .nc-who b { font-size:11.5px; color:#22153D; display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nc-who small { font-size:9.5px; color:#8A83A3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nc-body { font-size:11.5px; line-height:1.5; color:#2B1B4D; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+  .nc-img { width:100%; height:82px; border-radius:10px; display:block; object-fit:cover; }
+  .nc-img-ph { display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#F3EDFF,#E7DCFB); color:#5B21B6; font-weight:800; font-size:26px; }
+  .nc-foot { display:flex; align-items:center; gap:9px; font-size:10px; color:#6B6480; font-weight:700; }
+  .nc-tag { font-size:9.5px; font-weight:800; color:#fff; background:#6D28D9; border-radius:999px; padding:1px 6px; flex:0 0 auto; }
+  .nc-disc { position:absolute; inset-inline-end:14px; top:14px; background:#FBBF24; color:#4A1D00; font-size:9.5px; font-weight:900; border-radius:999px; padding:2px 7px; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+  .nc-title { font-size:11.5px; font-weight:800; color:#2B1B4D; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .nc-more { display:inline-block; margin-top:auto; font-size:10.5px; font-weight:800; color:#6D28D9; background:#F3EDFF; border-radius:999px; padding:4px 10px; text-align:center; }
+  .news-card.is-offer { border-color:#E7D6FB; }
+  .nc-who-link { cursor:pointer; border-radius:10px; }
+  .nc-who-link:active { background:#F7F3FF; }
+
+  /* مودال */
+  .nw-ov { position:fixed; inset:0; background:rgba(20,10,40,.55); z-index:9650; display:none; align-items:center; justify-content:center; padding:16px; }
+  .nw-ov.on { display:flex; }
+  .nw-box { background:#fff; border-radius:18px; width:100%; max-width:520px; max-height:86vh; overflow:auto; padding:16px; position:relative; }
+  .nw-box .nc-body { display:block; -webkit-line-clamp:unset; font-size:14.5px; line-height:1.8; }
+  .nw-box .nc-img { height:auto; max-height:280px; }
+  .nw-close { position:absolute; inset-inline-start:12px; top:12px; width:34px; height:34px; border-radius:50%; border:1px solid #E4DBF7; background:#fff; color:#3F1676; font-size:20px; line-height:1; cursor:pointer; }
+  .nw-go { display:block; margin-top:14px; text-align:center; background:#3F1676; color:#fff; text-decoration:none; border-radius:12px; padding:12px; font-weight:800; font-size:14px; }
+  .nw-offer-t { font-size:17px; font-weight:900; color:#2E115E; margin:10px 0 6px; }
+  .nw-disc { display:inline-block; font-size:12.5px; font-weight:900; color:#4A1D00; background:#FBBF24; border-radius:999px; padding:4px 12px; margin-bottom:10px; }
+
+  .empty { text-align:center; color:#94a3b8; padding:36px 0; font-size:14px; }
+  .loader { text-align:center; color:#8A83A3; font-size:12.5px; padding:16px 0; }
+  .skl { height:230px; border-radius:14px; background:#fff; border:1px solid #EBE3FA; position:relative; overflow:hidden; }
+  .skl:after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(109,40,217,.07),transparent); animation:sw 1.3s linear infinite; }
+  @keyframes sw { from{transform:translateX(-100%)} to{transform:translateX(100%)} }
+</style>
+<style>
+@media (max-width: 640px) {
+  header { flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+  header > .logo { font-size: 20px !important; letter-spacing: 0 !important; flex: 0 0 auto; }
+  .header-actions { width: auto !important; margin-inline-start: auto !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 6px !important; }
+  .header-actions > * { flex: 0 0 auto; }
+  #pushEnable { display: none !important; }
+  #pwaInstall { padding: 0 !important; width: 42px !important; justify-content: center !important; }
+  #pwaInstall span { display: none !important; }
+}
+</style>
+<link rel="stylesheet" href="fonts.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">REPAIR<span>.</span></div>
+
+  <nav id="siteMenu">
+    <a href="index.html">الرئيسية</a>
+    <a href="index.html#services">خدماتنا</a>
+    <a href="technicians.html">فنيين</a>
+    <a href="news.html">الأخبار</a>
+    <a href="index.html#contact">تواصل معنا</a>
+  </nav>
+
+  <div class="header-actions">
+    <a href="customer.html" class="bell-btn" id="bellBtn" aria-label="الإشعارات">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+      </svg>
+    </a>
+    <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>الأخبار</h1>
+  <p class="sub">آخر البوستات والعروض من كل الناس</p>
+  <div class="news-grid" id="feed">
+    <div class="skl"></div><div class="skl"></div><div class="skl"></div><div class="skl"></div>
+  </div>
+  <div class="loader" id="loader" hidden>بنحمّل المزيد…</div>
+  <div class="empty" id="empty" hidden>لسه مفيش أخبار — أول بوست ينزل هيظهر هنا.</div>
+</div>
+
+<script src="supabase-js.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="verify-badge.js"></script>
+<script src="topbar.js" defer></script>
+<script src="pwa.js" defer></script>
+<script>
+(function () {
+  var PAGE = 12, from = 0, loading = false, done = false, seen = {};
+  var offers = [], offerIdx = 0, postCount = 0;
+
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function when(ts) {
+    var d = Date.parse(ts) || 0; if (!d) return '';
+    var m = Math.floor((Date.now() - d) / 60000);
+    if (m < 1) return 'الآن';
+    if (m < 60) return 'من ' + m + ' دقيقة';
+    var h = Math.floor(m / 60); if (h < 24) return 'من ' + h + ' ساعة';
+    var dd = Math.floor(h / 24); return dd === 1 ? 'من يوم' : 'من ' + dd + ' يوم';
+  }
+  var ROLE = { customer: 'عميل', technician: 'فني', tech: 'فني', center: 'مركز', center_tech: 'فني مركز', admin: 'الإدارة' };
+  function firstImage(media) {
+    var arr = [];
+    try { arr = Array.isArray(media) ? media : (typeof media === 'string' ? JSON.parse(media) : []); } catch (e) { arr = []; }
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].type === 'image' && arr[i].url) return arr[i].url;
+    return '';
+  }
+
+  function card(it) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'news-card' + (it.kind === 'offer' ? ' is-offer' : '');
+    var name = it.name || 'مستخدم';
+    var role = ROLE[String(it.role || '')] || '';
+    var img = it.image || '';
+    var av = it.avatar ? '<img src="' + esc(it.avatar) + '" alt="" loading="lazy">' : esc(String(name).trim().charAt(0) || '؟');
+    var tag = it.kind === 'offer' ? '<span class="nc-tag">عرض</span>' : '';
+    if (it.kind === 'offer') {
+      b.innerHTML =
+        (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">'
+             : '<span class="nc-img nc-img-ph" aria-hidden="true">%</span>') +
+        (it.discount ? '<span class="nc-disc">خصم ' + esc(it.discount) + '</span>' : '') +
+        '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
+        '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span>' + tag + '</div>' +
+        '<div class="nc-title">' + esc(it.title || it.text) + '</div>' +
+        '<span class="nc-more">عرض التفاصيل</span>';
+    } else {
+      b.innerHTML =
+        (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">'
+             : '<span class="nc-img nc-img-ph" aria-hidden="true">' + esc(String(name).trim().charAt(0) || '؟') + '</span>') +
+        '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
+        '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span></div>' +
+        '<div class="nc-body">' + esc(it.text) + '</div>' +
+        '<div class="nc-foot">♥ ' + (it.likes || 0) + ' · تعليقات ' + (it.comments || 0) + '</div>';
+    }
+    try {
+      var nmEl = b.querySelector('.nc-who b');
+      if (nmEl && it.verified && it.uid && window.vrfBadgePaint) window.vrfBadgePaint(nmEl, it.uid, it.role || 'customer');
+    } catch (e) {}
+    /* الاسم والصورة يودّوا لبروفايل صاحب البوست */
+    var who = b.querySelector('.nc-head');
+    if (who && it.profileLink) {
+      who.classList.add('nc-who-link');
+      who.setAttribute('role', 'link');
+      who.setAttribute('tabindex', '0');
+      var goProf = function (ev) { ev.stopPropagation(); ev.preventDefault(); location.href = it.profileLink; };
+      who.addEventListener('click', goProf);
+      who.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') goProf(ev); });
+    }
+    b.addEventListener('click', function () { open(it); });
+    return b;
+  }
+
+  var ov = null;
+  function open(it) {
+    if (!ov) {
+      ov = document.createElement('div'); ov.className = 'nw-ov';
+      ov.innerHTML = '<div class="nw-box" id="nwBox"></div>';
+      ov.addEventListener('click', function (e) { if (e.target === ov) ov.classList.remove('on'); });
+      document.body.appendChild(ov);
+    }
+    var box = document.getElementById('nwBox');
+    var head = '<button type="button" class="nw-close" aria-label="قفل">×</button>' +
+      '<div class="nc-head"><span class="nc-av">' + (it.avatar ? '<img src="' + esc(it.avatar) + '" alt="">' : esc(String(it.name || '؟').charAt(0))) + '</span>' +
+      '<span class="nc-who"><b>' + esc(it.name || 'مستخدم') + '</b><small>' + when(it.at) + '</small></span>' +
+      (it.kind === 'offer' ? '<span class="nc-tag">عرض</span>' : '') + '</div>';
+    if (it.kind === 'offer') {
+      box.innerHTML = head +
+        (it.image ? '<img class="nc-img" src="' + esc(it.image) + '" alt="" style="margin-top:10px">' : '') +
+        '<div class="nw-offer-t">' + esc(it.title || '') + '</div>' +
+        (it.discount ? '<div class="nw-disc">خصم ' + esc(it.discount) + (it.code ? ' · كود: ' + esc(it.code) : '') + '</div>' : '') +
+        '<div class="nc-body">' + esc(it.text) + '</div>' +
+        '<a class="nw-go" href="' + esc(it.link || 'offers.html') + '">اطلب العرض</a>';
+    } else {
+      box.innerHTML = head +
+        '<div class="nc-body">' + esc(it.text) + '</div>' +
+        (it.image ? '<img class="nc-img" src="' + esc(it.image) + '" alt="" style="margin-top:10px">' : '') +
+        (it.link ? '<a class="nw-go" href="' + esc(it.link) + '">شوف البوست والتعليقات</a>' : '');
+    }
+    box.querySelector('.nw-close').addEventListener('click', function () { ov.classList.remove('on'); });
+    ov.classList.add('on');
+  }
+
+      function profLink(role, uid, pid) {
+        var id = String(uid || pid || '');
+        if (!id) return 'profile-posts.html';
+        var r = String(role || '').toLowerCase();
+        if (r.indexOf('center') === 0) return 'center-profile.html?id=' + encodeURIComponent(id);
+        if (r === 'technician' || r === 'tech') return 'tech-profile.html?id=' + encodeURIComponent(id);
+        if (r === 'customer') return 'user-profile.html?id=' + encodeURIComponent(id);
+        return 'profile-posts.html?id=' + encodeURIComponent(pid || id);
+      }
+
+  function offerItem(o) {
+    return { kind: 'offer', id: o.id, uid: o.publisher_id, name: o.publisher_name || 'REPAIR', role: o.publisher_type || 'center',
+      avatar: '', verified: o.publisher_verified, title: o.title || '', text: o.body || '', discount: o.discount || '',
+      code: o.code || '', image: o.image_url || '', likes: 0, comments: 0, at: o.created_at, link: 'offers.html', profileLink: '' };
+  }
+
+  var feed = document.getElementById('feed'), loader = document.getElementById('loader'), emptyEl = document.getElementById('empty');
+
+  function appendCards(list) {
+    var frag = document.createDocumentFragment();
+    list.forEach(function (it) { frag.appendChild(card(it)); });
+    feed.appendChild(frag);
+  }
+
+  function loadMore() {
+    if (loading || done) return;
+    loading = true; loader.hidden = false;
+    var c = null;
+    try { c = supabaseClient; } catch (e) { c = null; }
+    if (!c) { loader.hidden = true; loading = false; return; }
+    var postsP = c.from('public_profile_posts')
+      .select('id,author_id,author_name,author_role,author_avatar,author_verified,body,media,likes_count,comments_count,created_at,offer_id,profile_id')
+      .order('created_at', { ascending: false }).range(from, from + PAGE - 1);
+    var offersP = offers.length ? Promise.resolve({ data: offers }) :
+      c.from('offers_live').select('id,title,body,image_url,discount,code,publisher_id,publisher_name,publisher_type,publisher_verified,created_at')
+        .eq('is_active', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(20);
+
+    Promise.all([postsP, offersP]).then(function (res) {
+      var posts = (res[0] && !res[0].error && res[0].data) ? res[0].data : [];
+      if (!offers.length) {
+        offers = ((res[1] && !res[1].error && res[1].data) ? res[1].data : []).map(offerItem);
+      }
+      if (!posts.length) { done = true; loader.hidden = true; loading = false; if (!feed.children.length) emptyEl.hidden = false; return; }
+      from += posts.length;
+
+      var batch = [];
+      posts.forEach(function (p) {
+        if (seen[p.id]) return;
+        seen[p.id] = 1;
+        var img = firstImage(p.media);
+        batch.push({ kind: 'post', id: p.id, uid: p.author_id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
+          verified: p.author_verified, text: p.body || '', image: img, likes: p.likes_count || 0, comments: p.comments_count || 0,
+          at: p.created_at, offer_id: p.offer_id,
+          profileLink: profLink(p.author_role, p.author_id, p.profile_id),
+          link: profLink(p.author_role, p.author_id, p.profile_id) });
+      });
+
+      /* كل ٤ بوستات: بوست عرض */
+      var out = [];
+      batch.forEach(function (it) {
+        out.push(it);
+        postCount++;
+        if (postCount % 4 === 0 && offers.length) {
+          out.push(offers[offerIdx % offers.length]); offerIdx++;
+        }
+      });
+      /* العروض اللي مالهاش بوست: تتحط في الآخر */
+      if (posts.length < PAGE) {
+        while (offerIdx < offers.length) out.push(offers[offerIdx++]);
+      }
+      appendCards(out);
+      var sk = feed.querySelectorAll('.skl');
+      for (var i = 0; i < sk.length; i++) sk[i].remove();
+      emptyEl.hidden = true;
+      loader.hidden = posts.length < PAGE;
+      if (posts.length < PAGE) done = true;
+      loading = false;
+    }, function () { loader.hidden = true; loading = false; if (!feed.children.length) emptyEl.hidden = false; });
+  }
+
+  /* سكرول لتحميل الأكتر */
+  var sentinel = document.createElement('div');
+  sentinel.style.height = '1px';
+  window.addEventListener('scroll', function () {
+    if (loading || done) return;
+    if (window.innerHeight + window.pageYOffset >= document.body.offsetHeight - 600) loadMore();
+  }, { passive: true });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(loadMore, 60); });
+  else setTimeout(loadMore, 60);
+})();
+</script>
+</body>
+</html>

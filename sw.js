@@ -8,7 +8,7 @@
    ينزّل نسخة جديدة بدل القديمة.
    ============================================================ */
 
-const VERSION = 'repair-2026-12-30-1';   /* خلي الاسم بيبدأ بـ repair- */
+const VERSION = 'repair-2026-12-31-2';   /* خلي الاسم بيبدأ بـ repair- */
 const CACHE_NAME = VERSION;
 
 /* مفتاح البوش العام (نفس اللي في push.js) — بيتحط بعد ما تعمل المفاتيح */
@@ -37,6 +37,7 @@ const PRECACHE = [
   './tech-profile.html',
   './user-profile.html',
   './saha.html',
+  './news.html',
   './profile.html',
   './card-verify.html',
   './rate.html',
@@ -105,16 +106,45 @@ function isStaticImage(url) {
   return /\.(png|jpg|jpeg|webp|gif|svg|ico|woff2?|ttf)$/i.test(url.pathname);
 }
 
+/* fetch بمهلة: لو الشبكة ما ردّتش في الوقت المحدد منروح للكاش على طول.
+   من غير المهلة دي الصفحة كانت بتتعلّق بعد الرجوع من تطبيق تاني
+   (طلب لسه معلّق → مفيش صفحة ولا سكربتات = تجميد). */
+function fetchWithTimeout(request, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+  const opts = { signal: ctrl.signal };
+  try {
+    if (request.mode === 'navigate') opts.credentials = 'same-origin';
+  } catch (e) {}
+  return fetch(request, opts).then(function (r) { clearTimeout(timer); return r; },
+    function (err) { clearTimeout(timer); throw err; });
+}
+
+function saveInBackground(cache, request, response) {
+  try {
+    if (response && response.status === 200 && response.type === 'basic') {
+      cache.put(request, response.clone()).catch(function () {});
+    }
+  } catch (e) {}
+}
+
+const NET_TIMEOUT_HTML = 3500;
+const NET_TIMEOUT_ASSET = 3000;
+
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
+  const isPage = isHTML(request, new URL(request.url));
+  const ms = isPage ? NET_TIMEOUT_HTML : NET_TIMEOUT_ASSET;
+
+  /* في نفس الوقت: بنحضّر نسخة الكاش قبل ما نبدأ الشبكة */
+  const cachedP = cache.match(request, { ignoreSearch: true }).catch(function () { return null; });
+
   try {
-    const fresh = await fetch(request);
-    if (fresh && fresh.status === 200 && fresh.type === 'basic') {
-      cache.put(request, fresh.clone());
-    }
+    const fresh = await fetchWithTimeout(request, ms);
+    saveInBackground(cache, request, fresh);
     return fresh;
   } catch (e) {
-    const hit = await cache.match(request, { ignoreSearch: true });
+    const hit = await cachedP;
     if (hit) return hit;
     const fallback = (await cache.match('./index.html')) || (await cache.match('./'));
     if (fallback) return fallback;
@@ -131,12 +161,16 @@ async function cacheFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   /* الصور: مطابقة بالمسار الكامل — ignoreSearch كان بيرجّع صورة تانية بنفس الاسم */
   const hit = await cache.match(request);
-  if (hit) return hit;
+  if (hit) {
+    /* تحديث في الخلفية من غير ما نستنى الشبكة */
+    fetchWithTimeout(request, NET_TIMEOUT_ASSET).then(function (fresh) {
+      saveInBackground(cache, request, fresh);
+    }).catch(function () {});
+    return hit;
+  }
   try {
-    const fresh = await fetch(request);
-    if (fresh && fresh.status === 200 && fresh.type === 'basic') {
-      cache.put(request, fresh.clone());
-    }
+    const fresh = await fetchWithTimeout(request, NET_TIMEOUT_ASSET);
+    saveInBackground(cache, request, fresh);
     return fresh;
   } catch (e) {
     return new Response('', { status: 504, statusText: 'offline' });

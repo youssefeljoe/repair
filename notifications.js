@@ -289,8 +289,8 @@
     var lvl = n.level === 'warning' ? 'warning' : (n.level === 'update' ? 'update' : 'info');
     var tag = el('span', 'nb-nt-tag ' + lvl, lvl === 'warning' ? 'تحذير' : (lvl === 'update' ? 'تحديث' : 'تنبيه'));
     card.appendChild(tag);
-    card.appendChild(el('h4', '', n.title || 'رسالة من الإدارة'));
-    card.appendChild(el('p', '', n.body || ''));
+    card.appendChild(el('h4', '', wording(n.title) || 'رسالة من الإدارة'));
+    card.appendChild(el('p', '', wording(n.body)));
     if (n.created_at) card.appendChild(el('div', 'nb-nt-when', agoText(n.created_at)));
     ntBox.appendChild(card);
     ntBox.classList.add('on');
@@ -404,8 +404,8 @@
       var ic = el('span', 'nb-ico ' + st.cls);
       ic.innerHTML = svg(st.ico, 17);
       var tx = el('span', 'nb-txt');
-      tx.appendChild(el('b', '', o.title));
-      if (o.body) tx.appendChild(el('span', '', o.body));
+      tx.appendChild(el('b', '', wording(o.title)));
+      if (o.body) tx.appendChild(el('span', '', wording(o.body)));
       tx.appendChild(el('em', '', agoText(o.at)));
       btn.appendChild(ic);
       btn.appendChild(tx);
@@ -452,6 +452,15 @@
     v = v.replace(/^\.?\/+/, '').replace(/^repair\//, '');
     return v;
   }
+  /* نص الإشعارات: «منشور» بدل «بوست» */
+  function wording(t) {
+    return String(t == null ? '' : t)
+      .replace(/على بوستك/g, 'على منشورك')
+      .replace(/بوستك/g, 'منشورك')
+      .replace(/البوست/g, 'المنشور')
+      .replace(/بوست/g, 'منشور');
+  }
+
   function pageOf(link) {
     return cleanLink(link).split('?')[0].split('#')[0].toLowerCase();
   }
@@ -476,6 +485,12 @@
   /* لينك آمن على صفحة موجودة، وبيعيد بناءه من الأرقام لو موجودة */
   function safeLink(link, type) {
     var v = cleanLink(link), page = pageOf(v), q = qsOf(v);
+    /* لينك شكله post:<رقم> أو pid=<رقم> */
+    var pidIn = '';
+    var m1 = /^post:([0-9a-f-]{8,})$/i.exec(String(link || '').trim());
+    if (m1) pidIn = m1[1];
+    if (!pidIn) pidIn = paramOf(q, 'post') || paramOf(q, 'pid') || '';
+    if (pidIn) return 'profile-posts.html?post=' + encodeURIComponent(pidIn);
     if (v && PAGES.indexOf(page) >= 0) return v;
     if (paramOf(q, 'post') || paramOf(q, 'c')) return 'profile-posts.html' + (q ? '?' + q : '');
     if (paramOf(q, 'request')) return 'saha.html?request=' + encodeURIComponent(paramOf(q, 'request'));
@@ -486,9 +501,39 @@
   }
 
   /* لو اللينك قديم ومفيهوش رقم البوست، بندوّر على البوست من نص الإشعار */
-  async function findPostId(body, type) {
+  /* أقرب منشور ليّ حصل عليه التفاعل ده في نفس وقت الإشعار */
+  async function findPostIdByTime(type, at) {
     var c = sb();
     if (!c || !uid) return '';
+    var when = Date.parse(at || '') || Date.now();
+    try {
+      var mine = await c.from('public_posts').select('id,created_at').eq('author_id', uid)
+        .order('created_at', { ascending: false }).limit(40);
+      var ids = ((mine && mine.data) || []).map(function (p) { return p.id; });
+      if (!ids.length) return '';
+      var tbl = (type === 'comment' || type === 'reply') ? 'public_post_comments' : 'post_likes';
+      var cols = (tbl === 'post_likes') ? 'post_id,user_id,created_at' : 'post_id,body,created_at';
+      var r = await c.from(tbl).select(cols).in('post_id', ids)
+        .order('created_at', { ascending: false }).limit(20);
+      var best = '', bestDiff = 1e15;
+      ((r && r.data) || []).forEach(function (x) {
+        if (!x || !x.post_id) return;
+        if (tbl === 'post_likes' && String(x.user_id) === String(uid)) return;  /* لايكي أنا مش إشعار */
+        var d = Math.abs((Date.parse(x.created_at) || 0) - when);
+        if (d < bestDiff) { bestDiff = d; best = x.post_id; }
+      });
+      /* لو الفرق كبير أوي (أكتر من ١٢ ساعة) منرجعش حاجة */
+      if (best && bestDiff < 12 * 3600 * 1000) return best;
+      return '';
+    } catch (e) { return ''; }
+  }
+
+  async function findPostId(body, type, at) {
+    var c = sb();
+    if (!c || !uid) return '';
+    /* الأول: نجيب المنشور من التفاعل نفسه (الأدق) */
+    var byTime = await findPostIdByTime(type, at);
+    if (byTime) return byTime;
     var t = String(body || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     if (!t) return '';
     try {
@@ -522,7 +567,7 @@
         await markRead(o.id);
       }
       closePanel();
-      noticeModal({ level: o.type, title: o.title, body: o.body, created_at: o.at });
+      noticeModal({ level: o.type, title: wording(o.title), body: wording(o.body), created_at: o.at });
       return;
     }
     if (o.unread) {
@@ -541,7 +586,7 @@
     var dest = safeLink(link, o.type);
     /* إشعار جاي من بوست: لازم يفتح البوست نفسه — حتى لو اللينك القديم مفيهوش رقمه */
     if (/^(like|comment|reply)$/.test(String(o.type || '')) && !paramOf(qsOf(dest), 'post')) {
-      var pid = await findPostId(o.body, o.type);
+      var pid = await findPostId(o.body, o.type, o.at);
       if (pid) dest = 'profile-posts.html?post=' + encodeURIComponent(pid);
     }
     window.location.href = dest;

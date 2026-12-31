@@ -51,6 +51,33 @@ function devErr(e) {
     overflow: hidden; transition: opacity .18s ease;
   }
   .msg-listpane { width: 342px; flex: 0 0 342px; display: flex; flex-direction: column; border-inline-end: 1px solid #EFEAF9; min-width: 0; }
+  /* طلبات المراسلة */
+  .msg-reqs { padding:8px 10px 4px; display:flex; flex-direction:column; gap:8px; }
+  .msg-reqs[hidden] { display:none; }
+  .mr-h { font-size:12px; font-weight:800; color:#6D28D9; display:flex; align-items:center; gap:6px; }
+  .mr-h span { background:#6D28D9; color:#fff; border-radius:999px; font-size:10.5px; padding:1px 7px; }
+  .mr-card { background:#FBFAFF; border:1px solid #E9E1FB; border-radius:14px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .mr-top { display:flex; align-items:center; gap:8px; min-width:0; }
+  .mr-av { width:32px; height:32px; border-radius:50%; background:#EDE7FB; color:#3F1676; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 auto; }
+  .mr-av img { width:100%; height:100%; object-fit:cover; }
+  .mr-nm { font-size:13px; font-weight:800; color:#22153D; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mr-body { font-size:12.5px; color:#4B4462; line-height:1.6; background:#fff; border:1px solid #EFEAF9; border-radius:10px; padding:8px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+  .mr-act { display:flex; gap:8px; }
+  .mr-act button { flex:1; border:none; border-radius:10px; padding:9px; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; }
+  .mr-ok { background:#3F1676; color:#fff; }
+  .mr-no { background:#F4F1FA; color:#6B6480; border:1px solid #E9E1FB !important; }
+  .mr-wait { font-size:11.5px; color:#8A83A3; font-weight:700; }
+  /* نافذة أول رسالة */
+  .mc-ov { position:fixed; inset:0; background:rgba(20,10,40,.55); z-index:9600; display:none; align-items:center; justify-content:center; padding:16px; }
+  .mc-ov.on { display:flex; }
+  .mc-box { background:#fff; border-radius:18px; width:100%; max-width:460px; padding:16px; }
+  .mc-box h4 { margin:0 0 6px; font-size:16px; color:#2E115E; }
+  .mc-box p { margin:0 0 10px; font-size:12.5px; color:#6B6480; line-height:1.6; }
+  .mc-box textarea { width:100%; min-height:96px; border:1px solid #E4DBF7; border-radius:12px; padding:10px; font-family:inherit; font-size:13.5px; resize:vertical; }
+  .mc-act { display:flex; gap:8px; margin-top:10px; }
+  .mc-act button { flex:1; border:none; border-radius:12px; padding:12px; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; }
+  .mc-send { background:#3F1676; color:#fff; }
+  .mc-cancel { background:#F4F1FA; color:#6B6480; }
   .msg-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .msg-note { flex: 0 0 auto; border-top: 1px solid #F4F0FC; padding: 9px 14px; font-size: 11.5px; color: #8A83A3; line-height: 1.7; text-align: center; }
 
@@ -202,6 +229,7 @@ html,body{max-width:100%;overflow-x:hidden;}
         <input id="msgSearch" type="text" inputmode="search" autocomplete="off" placeholder="ابحث في الرسايل أو بالاسم أو الكود" aria-label="بحث في الرسايل">
         <button type="button" class="ms-x" id="msgSearchX" aria-label="مسح البحث" hidden>&times;</button>
       </div>
+      <div class="msg-reqs" id="msgReqs" hidden></div>
       <div class="msg-list" id="msgList"></div>
       <div class="msg-note">الرسايل بتتمسح أوتوماتيك بعد ٧ أيام من آخر رسالة.</div>
     </div>
@@ -257,6 +285,8 @@ html,body{max-width:100%;overflow-x:hidden;}
   var SENDING = false;
 
   var STATUS = { new: 'مستني فني', accepted: 'فني قبله', in_progress: 'جاري التنفيذ', done: 'مكتمل', cancelled: 'ملغي' };
+  var MREQS = [];       /* طلبات المراسلة (اللي جاتلي واللي بعتها) */
+  var DMS = {};         /* thread_id -> رسايل المحادثة المباشرة */
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -413,6 +443,118 @@ html,body{max-width:100%;overflow-x:hidden;}
     return out;
   }
 
+  /* ===== طلبات المراسلة =====
+     أي حد يبدأ كلام: أول رسالة بتبقى طلب مستني موافقة.
+     موافقة → محادثة عادية · رفض → مفيش محادثة خالص.
+     استثناء: لو فيه طلب/أوردر حقيقي بينهم، المحادثة شغالة من غير موافقة. */
+  async function fetchMessageRequests() {
+    var r = await sb.from('message_requests')
+      .select('id,from_user,to_user,status,first_body,created_at,responded_at')
+      .or('from_user.eq.' + ME + ',to_user.eq.' + ME)
+      .order('created_at', { ascending: false }).limit(60);
+    if (r && r.error) return [];          /* الجدول لسه مش موجود */
+    return (r && r.data) || [];
+  }
+
+  async function fetchDirectMessages(ids) {
+    var out = {};
+    if (!ids.length) return out;
+    var r = await sb.from('direct_messages')
+      .select('id,thread_id,sender_id,body,created_at').in('thread_id', ids)
+      .order('created_at', { ascending: true }).limit(400);
+    ((r && !r.error && r.data) || []).forEach(function (m) {
+      var k = String(m.thread_id);
+      if (!out[k]) out[k] = [];
+      out[k].push({ id: m.id, request_id: 'direct:' + k, sender_id: m.sender_id, body: m.body, created_at: m.created_at });
+    });
+    return out;
+  }
+
+  /* ضم المحادثات المباشرة (المقبولة) على قايمة المحادثات */
+  function mergeDirect() {
+    DMS = DMS || {};
+    MREQS.forEach(function (q) {
+      if (q.status !== 'accepted') return;
+      var other = String(q.from_user) === String(ME) ? String(q.to_user) : String(q.from_user);
+      var key = 'direct:' + q.id;
+      if (findConv(key)) return;
+      var msgs = DMS[String(q.id)] || [];
+      var last = msgs[msgs.length - 1] || { body: q.first_body || '', created_at: q.created_at, sender_id: q.from_user };
+      CONVS.push({
+        key: key, kind: 'direct', threadId: String(q.id), other: other, role: '',
+        name: '', av: '', msgs: msgs,
+        lastAt: last.created_at, lastBody: last.body || '',
+        lastMine: String(last.sender_id) === String(ME), unread: 0
+      });
+    });
+    CONVS.sort(function (a, b) { return String(b.lastAt) < String(a.lastAt) ? -1 : 1; });
+  }
+
+  function renderReqs() {
+    var box = $('msgReqs');
+    if (!box) return;
+    var inc = MREQS.filter(function (q) { return String(q.to_user) === String(ME) && q.status === 'pending'; });
+    var out = MREQS.filter(function (q) { return String(q.from_user) === String(ME) && q.status === 'pending'; });
+    box.innerHTML = '';
+    if (!inc.length && !out.length) { box.hidden = true; return; }
+    box.hidden = false;
+
+    if (inc.length) {
+      var h = el('div', 'mr-h');
+      h.textContent = 'طلبات مراسلة';
+      h.appendChild(el('span', '', String(inc.length)));
+      box.appendChild(h);
+      inc.forEach(function (q) {
+        var card = el('div', 'mr-card');
+        var top = el('div', 'mr-top');
+        var av = el('span', 'mr-av');
+        av.textContent = initial(q.from_name || '');
+        top.appendChild(av);
+        top.appendChild(el('span', 'mr-nm', q.from_name || 'مستخدم'));
+        card.appendChild(top);
+        card.appendChild(el('div', 'mr-body', q.first_body || 'عايز يبدأ معاك محادثة.'));
+        var act = el('div', 'mr-act');
+        var ok = el('button', 'mr-ok', 'موافقة');
+        var no = el('button', 'mr-no', 'رفض');
+        ok.type = 'button'; no.type = 'button';
+        ok.addEventListener('click', function () { decide(q, 'accepted'); });
+        no.addEventListener('click', function () { decide(q, 'rejected'); });
+        act.appendChild(ok); act.appendChild(no);
+        card.appendChild(act);
+        box.appendChild(card);
+      });
+    }
+    if (out.length) {
+      var h2 = el('div', 'mr-h');
+      h2.textContent = 'مستنية موافقة';
+      box.appendChild(h2);
+      out.forEach(function (q) {
+        var card = el('div', 'mr-card');
+        card.appendChild(el('div', 'mr-nm', q.to_name || 'مستخدم'));
+        card.appendChild(el('div', 'mr-body', q.first_body || ''));
+        card.appendChild(el('div', 'mr-wait', 'مستني موافقة الطرف التاني قبل ما المحادثة تفتح.'));
+        box.appendChild(card);
+      });
+    }
+  }
+
+  function decide(q, status) {
+    sb.from('message_requests').update({ status: status, responded_at: new Date().toISOString() })
+      .eq('id', q.id).then(function (r) {
+        if (r && r.error) { alert('مش عارف أحفظ الرد دلوقتي. جرّب تاني.'); return; }
+        /* الإشعار بيتبعت أوتوماتيك من trigger على الجدول (مش من المتصفح) */
+        /* لو اتقبل: أول رسالة تدخل المحادثة */
+        if (status === 'accepted') {
+          var body = String(q.first_body || '').trim();
+          if (body) {
+            sb.from('direct_messages').insert([{ thread_id: q.id, sender_id: q.from_user, body: body }]).then(function () {
+              reload(false);
+            }, function () { reload(false); });
+          } else { reload(false); }
+        } else { reload(false); }
+      });
+  }
+
   async function fetchProfiles(ids) {
     var techs = [], custs = [], out = {}, r;
     CONVS.forEach(function (c) { (c.role === 'technician' ? techs : custs).push(c.other); });
@@ -494,6 +636,7 @@ html,body{max-width:100%;overflow-x:hidden;}
   /* ---------- الرسم ---------- */
   function renderList() {
     var box = $('msgList');
+    try { renderReqs(); } catch (e) {}
     box.innerHTML = '';
     var unreadTotal = 0, shown = 0;
     var q = norm(Q);
@@ -637,7 +780,10 @@ html,body{max-width:100%;overflow-x:hidden;}
     var tg = pickTarget(c);
     var tl = $('thTarget');
     tl.innerHTML = '';
-    if (tg) {
+    if (c.kind === 'direct') {
+      tl.textContent = 'محادثة مباشرة — موافق عليها.';
+      $('thSend').disabled = false;
+    } else if (tg) {
       tl.appendChild(document.createTextNode('بترد على '));
       var b = el('b', '', 'طلب رقم ' + (tg.order_no != null ? tg.order_no : '') + (tg.device_type ? ' · ' + tg.device_type : ''));
       tl.appendChild(b);
@@ -646,7 +792,7 @@ html,body{max-width:100%;overflow-x:hidden;}
     } else {
       tl.textContent = 'مفيش طلب بينك وبين الطرف التاني.';
     }
-    $('thSend').disabled = !tg;
+    if (c.kind !== 'direct') $('thSend').disabled = !tg;
 
     var last = c.msgs[c.msgs.length - 1];
     if (last) {
@@ -670,6 +816,20 @@ html,body{max-width:100%;overflow-x:hidden;}
     var ta = $('thText');
     var text = (ta.value || '').trim();
     if (!text) return;
+    if (c.kind === 'direct') {
+      SENDING = true;
+      $('thSend').disabled = true;
+      var dr = await sb.from('direct_messages').insert([{ thread_id: c.threadId, sender_id: ME, body: text }]);
+      SENDING = false;
+      $('thSend').disabled = false;
+      if (dr && dr.error) { alert('الرسالة مبعتتش' + devErr(dr.error) + '\nحاول تاني بعد لحظة.'); return; }
+      ta.value = ''; ta.style.height = 'auto';
+      await reload(false);
+      var db = $('thBody');
+      db.scrollTop = db.scrollHeight;
+      return;
+    }
+
     var tg = pickTarget(c);
     if (!tg) { alert('مفيش طلب مفتوح بينك وبين الطرف التاني، فمش هينفع تبعت رسالة.'); return; }
 
@@ -734,11 +894,37 @@ html,body{max-width:100%;overflow-x:hidden;}
       });
       var msgs = ids.length ? await fetchMessages(ids) : [];
       build(msgs);
+
+      /* طلبات المراسلة + المحادثات المباشرة المقبولة */
+      MREQS = await fetchMessageRequests();
+      var accIds = MREQS.filter(function (q) { return q.status === 'accepted'; }).map(function (q) { return String(q.id); });
+      DMS = await fetchDirectMessages(accIds);
+      mergeDirect();
+
       var prof = await fetchProfiles(CONVS);
       CONVS.forEach(function (c) {
         var p = prof[c.other];
         if (p) { if (p.name) c.name = p.name; c.av = p.av || ''; c.verified = p.verified === true; c.code = p.code || ''; c.center = p.center || ''; }
       });
+      /* أسماء أصحاب طلبات المراسلة */
+      try {
+        var uids = [];
+        MREQS.forEach(function (q) {
+          var o = String(q.from_user) === String(ME) ? String(q.to_user) : String(q.from_user);
+          if (uids.indexOf(o) === -1) uids.push(o);
+        });
+        if (uids.length) {
+          var nm = {};
+          var t1 = await sb.from('public_techs').select('user_id,full_name').in('user_id', uids);
+          var t2 = await sb.from('public_customers').select('user_id,full_name').in('user_id', uids);
+          ((t1 && t1.data) || []).concat((t2 && t2.data) || []).forEach(function (x) { if (x && x.user_id) nm[String(x.user_id)] = x.full_name || ''; });
+          MREQS.forEach(function (q) {
+            q.from_name = nm[String(q.from_user)] || 'مستخدم';
+            q.to_name = nm[String(q.to_user)] || 'مستخدم';
+          });
+        }
+      } catch (e) {}
+
       var err = document.querySelector('.msg-err');
       if (err) err.remove();
       renderList();
@@ -753,6 +939,35 @@ html,body{max-width:100%;overflow-x:hidden;}
         wrap.insertBefore(d, wrap.firstChild);
       }
     }
+  }
+
+  /* ---------- أول رسالة لشخص: طلب مراسلة ---------- */
+  function openCompose(uid) {
+    if (document.getElementById('mcOv')) { document.getElementById('mcOv').classList.add('on'); return; }
+    var ov = el('div', 'mc-ov');
+    ov.id = 'mcOv';
+    ov.innerHTML = '<div class="mc-box"><h4>ابعت طلب مراسلة</h4>' +
+      '<p>أول رسالة بتبقى طلب — الطرف التاني يوافق الأول، وبعدها المحادثة تفتح عادي.</p>' +
+      '<textarea id="mcText" placeholder="اكتب رسالتك الأولى..."></textarea>' +
+      '<div class="mc-act"><button type="button" class="mc-cancel" id="mcCancel">إلغاء</button>' +
+      '<button type="button" class="mc-send" id="mcSend">ابعت الطلب</button></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.classList.remove('on'); });
+    document.getElementById('mcCancel').addEventListener('click', function () { ov.classList.remove('on'); });
+    document.getElementById('mcSend').addEventListener('click', async function () {
+      var tx = (document.getElementById('mcText').value || '').trim();
+      if (!tx) { alert('اكتب رسالة الأول.'); return; }
+      var btn = document.getElementById('mcSend');
+      btn.disabled = true;
+      var r = await sb.from('message_requests').insert([{ from_user: ME, to_user: uid, status: 'pending', first_body: tx }]);
+      btn.disabled = false;
+      if (r && r.error) { alert('الطلب مبعتش. جرّب تاني بعد لحظة.'); return; }
+      /* الإشعار بيتبعت أوتوماتيك من trigger على الجدول */
+      ov.classList.remove('on');
+      document.getElementById('mcText').value = '';
+      await reload(false);
+    });
+    ov.classList.add('on');
   }
 
   /* ---------- التشغيل ---------- */
@@ -784,6 +999,13 @@ html,body{max-width:100%;overflow-x:hidden;}
       }
     }
     if (target) openThread(target.key);
+    else if (want) {
+      /* مفيش محادثة بينك وبينه: نبدأ طلب مراسلة */
+      var pend = MREQS.filter(function (q) {
+        return String(q.from_user) === String(want) && String(q.to_user) === String(ME) && q.status === 'pending';
+      })[0];
+      if (!pend) openCompose(String(want));
+    }
 
     if (listTimer) clearInterval(listTimer);
     listTimer = setInterval(function () { if (!document.hidden) reload(false); }, 30000);

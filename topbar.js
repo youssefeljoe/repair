@@ -13,6 +13,7 @@
     { text: 'الرئيسية',    href: 'index.html',           keys: ['index.html', 'index.html#home', '#home'] },
     { text: 'شركائنا',     href: 'index.html#technicians', keys: ['index.html#technicians', '#technicians'] },
     { text: 'فنيين',       href: 'technicians.html',      keys: ['technicians.html'] },
+    { text: 'الأخبار',     href: 'news.html',             keys: ['news.html'] },
     { text: 'من نحن',      href: 'index.html#about',      keys: ['index.html#about', '#about'] },
     { text: 'تواصل معنا',  href: 'index.html#contact',    keys: ['index.html#contact', '#contact'] }
   ];
@@ -2086,6 +2087,7 @@
         ['الرئيسية', 'index.html'],
         ['الخدمات', 'services.html'],
         ['العروض', 'offers.html'],
+        ['الأخبار', 'news.html'],
         ['فنيين', 'technicians.html'],
         ['من نحن', 'index.html#about'],
         ['تواصل معنا', 'index.html#contact']

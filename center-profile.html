@@ -1910,5 +1910,67 @@
     else boot();
   })();
 </script>
+
+<script>
+/* ===== شريط إجراءات البروفايل: اطلب · مراسلة =====
+   الطلب اللي بيتعمل من هنا بيتوجّه للشخص ده بالتحديد (offered_to)، مش طلب عام. */
+(function () {
+  var isCustomerPage = false;
+  var tries = 0, iv = setInterval(function () {
+    tries++;
+    var uid = window.__tbProfileUid || (new URLSearchParams(location.search).get('id') || '');
+    if (!uid) { if (tries > 60) clearInterval(iv); return; }
+    clearInterval(iv);
+    start(String(uid));
+  }, 200);
+
+  function start(uid) {
+    if (document.getElementById('tbProfBar')) return;
+    var sb = null;
+    try { sb = supabaseClient; } catch (e) { sb = null; }
+    if (!sb || !sb.auth) return;
+
+    var css = document.createElement('style');
+    css.textContent =
+      '.tb-profbar{position:fixed;inset-inline:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);z-index:9300;display:none;gap:10px;background:#fff;border:1px solid #E9E1FB;border-radius:16px;padding:8px;box-shadow:0 8px 26px rgba(40,16,90,.16);}' +
+      '.tb-profbar.on{display:flex}' +
+      '.tb-profbar button{flex:1;border:none;border-radius:12px;padding:13px 10px;font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;}' +
+      '.tb-profbar .pb-order{background:#3F1676;color:#fff}' +
+      '.tb-profbar .pb-msg{background:#F3EDFF;color:#3F1676;border:1px solid #E4D8FB}';
+    (document.head || document.documentElement).appendChild(css);
+
+    var bar = document.createElement('div');
+    bar.id = 'tbProfBar'; bar.className = 'tb-profbar';
+    if (!isCustomerPage) {
+      var b1 = document.createElement('button');
+      b1.type = 'button'; b1.className = 'pb-order'; b1.textContent = 'اطلب من هنا';
+      b1.addEventListener('click', function () {
+        var nm = '';
+        try { var h = document.querySelector('h1, .tp-name, .pr-name'); if (h) nm = h.textContent.trim(); } catch (e) {}
+        try {
+          localStorage.setItem('repair_pref_tech_id', uid);
+          localStorage.setItem('repair_pref_tech', nm || '');
+          localStorage.removeItem('repair_offer_ctx');
+          localStorage.removeItem('repair_draft_order');
+        } catch (e) {}
+        location.href = 'order.html';
+      });
+      bar.appendChild(b1);
+    }
+    var b2 = document.createElement('button');
+    b2.type = 'button'; b2.className = 'pb-msg'; b2.textContent = 'مراسلة';
+    b2.addEventListener('click', function () { location.href = 'messages.html?c=' + encodeURIComponent(uid); });
+    bar.appendChild(b2);
+    document.body.appendChild(bar);
+
+    sb.auth.getSession().then(function (r) {
+      var ses = r && r.data ? r.data.session : null;
+      if (!ses) return;                        /* الزائر: مفيش شريط */
+      if (String(ses.user.id) === uid) return;  /* صاحب البروفايل: مفيش شريط */
+      bar.classList.add('on');
+    }, function () {});
+  }
+})();
+</script>
 </body>
 </html>
