@@ -561,10 +561,14 @@ footer {
 .hb-ava img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
 .hb-tech .hb-txt{gap:6px;min-width:0;text-align:start;align-items:flex-start}
 .hb-tech .tt-lbl{align-self:flex-start;margin-inline-start:0;margin-bottom:2px}
-.tt-lbl .tt-star{font-size:12px;line-height:1;margin-inline-end:4px;color:#3F1676}
 .hb-tech .hb-name{font-size:21px;line-height:1.3;text-align:start}
 .hb-tech .hb-meta{font-size:12.5px;color:rgba(255,255,255,.82);font-weight:700}
 .hb-rate{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.hb-trow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.hb-rstars{display:inline-flex;align-items:center;gap:5px;color:#FBBF24;line-height:1;font-weight:900}
+.hb-rstars .st{font-size:12.5px;letter-spacing:1.5px}
+.hb-rstars b{color:#fff;font-size:11.5px;font-weight:900}
+@media (max-width:380px){.hb-rstars .st{font-size:11px;letter-spacing:1px}.hb-rstars b{font-size:11px}}
 .hb-stars{background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.45);color:#FBBF24;font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px}
 .hb-done{font-size:11.5px;color:rgba(255,255,255,.72);font-weight:700}
 .hb-tech .hb-cta{margin-top:4px}

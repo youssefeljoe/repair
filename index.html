@@ -5111,17 +5111,27 @@ function pickOther() {
         var av = d.img
           ? '<img src="'+d.img+'" alt="">'
           : '<span>'+esc(String(d.name||'ف').charAt(0))+'</span>';
-        var rate = d.pub
-          ? '<div class="hb-rate"><span class="hb-stars">'+esc(d.pub)+'</span>'
-            +(d.done?'<span class="hb-done">· '+esc(d.done)+'</span>':'')+'</div>'
-          : '';
+        /* نجوم التقييم جنب اللافتة في نفس السطر: النجوم اللي واخدها + الرقم */
+        var rNum = parseFloat(String(d.pub || '').replace(/[^0-9.]/g, ''));
+        var rStars = '';
+        if (isFinite(rNum) && rNum > 0) {
+          var fullN = Math.max(0, Math.min(5, Math.round(rNum)));
+          var stTxt = '';
+          for (var si = 0; si < 5; si++) stTxt += (si < fullN ? '\u2605' : '\u2606');
+          rStars = '<span class="hb-rstars" title="التقييم ' + rNum.toFixed(1) + ' من ٥">'
+                 + '<span class="st">' + stTxt + '</span><b>' + rNum.toFixed(1) + '</b></span>';
+        }
+        var doneTxt = d.done ? '<div class="hb-rate"><span class="hb-done">' + esc(d.done) + '</span></div>' : '';
         a.innerHTML='<div class="hb-tcard">'
           +'<div class="hb-ava">'+av+'</div>'
           +'<div class="hb-txt">'
-          +(d.tag?'<span class="tt-lbl"><span class="tt-star">&#9733;</span>'+esc(d.tag)+'</span>':'')
+          +'<div class="hb-trow">'
+          +(d.tag?'<span class="tt-lbl">'+esc(d.tag)+'</span>':'')
+          + rStars
+          +'</div>'
           +'<b class="hb-name"><span class="hb-nm">'+nameWithBadge(d)+'</span></b>'
           +(d.spec?'<small class="hb-meta">'+esc(d.spec)+'</small>':'')
-          +rate
+          +doneTxt
           +'<span class="hb-cta">شوف ملفه &#8249;</span>'
           +'</div></div>';
         return a;
