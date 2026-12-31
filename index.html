@@ -960,6 +960,30 @@
 <style>
         #ordersFeed.of-wait { display:none; }  /* مستخبي لحظة التحميل لحد ما نحدد مكانه */
         /* ===== نسخة الفني: ليستة كثيفة جوه إطار واحد، صفوف مفصولة بخط ===== */
+
+        /* ===== ماركي الطلبات (فني/مركز) ===== */
+        #ordersFeed.of-tech .of-vp { height:504px; overflow:hidden; border-radius:14px; position:relative; }
+        #ordersFeed.of-tech .of-vp .of-list { display:block; }
+        #ordersFeed.of-tech .of-vp .of-row { box-sizing:border-box; }
+        #ordersFeed.of-tech .of-vp .of-title { margin:0 0 2px; }
+        #ordersFeed.of-tech .of-vp .of-sub2 { margin-top:2px; }
+        #ordersFeed.of-tech .of-vp.paused .of-list { animation-play-state:paused; }
+        @keyframes ofMarq { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+        /* ===== ماركي أفضل الفنيين ===== */
+        #topTechsSec .tt-marquee { overflow:hidden; padding:4px 0 8px; }
+        #topTechsSec .tt-marquee .tt-grid { display:block; }
+        #topTechsSec .tt-track { display:flex; gap:12px; width:max-content; direction:ltr; animation:ttMarq linear infinite; }
+        #topTechsSec .tt-track .tt-card { flex:0 0 auto; direction:rtl; width:190px; box-sizing:border-box; }
+        #topTechsSec .tt-marquee:hover .tt-track, #topTechsSec .tt-marquee.paused .tt-track { animation-play-state:paused; }
+        @keyframes ttMarq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        @media (max-width:430px){ #topTechsSec .tt-track .tt-card { width:170px; } }
+        /* ===== ماركي الخدمات ===== */
+        #services .sv-marquee { overflow:hidden; padding:2px 0 6px; }
+        #services .sv-marquee .sv-grid { display:block; }
+        #services .sv-track { display:flex; gap:10px; width:max-content; direction:ltr; animation:svMarq linear infinite; }
+        #services .sv-track .sv-card { flex:0 0 auto; direction:rtl; }
+        #services .sv-marquee:hover .sv-track, #services .sv-marquee.paused .sv-track { animation-play-state:paused; }
+        @keyframes svMarq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         #ordersFeed.of-tech { padding:24px 4% 10px; }
         #ordersFeed.of-tech .of-head h2 { font-size:19px; }
         #ordersFeed.of-tech .of-sub { font-size:12px; margin:0 0 10px; }
@@ -1513,6 +1537,23 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
                 <a href="order.html" class="main-btn">اطلب الخدمة الآن</a>
             </div>
         </section>
+        <section class="sc" id="shortcuts">
+            <h2>اختصر الطريق</h2>
+            <div class="sc-grid" id="scGrid">
+                <a class="sc-tile" data-role="tech" href="saha.html">
+                    <span class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.2 1.2 0 0 0 1.2 1.2h.8v3.3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1.6h4v1.6a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3.3h.8A1.2 1.2 0 0 0 21 13.5v-3L12 4 3 7.5Z"/></svg></span>
+                    <b>ساحة الطلبات</b>
+                </a>
+                <a class="sc-tile" data-role="cust" href="services.html">
+                    <span class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6"/></svg></span>
+                    <b>الخدمات</b>
+                </a>
+                <a class="sc-tile" data-role="both" href="technicians.html">
+                    <span class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.9-3.4 3.3-5 6.2-5s5.3 1.6 6.2 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.6 14.6c2.4-.5 4.6.9 5.4 3.9"/></svg></span>
+                    <b>الفنيين</b>
+                </a>
+            </div>
+        </section>
 
         <section class="sv" id="services">
             <div class="sv-head">
@@ -1531,6 +1572,8 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
             </div>
         </section>
 
+        
+
         <!-- ===== أقوى العروض (بانر أوتوماتيك) ===== -->
         <section class="hb hb-ofs" id="offersSlider" hidden>
             <div class="hb-head"><h2>أقوى العروض</h2></div>
@@ -1542,23 +1585,7 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
 
 
         <!-- ===== اختصارات ===== -->
-        <section class="sc" id="shortcuts">
-            <h2>اختصر الطريق</h2>
-            <div class="sc-grid" id="scGrid">
-                <a class="sc-tile" data-role="tech" href="saha.html">
-                    <span class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3a1.2 1.2 0 0 0 1.2 1.2h.8v3.3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1.6h4v1.6a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3.3h.8A1.2 1.2 0 0 0 21 13.5v-3L12 4 3 7.5Z"/></svg></span>
-                    <b>ساحة الطلبات</b>
-                </a>
-                <a class="sc-tile" data-role="cust" href="services.html">
-                    <span class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6"/></svg></span>
-                    <b>الخدمات</b>
-                </a>
-                <a class="sc-tile" data-role="both" href="technicians.html">
-                    <span class="sc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.9-3.4 3.3-5 6.2-5s5.3 1.6 6.2 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.6 14.6c2.4-.5 4.6.9 5.4 3.9"/></svg></span>
-                    <b>الفنيين</b>
-                </a>
-            </div>
-        </section>
+        
 
         <section class="nums" id="numbers">
             <div class="nums-grid">
@@ -3380,12 +3407,48 @@ function pickOther() {
 
   function show() { feed.classList.remove('of-wait'); }
 
+  /* ===== الخدمات: شريط أفقي بيتحرك ببطء ويلف على كل الخدمات ===== */
+  function initSvcStrip() {
+    var box = document.getElementById('svcDynamic');
+    if (!box) return;
+    if (box.classList.contains('sv-marquee') && box.querySelector('.sv-track')) return;
+    box.classList.remove('sv-marquee');
+    box.removeAttribute('data-marq');
+    var cards = [].slice.call(box.children).filter(function (c) { return c.classList && c.classList.contains('sv-card'); });
+    if (cards.length < 4) return;
+    box.setAttribute('data-marq', '1');
+    var track = document.createElement('div');
+    track.className = 'sv-track';
+    cards.forEach(function (c) { track.appendChild(c); });
+    cards.forEach(function (c) {
+      var k = c.cloneNode(true);
+      k.setAttribute('aria-hidden', 'true');
+      track.appendChild(k);
+    });
+    box.appendChild(track);
+    box.classList.add('sv-marquee');
+    track.style.animationDuration = Math.max(26, cards.length * 4.5) + 's';
+    box.addEventListener('pointerdown', function () { box.classList.add('paused'); });
+    box.addEventListener('pointerup', function () { setTimeout(function () { box.classList.remove('paused'); }, 2500); });
+  }
+  setTimeout(initSvcStrip, 1200);
+  setTimeout(initSvcStrip, 3000);
+  setTimeout(initSvcStrip, 6000);
+
   function place(above) {
     var parent = svc.parentNode;
+    var sc = document.getElementById('shortcuts');
+    window.__HOME_TECH = !!above;
+    try { if (window.__homeOrderFix) window.__homeOrderFix(); } catch (e) {}
     if (above) {
-      if (feed.nextElementSibling !== svc) parent.insertBefore(feed, svc);
+      /* فني/مركز: بلوك الطلبات على طول تحت الاختصارات */
+      feed.hidden = false;
+      if (sc && sc.nextElementSibling !== feed) parent.insertBefore(feed, sc.nextSibling);
+      else if (!sc && feed.nextElementSibling !== svc) parent.insertBefore(feed, svc);
     } else {
-      if (feed.previousElementSibling !== svc) parent.insertBefore(feed, svc.nextSibling);
+      /* عميل/زائر: الخدمات بعد الاختصارات، وبلوك الطلبات بعدها */
+      feed.hidden = false;
+      if (svc.nextElementSibling !== feed) parent.insertBefore(feed, svc.nextSibling);
     }
     show();
   }
@@ -3635,6 +3698,32 @@ function pickOther() {
     return Promise.resolve();
   }
 
+  /* ===== الطلبات بتطلع لفوق لوحدها بحركة بطيئة + بتلف من الأول ===== */
+  function marqueeList() {
+    var feed = document.getElementById('ordersFeed');
+    if (!feed || !feed.classList.contains('of-tech')) return;
+    var n = list.children.length;
+    if (n < 5) return;
+    var vp = list.parentNode;
+    if (!vp || !vp.classList || !vp.classList.contains('of-vp')) {
+      vp = document.createElement('div');
+      vp.className = 'of-vp';
+      list.parentNode.insertBefore(vp, list);
+      vp.appendChild(list);
+    }
+    [].slice.call(list.querySelectorAll('[data-clone]')).forEach(function (c) { c.remove(); });
+    [].slice.call(list.children).forEach(function (c) {
+      var k = c.cloneNode(true);
+      k.setAttribute('data-clone', '1');
+      k.setAttribute('aria-hidden', 'true');
+      list.appendChild(k);
+    });
+    list.style.animation = 'ofMarq ' + Math.max(34, n * 6) + 's linear infinite';
+    vp.onpointerdown = function () { vp.classList.add('paused'); };
+    vp.onpointerup = function () { setTimeout(function () { vp.classList.remove('paused'); }, 3000); };
+    vp.onpointercancel = vp.onpointerup;
+  }
+
   function render() {
     if (!rows.length) {
       list.innerHTML = '<div class="of-empty">مفيش طلبات دلوقتي.</div>';
@@ -3643,6 +3732,7 @@ function pickOther() {
     list.innerHTML = '';
     rows.forEach(function (r) { list.appendChild(rowEl(r)); });
     try { primeCustomers(rows).then(paintRowNames); } catch (e) {}
+    try { marqueeList(); } catch (e) {}
   }
 
   /* بيكتب اسم العميل وعلامة توثيقه في كل صف قايمة (بعد ما CUST_INFO يتعبّى) */
@@ -4627,6 +4717,7 @@ function pickOther() {
     if (!box) return;
     box.innerHTML = '';
     list.slice(0, 8).forEach(function (s) { box.appendChild(svcCard(s.title, s.icon)); });
+    try { initSvcStrip(); } catch (e) {}
   }
 
   /* نضيف أي خدمة جديدة (من اللوحة) في قايمة الفورم */
@@ -4724,6 +4815,31 @@ function pickOther() {
     if (el) el.textContent = val;
   }
 
+  /* ===== أفضل الفنيين: شريط أفقي بيتقلب بالجنب ببطء ===== */
+  function initTTStrip() {
+    var box = document.getElementById('topTechs');
+    if (!box) return;
+    if (box.classList.contains('tt-marquee') && box.querySelector('.tt-track')) return;
+    box.classList.remove('tt-marquee');
+    var old = box.querySelector('.tt-track');
+    if (old) old.remove();
+    var cards = [].slice.call(box.children).filter(function (c) { return c.classList && c.classList.contains('tt-card'); });
+    if (cards.length < 3) return;
+    var track = document.createElement('div');
+    track.className = 'tt-track';
+    cards.forEach(function (c) { track.appendChild(c); });
+    cards.forEach(function (c) {
+      var k = c.cloneNode(true);
+      k.setAttribute('aria-hidden', 'true');
+      track.appendChild(k);
+    });
+    box.appendChild(track);
+    box.classList.add('tt-marquee');
+    track.style.animationDuration = Math.max(30, cards.length * 5) + 's';
+    box.addEventListener('pointerdown', function () { box.classList.add('paused'); });
+    box.addEventListener('pointerup', function () { setTimeout(function () { box.classList.remove('paused'); }, 2500); });
+  }
+
   function paintTopTechs(list, ratings) {
     var box = $('topTechs');
     if (!box) return;
@@ -4752,6 +4868,7 @@ function pickOther() {
         '<div class="tt-stars">' + stars + '</div>';
       box.appendChild(a);
     });
+    try { initTTStrip(); } catch (e) {}
   }
 
   async function loadStats() {
@@ -5292,15 +5409,18 @@ function pickOther() {
 <script>
 /* ترتيب أقسام الرئيسية — ثابت مهما حصل من إعادة ترتيب */
 (function(){
-  var ORDER = ['trending','services','offersSlider','shortcuts','numbers','ordersFeed','topTechsSec','technicians','about','referral','contact'];
+  var TAIL = ['offersSlider','numbers','topTechsSec','technicians','about','referral','contact'];
   function fix(){
     var main=document.querySelector('main'); if(!main) return;
+    /* فني/مركز: طلبات الساحة على طول تحت الاختصارات · عميل/زائر: الخدمات على طول */
+    var ORDER = ['trending','shortcuts'].concat(window.__HOME_TECH ? ['ordersFeed','services'] : ['services','ordersFeed']).concat(TAIL);
     ORDER.forEach(function(id){
       var el=document.getElementById(id);
       if(!el || el.parentNode!==main) return;
       main.appendChild(el);
     });
   }
+  window.__homeOrderFix = fix;
   fix();
   document.addEventListener('DOMContentLoaded', fix);
   window.addEventListener('load', function(){ fix(); setTimeout(fix,800); setTimeout(fix,2500); });
