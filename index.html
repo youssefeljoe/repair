@@ -971,7 +971,7 @@
         @keyframes ofMarq { from { transform: translateY(0); } to { transform: translateY(-50%); } }
         /* ===== ماركي أفضل الفنيين ===== */
         #topTechsSec .tt-marquee { overflow:hidden; padding:4px 0 8px; }
-        #topTechsSec .tt-marquee .tt-grid { display:block; }
+        #topTechsSec .tt-marquee .tt-grid, #topTechs.tt-marquee { display:block; }
         #topTechsSec .tt-track { display:flex; gap:12px; width:max-content; direction:ltr; animation:ttMarq linear infinite; }
         #topTechsSec .tt-track .tt-card { flex:0 0 auto; direction:rtl; width:190px; box-sizing:border-box; }
         #topTechsSec .tt-marquee:hover .tt-track, #topTechsSec .tt-marquee.paused .tt-track { animation-play-state:paused; }
@@ -979,7 +979,7 @@
         @media (max-width:430px){ #topTechsSec .tt-track .tt-card { width:170px; } }
         /* ===== ماركي الخدمات ===== */
         #services .sv-marquee { overflow:hidden; padding:2px 0 6px; }
-        #services .sv-marquee .sv-grid { display:block; }
+        #services .sv-marquee .sv-grid, #svcDynamic.sv-marquee { display:block; }
         #services .sv-track { display:flex; gap:10px; width:max-content; direction:ltr; animation:svMarq linear infinite; }
         #services .sv-track .sv-card { flex:0 0 auto; direction:rtl; }
         #services .sv-marquee:hover .sv-track, #services .sv-marquee.paused .sv-track { animation-play-state:paused; }
@@ -2993,7 +2993,7 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
     if (!c) c = window.supabaseClient || null;
     if (!c || !c.from) return;
     try {
-      c.from('services').select('id, name, title').limit(120).then(function (r) {
+      c.from('services').select('id, title').limit(120).then(function (r) {
         if (r && !r.error && r.data) {
           r.data.forEach(function (x) {
             var n = String(x.title || x.name || '').trim();
