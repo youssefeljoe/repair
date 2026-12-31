@@ -38,6 +38,7 @@
   .bell-btn { flex:0 0 auto; position:relative; background:#fff; border:2px solid #E4DBF7; color:#3F1676; width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
 
   .wrap { max-width:1050px; margin:0 auto; padding:18px 14px 0; }
+  @media (max-width:600px) { .wrap { padding:14px 8px 0; } }
   h1 { color:#2E115E; font-size:23px; margin-bottom:4px; }
   .sub { color:#6B6480; font-size:13px; margin-bottom:16px; }
 
@@ -54,22 +55,34 @@
   .nc-body { font-size:13.5px; line-height:1.7; color:#2B1B4D; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
   .nc-img { width:100%; height:200px; border-radius:12px; display:block; object-fit:cover; }
   .nc-img-ph { display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#F3EDFF,#E7DCFB); color:#5B21B6; font-weight:800; font-size:26px; }
-  .nc-foot { display:flex; align-items:center; gap:12px; font-size:12px; color:#6B6480; font-weight:700; }
+  .nc-foot { display:flex; align-items:center; gap:10px; font-size:12px; color:#6B6480; font-weight:700; }
+  .nc-act { display:flex; align-items:center; gap:6px; border:none; background:#F7F4FE; color:#5B21B6; font-family:inherit; font-size:12px; font-weight:800; border-radius:999px; padding:6px 12px; cursor:pointer; }
+  .nc-act.on { background:#6D28D9; color:#fff; }
+  .nc-act svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .nc-act.on svg { fill:currentColor; }
+  .nc-cover .nc-act { background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.3); }
+  .nc-cover .nc-act.on { background:#fff; color:#6D28D9; }
+  .nc-comments { margin-top:12px; border-top:1px solid #EFEAF9; padding-top:10px; }
+  .nc-cm { display:flex; gap:8px; padding:7px 0; font-size:13px; color:#2B1B4D; }
+  .nc-cm b { color:#3F1676; font-size:12.5px; }
+  .nc-cm-in { display:flex; gap:8px; margin-top:8px; }
+  .nc-cm-in input { flex:1; border:1px solid #E4DBF7; border-radius:10px; padding:9px 11px; font-family:inherit; font-size:13px; }
+  .nc-cm-in button { border:none; background:#3F1676; color:#fff; border-radius:10px; padding:0 16px; font-family:inherit; font-weight:800; font-size:13px; cursor:pointer; }
   .nc-tag { font-size:11px; font-weight:800; color:#fff; background:#6D28D9; border-radius:999px; padding:1px 6px; flex:0 0 auto; }
   .nc-disc { position:absolute; background:#FBBF24; color:#4A1D00; font-size:11.5px; font-weight:900; border-radius:999px; padding:4px 10px; box-shadow:0 2px 8px rgba(0,0,0,.22); z-index:2; }
   /* غلاف العرض: الصورة/التدرّج وفوقه العنوان وشارة الخصم */
   .news-card.is-offer { padding:0; border:none; background:#2E115E; box-shadow:0 10px 26px rgba(40,16,90,.18); }
-  .nc-cover { position:relative; width:100%; height:340px; border-radius:16px; overflow:hidden; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
+  .nc-cover { position:relative; width:100%; height:220px; border-radius:16px; overflow:hidden; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
   .nc-cover-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
   .nc-cover-ph { position:absolute; inset:0; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
   .nc-cover-ph:after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 22% 18%,rgba(255,255,255,.18),transparent 42%),radial-gradient(circle at 78% 82%,rgba(244,155,54,.22),transparent 46%); }
   .nc-cover-shade { position:absolute; inset:0; background:linear-gradient(180deg,rgba(20,10,40,.05) 0%,rgba(20,10,40,.2) 42%,rgba(20,10,40,.88) 100%); }
-  .nc-cover-body { position:absolute; inset-inline:14px; bottom:12px; display:flex; flex-direction:column; gap:7px; z-index:3; }
-  .nc-cover-title { color:#fff; font-size:14.5px; font-weight:900; line-height:1.45; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; text-shadow:0 2px 8px rgba(0,0,0,.4); }
+  .nc-cover-body { position:absolute; inset-inline:12px; bottom:9px; display:flex; flex-direction:column; gap:5px; z-index:3; }
+  .nc-cover-title { color:#fff; font-size:13.5px; font-weight:900; line-height:1.45; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; text-shadow:0 2px 8px rgba(0,0,0,.4); }
   .nc-cover .nc-disc { position:absolute; top:12px; inset-inline-start:12px; z-index:3; }
   .nc-cover .nc-who b { color:#fff; }
   .nc-cover .nc-who small { color:rgba(255,255,255,.85); }
-  .nc-cover .nc-av { width:36px; height:36px; border:2px solid #fff; background:#fff; color:#3F1676; box-shadow:0 2px 8px rgba(0,0,0,.35); opacity:1; }
+  .nc-cover .nc-av { width:30px; height:30px; border:2px solid #fff; background:#fff; color:#3F1676; box-shadow:0 2px 8px rgba(0,0,0,.35); opacity:1; }
   .nc-cover .nc-av img { width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; }
   .nc-cover .nc-foot { color:rgba(255,255,255,.9); }
   .nc-cover .nc-more { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); color:#fff; margin-top:2px; }
@@ -157,6 +170,7 @@
 <script>
 (function () {
   var PAGE = 12, from = 0, loading = false, done = false, seen = {};
+  var ME = '';
   var offers = [], offerIdx = 0, postCount = 0, usedOffers = {};
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
@@ -196,7 +210,7 @@
             '<div class="nc-cover-title">' + esc(it.title || it.text) + '</div>' +
             '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
             '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span>' + tag + '</div>' +
-            '<div class="nc-foot">♥ ' + (it.likes || 0) + ' · تعليقات ' + (it.comments || 0) + '</div>' +
+            '<div class="nc-foot"></div>' +
             '<span class="nc-more">عرض التفاصيل</span>' +
           '</div>' +
         '</div>';
@@ -207,8 +221,10 @@
         '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
         '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span></div>' +
         '<div class="nc-body">' + esc(it.text) + '</div>' +
-        '<div class="nc-foot">♥ ' + (it.likes || 0) + ' · تعليقات ' + (it.comments || 0) + '</div>';
+        '<span class="nc-more" hidden>عرض التفاصيل</span>' +
+        '<div class="nc-foot"></div>';
     }
+    actsInto(b, it);
     try {
       var nmEl = b.querySelector('.nc-who b');
       var smEl = b.querySelector('.nc-who small');
@@ -236,8 +252,61 @@
     return b;
   }
 
+  /* ===== لايك وتعليق من الفيد نفسه ===== */
+  function actsInto(card, it) {
+    var foot = card.querySelector('.nc-foot');
+    if (!foot) return;
+    var pid = it.postId || '';
+    var likeBtn = document.createElement('button');
+    likeBtn.type = 'button';
+    likeBtn.className = 'nc-act' + (it.liked ? ' on' : '');
+    likeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg><span>' + (it.likes || 0) + '</span>';
+    likeBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      if (!ME) { alert('سجّل دخول عشان تعمل لايك.'); return; }
+      if (!pid) return;
+      var on = likeBtn.classList.contains('on');
+      likeBtn.disabled = true;
+      var done = function (ok) {
+        likeBtn.disabled = false;
+        if (!ok) return;
+        likeBtn.classList.toggle('on', !on);
+        var n = Number(likeBtn.querySelector('span').textContent) || 0;
+        likeBtn.querySelector('span').textContent = String(on ? Math.max(0, n - 1) : n + 1);
+        it.liked = !on; it.likes = on ? Math.max(0, n - 1) : n + 1;
+      };
+      var c = sb();
+      if (!c) return;
+      if (on) c.from('post_likes').delete().eq('post_id', pid).eq('user_id', ME).then(function (r) { done(!r || !r.error); }, function () { done(false); });
+      else c.from('post_likes').insert([{ post_id: pid, user_id: ME }]).then(function (r) { done(!r || !r.error); }, function () { done(false); });
+    });
+
+    var cmtBtn = document.createElement('button');
+    cmtBtn.type = 'button';
+    cmtBtn.className = 'nc-act';
+    cmtBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"></path></svg><span>تعليقات ' + (it.comments || 0) + '</span>';
+    cmtBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      open(it, true);
+    });
+
+    foot.appendChild(likeBtn);
+    foot.appendChild(cmtBtn);
+    if (!pid) likeBtn.style.display = 'none';
+  }
+
+  function sb() { try { return supabaseClient; } catch (e) { return null; } }
+
+  /* «عرض التفاصيل» تظهر بس لو النص مقطوع */
+  function clampCheck(card) {
+    var body = card.querySelector('.nc-body');
+    var more = card.querySelector('.nc-more');
+    if (!body || !more) return;
+    more.hidden = !(body.scrollHeight > body.clientHeight + 2);
+  }
+
   var ov = null;
-  function open(it) {
+  function open(it, toComments) {
     if (!ov) {
       ov = document.createElement('div'); ov.className = 'nw-ov';
       ov.innerHTML = '<div class="nw-box" id="nwBox"></div>';
@@ -249,6 +318,8 @@
       '<div class="nc-head"><span class="nc-av">' + (it.avatar ? '<img src="' + esc(it.avatar) + '" alt="">' : esc(String(it.name || '؟').charAt(0))) + '</span>' +
       '<span class="nc-who"><b>' + esc(it.name || 'مستخدم') + '</b><small>' + when(it.at) + '</small></span>' +
       (it.kind === 'offer' ? '<span class="nc-tag">عرض</span>' : '') + '</div>';
+    var cmtHtml = it.postId ? '<div class="nc-comments" id="nwCmts"><div class="nc-cm" style="color:#8A83A3">بنحمّل التعليقات…</div></div>' +
+      '<div class="nc-cm-in"><input id="nwCmInput" type="text" placeholder="اكتب تعليق..."><button type="button" id="nwCmSend">إرسال</button></div>' : '';
     if (it.kind === 'offer') {
       box.innerHTML = head +
         (it.image ? '<img class="nc-img" src="' + esc(it.image) + '" alt="" style="margin-top:10px">' : '') +
@@ -258,12 +329,12 @@
         '<div class="nw-acts">' +
           '<button type="button" class="nw-order" id="nwOrder">طلب</button>' +
           '<button type="button" class="nw-msg" id="nwMsg">مراسلة</button>' +
-        '</div>';
+        '</div>' + cmtHtml;
     } else {
       box.innerHTML = head +
         '<div class="nc-body">' + esc(it.text) + '</div>' +
         (it.image ? '<img class="nc-img" src="' + esc(it.image) + '" alt="" style="margin-top:10px">' : '') +
-        (it.link ? '<a class="nw-go" href="' + esc(it.link) + '">شوف البوست والتعليقات</a>' : '');
+        (it.link ? '<a class="nw-go" href="' + esc(it.link) + '">شوف المنشور في البروفايل</a>' : '') + cmtHtml;
     }
     box.querySelector('.nw-close').addEventListener('click', function () { ov.classList.remove('on'); });
     var ob = box.querySelector('#nwOrder');
@@ -279,6 +350,52 @@
       location.href = it.uid ? ('messages.html?c=' + encodeURIComponent(String(it.uid))) : 'index.html#contact';
     });
     ov.classList.add('on');
+    if (it.postId) { loadComments(it); wireComment(it); }
+    if (toComments) {
+      try {
+        var cc = document.getElementById('nwCmts');
+        if (cc) cc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) {}
+    }
+  }
+
+  function loadComments(it) {
+    var box = document.getElementById('nwCmts');
+    var c = sb();
+    if (!box || !c) return;
+    c.from('public_post_comments').select('id,author_name,body,created_at').eq('post_id', it.postId)
+      .order('created_at', { ascending: true }).limit(100).then(function (r) {
+        var rows = (r && !r.error && r.data) || [];
+        if (!rows.length) { box.innerHTML = '<div class="nc-cm" style="color:#8A83A3">مفيش تعليقات لسه — كن أول واحد.</div>'; return; }
+        box.innerHTML = '';
+        rows.forEach(function (x) {
+          var d = document.createElement('div');
+          d.className = 'nc-cm';
+          d.innerHTML = '<b>' + esc(x.author_name || 'مستخدم') + ':</b> <span>' + esc(x.body || '') + '</span>';
+          box.appendChild(d);
+        });
+      }, function () { box.innerHTML = ''; });
+  }
+
+  function wireComment(it) {
+    var btn = document.getElementById('nwCmSend');
+    var inp = document.getElementById('nwCmInput');
+    if (!btn || !inp) return;
+    btn.addEventListener('click', function () {
+      var tx = (inp.value || '').trim();
+      if (!tx) return;
+      if (!ME) { alert('سجّل دخول عشان تعلّق.'); return; }
+      var c = sb();
+      if (!c) return;
+      btn.disabled = true;
+      c.from('post_comments').insert([{ post_id: it.postId, author_id: ME, body: tx }]).then(function (r) {
+        btn.disabled = false;
+        if (r && r.error) { alert('التعليق مابعتش. جرّب تاني.'); return; }
+        inp.value = '';
+        it.comments = (it.comments || 0) + 1;
+        loadComments(it);
+      }, function () { btn.disabled = false; });
+    });
   }
 
       function profLink(role, uid, pid) {
@@ -301,8 +418,26 @@
 
   function appendCards(list) {
     var frag = document.createDocumentFragment();
-    list.forEach(function (it) { frag.appendChild(card(it)); });
+    var made = [];
+    list.forEach(function (it) { var c = card(it); made.push({ c: c, it: it }); frag.appendChild(c); });
     feed.appendChild(frag);
+    made.forEach(function (x) { try { clampCheck(x.c); } catch (e) {} });
+    /* مين عملت لايك من قبلي */
+    var ids = list.filter(function (it) { return it.postId; }).map(function (it) { return it.postId; });
+    var c = sb();
+    if (ME && c && ids.length) {
+      c.from('post_likes').select('post_id').eq('user_id', ME).in('post_id', ids.slice(0, 200)).then(function (r) {
+        if (!r || r.error || !r.data) return;
+        var mine = {};
+        r.data.forEach(function (x) { mine[String(x.post_id)] = 1; });
+        made.forEach(function (x) {
+          if (!x.it.postId || !mine[String(x.it.postId)]) return;
+          x.it.liked = true;
+          var lb = x.c.querySelector('.nc-act');
+          if (lb) lb.classList.add('on');
+        });
+      }, function () {});
+    }
   }
 
   function loadMore() {
@@ -340,7 +475,7 @@
           /* بوست العرض: يظهر بكارت عرض (صورة + خصم + عنوان + عرض التفاصيل) */
           usedOffers[String(o.id)] = 1;
           batch.push({
-            kind: 'offer', id: o.id, uid: p.author_id || o.uid,
+            kind: 'offer', id: o.id, postId: p.id, uid: p.author_id || o.uid,
             name: p.author_name || o.name, role: p.author_role || o.role, avatar: p.author_avatar || '',
             verified: p.author_verified != null ? p.author_verified : o.verified,
             title: o.title || '', text: o.text || '', discount: o.discount || '', code: o.code || '',
@@ -349,7 +484,7 @@
           });
           return;
         }
-        batch.push({ kind: 'post', id: p.id, uid: p.author_id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
+        batch.push({ kind: 'post', id: p.id, postId: p.id, uid: p.author_id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
           verified: p.author_verified, text: p.body || '', image: img, likes: p.likes_count || 0, comments: p.comments_count || 0,
           at: p.created_at, offer_id: p.offer_id,
           profileLink: link, link: link });
@@ -390,8 +525,16 @@
     if (window.innerHeight + window.pageYOffset >= document.body.offsetHeight - 600) loadMore();
   }, { passive: true });
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(loadMore, 60); });
-  else setTimeout(loadMore, 60);
+  function initMe() {
+    var c = sb();
+    if (!c || !c.auth) { setTimeout(loadMore, 60); return; }
+    c.auth.getSession().then(function (r) {
+      var ses = r && r.data ? r.data.session : null;
+      if (ses && ses.user) ME = ses.user.id;
+    }, function () {}).then(function () { setTimeout(loadMore, 60); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMe);
+  else initMe();
 })();
 </script>
 </body>
