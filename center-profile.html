@@ -1445,7 +1445,7 @@
     av(a, p.author_avatar, p.author_name);
     var who = txt('div', 'p-who');
     var nm = txt('b', '', p.author_name || 'مستخدم');
-    vbadge(nm, p.author_verified, p.author_role === 'technician' ? 'tech' : 'customer');
+    if (p.author_verified) { if (window.vrfBadgePaint) window.vrfBadgePaint(nm, p.author_id, p.author_role === 'technician' ? 'tech' : 'customer'); else vbadge(nm, true, p.author_role === 'technician' ? 'tech' : 'customer'); }
     who.appendChild(nm);
     who.appendChild(txt('small', '', when(p.created_at)));
     head.appendChild(a); head.appendChild(who);
@@ -1778,11 +1778,11 @@
             host.appendChild(txt('div', 'tb-posts-empty', S.empty));
             return;
           }
-          /* شرايين أفقية بدل اللستة الرأسية: العروض لوحدها وأعمالي لوحدها */
+          /* العروض: شريط أفقي بيتقلب · المنشورات: لستة عادية فوق-تحت */
           var offs = items.filter(function (it) { return !!it.o; });
           var psts = items.filter(function (it) { return !it.o; });
           strip(host, 'العروض', offs, function (it) { return offerEl(it.o, it.p || null); });
-          strip(host, 'أعمالي', psts, function (it) { return postEl(it.p); });
+          psts.forEach(function (it) { host.appendChild(postEl(it.p)); });
         });
       });
     });

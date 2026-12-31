@@ -4500,7 +4500,7 @@ function pickOther() {
     var stars = n ? '★ ' + avg.toFixed(1) + ' <span>(' + n + ')</span>' : '<span>فني معتمد</span>';
     a.innerHTML =
       '<div class="im">' + av + tag + '</div>' +
-      '<div class="tx"><b>' + esc(nm) + '</b><small>' + esc(sub) + '</small>' +
+      '<div class="tx"><b>' + esc(nm) + (t.verified ? '<span class="vrf" data-vrf-role="tech" hidden></span>' : '') + '</b><small>' + esc(sub) + '</small>' +
       '<div class="meta"><span class="pub">' + stars + '</span>' +
       (done ? '<span>· ' + done + ' طلب مخلّص</span>' : '') + '</div></div>';
     return a;
