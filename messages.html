@@ -67,6 +67,9 @@ function devErr(e) {
   .mr-ok { background:#3F1676; color:#fff; }
   .mr-no { background:#F4F1FA; color:#6B6480; border:1px solid #E9E1FB !important; }
   .mr-wait { font-size:11.5px; color:#8A83A3; font-weight:700; }
+  .mr-card.mr-new { border-color:#8E66EA; box-shadow:0 0 0 3px rgba(142,102,234,.18); }
+  .mr-card.mr-flash { animation:mrFlash 1.6s ease-out 2; }
+  @keyframes mrFlash { 0% { background:#F3EDFF; } 100% { background:#FBFAFF; } }
   /* نافذة أول رسالة */
   .mc-ov { position:fixed; inset:0; background:rgba(20,10,40,.55); z-index:9600; display:none; align-items:center; justify-content:center; padding:16px; }
   .mc-ov.on { display:flex; }
@@ -506,6 +509,7 @@ html,body{max-width:100%;overflow-x:hidden;}
       box.appendChild(h);
       inc.forEach(function (q) {
         var card = el('div', 'mr-card');
+        card.setAttribute('data-req', String(q.id));
         var top = el('div', 'mr-top');
         var av = el('span', 'mr-av');
         av.textContent = initial(q.from_name || '');
@@ -941,6 +945,27 @@ html,body{max-width:100%;overflow-x:hidden;}
     }
   }
 
+  /* فتح خانة «طلبات مراسلة» والتركيز على طلب معيّن (لينك الإشعار) */
+  function openRequests(reqId) {
+    var box = $('msgReqs');
+    if (!box) return;
+    try { renderReqs(); } catch (e) {}
+    if (box.hidden) return;                      /* مفيش طلبات فعلاً */
+    var card = reqId ? box.querySelector('.mr-card[data-req="' + String(reqId) + '"]') : null;
+    if (!card) card = box.querySelector('.mr-card');
+    if (card) {
+      card.classList.add('mr-new');
+      card.classList.add('mr-flash');
+    }
+    try {
+      (card || box).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {
+      try { (card || box).scrollIntoView(); } catch (e2) {}
+    }
+    /* على الموبايل: نقفل أي محادثة مفتوحة عشان الطلبات تبان */
+    if (window.innerWidth < 760 && OPEN) closeThread();
+  }
+
   /* ---------- أول رسالة لشخص: طلب مراسلة ---------- */
   function openCompose(uid) {
     if (document.getElementById('mcOv')) { document.getElementById('mcOv').classList.add('on'); return; }
@@ -998,6 +1023,11 @@ html,body{max-width:100%;overflow-x:hidden;}
         if (target) break;
       }
     }
+    var tabp = qs.get('tab') || '';
+    var reqId = qs.get('req') || '';
+    if (!tabp && String(location.hash || '').replace('#', '') === 'requests') tabp = 'requests';
+    if (tabp === 'requests') openRequests(reqId);
+
     if (target) openThread(target.key);
     else if (want) {
       /* مفيش محادثة بينك وبينه: نبدأ طلب مراسلة */
