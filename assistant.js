@@ -431,6 +431,22 @@
   /* ------------------------------------------------------------------ */
   /*  ذاكرة المحادثة (24 ساعة)                                          */
   /* ------------------------------------------------------------------ */
+  function firstName() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('sb-') === 0 && k.indexOf('-auth-token') !== -1) {
+          var v = JSON.parse(localStorage.getItem(k));
+          var u = (v && v.user) || (v && v.currentSession && v.currentSession.user) || {};
+          var md = u.user_metadata || {};
+          var n = String(md.full_name || md.name || md.display_name || '').trim();
+          if (n) return n.split(/\s+/)[0].slice(0, 24);
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+
   function currentUid() {
     try {
       if (typeof me !== 'undefined' && me && me.id) return me.id;
@@ -1123,7 +1139,7 @@ function el(tag, cls, text) {
     V.body.innerHTML = '';
     var arr = loadStore();
     if (!arr.length) {
-      addText('أهلاً بيك، قوللي المشكلة اللي في البيت وأنا أقولك الخدمة المناسبة وأجهّزلك طلب فني لو حبيت.');
+      addText((firstName() ? 'أهلاً يا ' + firstName() + '، ' : 'أهلاً بيك، ') + 'قوللي المشكلة اللي في البيت وأنا أقولك الخدمة المناسبة وأجهّز الطلب لو محتاج.');
       setChips([]);
       greeted = true;
       return;
