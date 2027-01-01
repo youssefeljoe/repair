@@ -140,7 +140,15 @@ const __sbFetch = function (input, init) {
 };
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  global: { fetch: __sbFetch }
+  global: { fetch: __sbFetch },
+  /* مكتوبة صريحة مش معتمدة على الافتراضي:
+     autoRefreshToken هي اللي بتخلّيه فاضل مسجّل دخول لحد ما يعمل خروج،
+     وpersistSession هي اللي بتحفظ الجلسة في المتصفح. */
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
 });
 
 window.supabaseClient = supabaseClient;

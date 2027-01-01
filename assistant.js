@@ -98,8 +98,9 @@
     '.ai-wrapin .ai-in{width:100%;padding-left:44px}',
     '.ai-send{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:9px;border:0;background:#3F1676;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}',
     '.ai-send:disabled{opacity:.45}',
-    '.ai-mic.on{background:#3F1676;border-color:#3F1676;color:#fff;animation:ai-pulse 1.2s ease-in-out infinite}',
-    '@keyframes ai-pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,22,118,.35)}50%{box-shadow:0 0 0 7px rgba(63,22,118,0)}}',
+    '.ai-inrow .ai-mic{width:32px;height:32px;border-radius:50%;border:1.5px solid #E4DBF7;background:#fff;color:#3F1676;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}',
+    '.ai-inrow .ai-mic.on{background:#3F1676;border-color:#3F1676;color:#fff;animation:ai-pulse 1.1s ease-in-out infinite}',
+    '@keyframes ai-pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,22,118,.40)}50%{box-shadow:0 0 0 8px rgba(63,22,118,0)}}',
     '.ai-send{flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:none;background:#3F1676;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}',
     '.ai-send:disabled{opacity:.5;cursor:default}',
     '.ai-send svg{width:18px;height:18px}',
@@ -1008,9 +1009,15 @@ function el(tag, cls, text) {
       if (!r.ok || !r.d || r.d.ok === false) {
         var code = (r.d && r.d.code) || '';
         if (code === 'auth_required' || r.status === 401) {
-          showSignupPrompt();
           busy = false; V.send.disabled = false;
           if (t && t.parentNode) t.parentNode.removeChild(t);
+          if (me) {
+            /* الجلسة خلصت — مش مشكلة نت */
+            done({ refused: true, message: 'خلصت جلستك. سجّل دخول تاني من [تسجيل الدخول](login.html) وأنا هكمّل معاك على طول.' });
+            try { if (window.sb && sb.auth && sb.auth.refreshSession) sb.auth.refreshSession(); } catch (e) {}
+            return;
+          }
+          showSignupPrompt();
           return;
         }
         if (code === 'bad_image') {
