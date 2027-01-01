@@ -203,6 +203,34 @@ function photoEl(url) {
   return img;
 }
 
+
+/* =====================================================================
+   حماية أزرار الطلب (بعد الاختبار الحقيقي ١ يناير)
+   - الزرار ما بيشتغلش إلا من الكارت الظاهر على الشاشة (المودال المفتوح).
+   - ولازم رقم الطلب بتاع الزرار يطابق الكارت الظاهر نفسه.
+   السبب: كل طلب في الصفحة ليه كارت مخفي فيه زراير قبول، وأي دوسة
+   على واحد منهم كانت بتقبل طلب تاني من غير ما المستخدم يشوفه.
+   ===================================================================== */
+function cardActionOk(id, btn) {
+  try {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.request-card'));
+    var visible = cards.filter(function (c) {
+      return c.offsetParent !== null && c.getClientRects().length > 0;
+    });
+    if (visible.length !== 1) return false;          /* مفيش كارت ظاهر واحد واضح */
+    var card = visible[0];
+    if (String(card.getAttribute('data-req-id') || '') !== String(id || '')) return false;
+    if (btn && btn.closest && btn.closest('.request-card') !== card) return false;
+    return true;
+  } catch (e) { return false; }
+}
+
+function blockIfNotOpen(id) {
+  if (cardActionOk(id, null)) return false;
+  try { alert('افتح الطلب الأول من القايمة وبعدين نفّذ الإجراء.'); } catch (e) {}
+  return true;
+}
+
 function miniBtn(text, cls, onClick) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -315,10 +343,10 @@ function buildCard(req, withAccept, userId) {
     var lk = document.createElement('span'); lk.className = 'k'; lk.textContent = 'الموقع';
     var lv = document.createElement('span'); lv.className = 'v';
     var la = document.createElement('a');
-    la.href = 'https://www.google.com/maps?q=' + encodeURIComponent(req.lat) + ',' + encodeURIComponent(req.lng);
+    la.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(req.lat) + ',' + encodeURIComponent(req.lng) + '&travelmode=driving';
     la.target = '_blank';
     la.rel = 'noopener';
-    la.textContent = 'افتح اللوكيشن على الخريطة';
+    la.textContent = 'ابدأ المسار على الخريطة';
     la.style.cssText = 'color:#6D28D9;font-weight:800;text-decoration:underline dotted';
     lv.appendChild(la);
     locRow.appendChild(lk); locRow.appendChild(lv);
@@ -390,10 +418,10 @@ function buildCard(req, withAccept, userId) {
   if (okNow && req.lat && req.lng) {
     const locBtn = document.createElement('a');
     locBtn.className = 'call-btn';
-    locBtn.href = 'https://www.google.com/maps?q=' + encodeURIComponent(req.lat) + ',' + encodeURIComponent(req.lng);
+    locBtn.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(req.lat) + ',' + encodeURIComponent(req.lng) + '&travelmode=driving';
     locBtn.target = '_blank';
     locBtn.rel = 'noopener';
-    locBtn.textContent = 'اللوكيشن';
+    locBtn.textContent = 'ابدأ المسار';
     locBtn.style.background = '#6D28D9';
     actions.appendChild(locBtn);
   }
@@ -422,6 +450,8 @@ function fillBox(box, items, withAccept, userId, emptyText) {
 }
 
 async function acceptRequest(id, userId, btn) {
+  /* ما ينفعش إلا من الكارت الظاهر — وبـid مطابق */
+  if (!cardActionOk(id, btn)) { blockIfNotOpen(id); return; }
   /* صاحب الطلب مايقبلش طلبه — والسيرفر بيرفض كمان (تريجر self_accept) */
   const cardEl = document.querySelector('.request-card[data-req-id="' + id + '"]');
   if (cardEl && String(cardEl.getAttribute('data-cust-uid') || '') === String(userId)) {
@@ -517,6 +547,7 @@ async function verifyState(id, status) {
 }
 
 async function setStatus(id, status, btn, userId) {
+  if (!cardActionOk(id, btn)) { blockIfNotOpen(id); return; }
   const label = (status === 'done') ? 'خلصت الشغل' : 'ابدأ الشغل';
   if (btn) { btn.disabled = true; btn.textContent = '...'; }
   setBusy(true);
@@ -574,6 +605,7 @@ async function setStatus(id, status, btn, userId) {
 }
 
 async function releaseRequest(id, btn, userId) {
+  if (!cardActionOk(id, btn)) { blockIfNotOpen(id); return; }
   if (!confirm('متأكد إنك عايز تعتذر عن الطلب؟ هيرجع للطلبات المتاحة.')) return;
 
   // سبب الاعتذار (اختياري) — بيتسجل ويظهر لصاحب المركز وللإدارة
