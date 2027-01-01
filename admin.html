@@ -577,18 +577,16 @@ window.admNum = function (v) {
         #panel-compare .cn-chk { display:flex; align-items:center; gap:8px; margin:12px 0 0; }
         #panel-compare .cn-chk input { width:18px; height:18px; accent-color:#3F1676; }
       </style>
-      <p class="adm-sub">المساعد ده بيقارن أجهزة وخدمات البيت ويرشّح خدمة من الموقع، وبيرفض أي طلب برّه المجال. من هنا تشغّله أو توقفه، وتحدد الحد اليومي، وتظهره أو تخفيه من القائمة.</p>
+      <p class="adm-sub">المساعد ده بيقارن أجهزة وخدمات البيت ويرشّح خدمة من الموقع، وبيرفض أي طلب برّه المجال. نفس المفتاح بيشغّل فقاعة المساعد اللي بتظهر في كل الصفحات. من هنا تشغّلهم أو توقفهم، وتحدد الحد اليومي، وتظهر أو تخفي بند «المقارنة» من القائمة.</p>
 
       <div class="cn-box">
         <h3>تشغيل الميزة</h3>
-        <label class="cn-chk"><input type="checkbox" id="cmpOn" checked> الميزة شغالة</label>
-        <p class="cn-hint">لو وقفتها، صفحة المقارنة بتقول «الميزة متوقفة مؤقتًا» والمساعد بيرفض أي طلب — حتى لو حد فتح الصفحة بلينك مباشر.</p>
+        <label class="cn-chk"><input type="checkbox" id="cmpOn" checked> الميزة شغالة (المقارنة + فقاعة المساعد)</label>
+        <p class="cn-hint">لو وقفتها، صفحة المقارنة والفقاعة بيقولوا «الميزة متوقفة مؤقتًا» والفنكشن بيرفض أي طلب، حتى لو حد فتح الصفحة بلينك مباشر.</p>
 
-        <label for="cmpLimitUser">عدد المقارنات في اليوم — للحسابات المسجلة</label>
-        <input type="number" id="cmpLimitUser" min="1" max="200" step="1" value="15" style="max-width:160px">
-
-        <label for="cmpLimitGuest">عدد المقارنات في اليوم — للزوار (بدون حساب)</label>
-        <input type="number" id="cmpLimitGuest" min="1" max="200" step="1" value="5" style="max-width:160px">
+        <label for="cmpCap">السقف اليومي الإجمالي (كل المستخدمين مع بعض)</label>
+        <input type="number" id="cmpCap" min="30" max="200000" step="10" value="900" style="max-width:160px">
+        <p class="cn-hint">الفنكشن بيقسم السقف ده على عدد اللي استخدموا المساعد في آخر 24 ساعة، والحد الفردي بيطلع بين 3 و30 سؤال في اليوم. كل ما المستخدمين يزيدوا، الحد الفردي يقل لوحده. لو السقف خلص، المساعد بيقفل للكل لحد نص الليل.</p>
 
         <button type="button" class="cn-save" id="cmpSave">حفظ</button>
         <span class="cn-msg" id="cmpMsg"></span>
@@ -3576,8 +3574,7 @@ window.__codeLine = function (v, extraCss) {
   var msgEl   = document.getElementById('cmpMsg');
   if (!onBox || !saveBtn) return;
 
-  var luEl    = document.getElementById('cmpLimitUser');
-  var lgEl    = document.getElementById('cmpLimitGuest');
+  var capEl   = document.getElementById('cmpCap');
   var menuBox = document.getElementById('cmpMenu');
   var menuSave= document.getElementById('cmpMenuSave');
   var menuMsg = document.getElementById('cmpMenuMsg');
@@ -3591,7 +3588,7 @@ window.__codeLine = function (v, extraCss) {
   function num(v, def) {
     var n = parseInt(v, 10);
     if (isNaN(n) || n < 1) return def;
-    return Math.min(n, 200);
+    return Math.min(n, 200000);
   }
 
   async function load() {
@@ -3601,8 +3598,7 @@ window.__codeLine = function (v, extraCss) {
         var m = {};
         r.data.forEach(function (x) { m[x.key] = x.value; });
         onBox.checked = String(m.ai_compare_on === undefined ? '1' : m.ai_compare_on) !== '0';
-        if (luEl) luEl.value = num(m.ai_compare_limit_user, 15);
-        if (lgEl) lgEl.value = num(m.ai_compare_limit_guest, 5);
+        if (capEl) capEl.value = num(m.ai_compare_daily_cap, 900);
       }
     } catch (e) {}
 
@@ -3623,8 +3619,7 @@ window.__codeLine = function (v, extraCss) {
     saveBtn.disabled = true;
     var rows = [
       { key: 'ai_compare_on', value: onBox.checked ? '1' : '0' },
-      { key: 'ai_compare_limit_user', value: String(num(luEl && luEl.value, 15)) },
-      { key: 'ai_compare_limit_guest', value: String(num(lgEl && lgEl.value, 5)) }
+      { key: 'ai_compare_daily_cap', value: String(num(capEl && capEl.value, 900)) }
     ];
     var r = await supabaseClient.from('site_content').upsert(rows, { onConflict: 'key' });
     saveBtn.disabled = false;

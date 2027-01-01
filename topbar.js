@@ -53,6 +53,7 @@
     'فعّل الإشعارات': '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     '__link': '<path d="M10 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.3 6.5"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
     'العروض': '<path d="M20.6 12.6 12 21.2 2.8 12V3.4h8.6l9.2 9.2z"/><circle cx="7.4" cy="7.8" r="1.4"/>',
+    'المقارنة': '<path d="M12 3.5v17"/><path d="M7.5 20.5h9"/><path d="M4.5 7.5h15"/><path d="M4.5 7.5 2 12.2a3 3 0 0 0 5 0L4.5 7.5z"/><path d="M19.5 7.5 17 12.2a3 3 0 0 0 5 0L19.5 7.5z"/>',
     'طلباتي كعميل': '<path d="M8 6h11"/><path d="M8 12h11"/><path d="M8 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>',
     'الرسائل': '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/>',
     'لوحة التحكم': '<rect x="3" y="3" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="2"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="2"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="2"/>',
@@ -2425,5 +2426,19 @@
       }
     }
     setTimeout(show, 1600);
+  } catch (e) {}
+})();
+/* ===== فقاعة مساعد REPAIR: بتحمّل assistant.js على كل صفحة ما عدا لوحة التحكم ===== */
+(function () {
+  try {
+    var p = (location.pathname || '').split('/').pop() || 'index.html';
+    if (p === 'admin.html') return;
+    if (window.__aiBubbleLoaded) return;
+    window.__aiBubbleLoaded = 1;
+    var s = document.createElement('script');
+    s.id = 'aiBubbleScript';
+    s.src = 'assistant.js';
+    s.async = true;
+    (document.body || document.documentElement).appendChild(s);
   } catch (e) {}
 })();
