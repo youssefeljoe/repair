@@ -49,7 +49,19 @@
     try { return !!(document.body && document.body.classList.contains('cust-boot')); } catch (e) { return false; }
   }
 
-  function stuck() { return !clientOk() || netStuck() || bootStuck(); }
+  /* الرئيسية لسه بتقول «جاري تحميل الطلبات…»؟ render() بيستبدل النص ده
+     دايمًا (بطلبات أو بـ«مفيش طلبات دلوقتي») — فلو النص لسه موجود يبقى
+     الطلب فشل والسكشن مش هيتحرك لوحده أبدًا. */
+  function homeStuck() {
+    try {
+      if (!/\/(index\.html)?$/i.test(location.pathname)) return false;
+      var l = document.getElementById('ofList');
+      if (!l) return false;
+      return /جاري تحميل الطلبات/.test(l.textContent || '');
+    } catch (e) { return false; }
+  }
+
+  function stuck() { return !clientOk() || netStuck() || bootStuck() || homeStuck(); }
 
   /* ===== الزر اللي بيظهر لو الريفريش التلقائي ما نفعش ===== */
   function banner() {
@@ -110,6 +122,7 @@
   function afterLoad() {
     setTimeout(function () { if (!clientOk()) recover('no-client'); }, 1500);
     setTimeout(function () { if (netStuck() || bootStuck()) recover('stuck'); }, 9000);
+    setTimeout(function () { if (homeStuck()) recover('home'); }, 20000);
   }
   if (document.readyState === 'complete') afterLoad();
   else window.addEventListener('load', afterLoad);
@@ -135,6 +148,6 @@
 
   /* للاختبار من الكونسول */
   window.repairGuardState = function () {
-    return { clientOk: clientOk(), netStuck: netStuck(), bootStuck: bootStuck(), reloads: num(N_KEY) };
+    return { clientOk: clientOk(), netStuck: netStuck(), bootStuck: bootStuck(), homeStuck: homeStuck(), reloads: num(N_KEY) };
   };
 })();
