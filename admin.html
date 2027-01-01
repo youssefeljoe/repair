@@ -150,6 +150,30 @@ window.admNum = function (v) {
   }
 </style>
 <style>
+  /* ===== صلاحيات المشرفين ===== */
+  .pm-all-lbl { display:flex; align-items:center; gap:9px; margin:16px 0 8px; padding:12px 14px;
+    background:#F6F2FF; border:1px solid #E4DBF7; border-radius:12px; font-weight:800; color:#3F1676;
+    font-size:14px; cursor:pointer; }
+  .pm-all-lbl input { width:18px; height:18px; accent-color:#3F1676; }
+  .pm-grp { border:1px solid #EFEAF9; border-radius:14px; padding:10px 14px; margin-bottom:10px; background:#fff; }
+  .pm-grp h4 { margin:0 0 6px; font-size:13.5px; color:#2E115E; display:flex; align-items:center; gap:8px; }
+  .pm-grp h4:before { content:""; width:8px; height:8px; border-radius:50%; background:#FBBF24; }
+  .pm-item { display:flex; align-items:flex-start; gap:9px; padding:6px 0; cursor:pointer; }
+  .pm-item input { width:17px; height:17px; accent-color:#3F1676; margin-top:2px; flex:0 0 auto; }
+  .pm-txt { display:flex; flex-direction:column; gap:1px; }
+  .pm-txt b { font-size:13px; color:#22153D; font-weight:800; }
+  .pm-txt small { font-size:11.5px; color:#8A83A3; font-weight:600; line-height:1.6; }
+  .pm-off { opacity:.45; }
+  .pm-sheet { position:fixed; inset:0; background:rgba(20,10,40,.5); z-index:9800; display:none; }
+  .pm-sheet.on { display:block; }
+  .pm-sheet-box { position:fixed; left:0; right:0; bottom:0; background:#fff; border-radius:18px 18px 0 0;
+    max-height:88vh; overflow-y:auto; padding:16px; font-family:'Cairo',Arial,sans-serif; z-index:9810; }
+  @media(min-width:700px){ .pm-sheet-box{ left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%);
+    width:620px; border-radius:18px; max-height:82vh; } }
+  .pm-sheet-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .pm-sheet-h b { font-size:16px; color:#2E115E; }
+  .pm-x { width:32px; height:32px; border-radius:50%; border:none; background:#F5F1FF; color:#3F1676; font-size:18px; cursor:pointer; }
+
   /* ===== قسم الصفحة الرئيسية ===== */
   .cn-box { background:#fff; border:1px solid #E4DBF7; border-radius:14px; padding:20px; margin-bottom:18px; box-shadow:0 2px 10px rgba(76,29,149,.05); }
   .cn-box h3 { margin:0 0 12px; color:#2E115E; font-size:17px; }
@@ -335,6 +359,17 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-owner="1" data-panel="roles">المشرفين</button>
     <button type="button" class="adm-tab" data-panel="account">حسابي</button>
   </aside>
+
+  <div class="pm-sheet" id="pmSheet">
+    <div class="pm-sheet-box">
+      <div class="pm-sheet-h"><b id="pmSheetTitle">صلاحيات المشرف</b><button type="button" class="pm-x" id="pmClose" aria-label="إغلاق">×</button></div>
+      <p class="cn-hint" id="pmSheetMail" style="direction:ltr;text-align:left"></p>
+      <label class="pm-all-lbl"><input type="checkbox" id="pmAll"> كل الصلاحيات — يبقى زي الأدمن بالظبط</label>
+      <div id="pmSheetPerms"></div>
+      <button type="button" class="main" id="pmSave" style="margin-top:12px">حفظ الصلاحيات</button>
+      <div class="msg" id="pmMsg"></div>
+    </div>
+  </div>
 
   <main class="adm-main">
 
@@ -626,12 +661,17 @@ window.admNum = function (v) {
     <!-- ================= المشرفين (مالك بس) ================= -->
     <section class="adm-panel" id="panel-roles">
       <h2 class="adm-h">المشرفين</h2>
-      <p class="adm-sub">المشرف بيفتح اللوحة ويشتغل على الطلبات والحسابات والتوثيق والمراكز والفنيين والعملاء. الهوية والقائمة والصفحة الرئيسية والمشرفين للمالك بس — والسيرفر بيرفض المشرف لو حاول يعملها من بره الصفحة.</p>
+      <p class="adm-sub">حدد لكل مشرف بالظبط إيه اللي يقدر يعمله. «كل الصلاحيات» معناها زي الأدمن بالظبط — ما عدا إنه ما يقدرش يعدّل صلاحيات المالك ولا يرقّي/ينزّل نفسه. الحماية شغالة على السيرفر كمان، مش في الصفحة بس.</p>
 
       <div class="cn-box">
         <h3>إضافة مشرف</h3>
         <label for="modEmail">إيميل الحساب المسجل في الموقع</label>
         <input type="text" id="modEmail" placeholder="name@example.com" style="direction:ltr;text-align:left">
+
+        <label class="pm-all-lbl"><input type="checkbox" id="modAll"> كل الصلاحيات — يبقى زي الأدمن بالظبط</label>
+        <p class="cn-hint">علّم على اللي المشرف ده يقدر يعمله. اللي مش متعلّم عليه مش هيشوفه ولا يقدر ينفذه — والسيرفر بيرفضه كمان.</p>
+        <div id="modPerms"></div>
+
         <button type="button" class="main" id="modAdd">أضف مشرف</button>
         <div class="msg" id="modMsg"></div>
       </div>
@@ -809,6 +849,54 @@ window.admNum = function (v) {
         if (n.parentNode) n.parentNode.removeChild(n);
       });
     }
+
+    /* ===== صلاحيات المشرف: كل تاب ليه مفتاح صلاحية ===== */
+    var TAB_PERM = {
+      requests: 'requests.view', accounts: 'accounts.view', verify: 'verify.view',
+      centers: 'centers.view', notices: 'notices.send', brand: 'brand.manage',
+      offers: 'offers.view', nav: 'nav.manage', technicians: 'techs.view',
+      customers: 'customers.view', content: 'content.manage', roles: 'roles.manage'
+    };
+    window.ADM_TAB_PERM = TAB_PERM;
+    window.ADM_PERMS = {};
+    window.ADM_ALL = false;
+    if (window.ADM_ROLE === 'owner') {
+      window.ADM_ALL = true;
+    } else {
+      try {
+        var pr = await supabaseClient.from('staff_perms')
+          .select('perms,is_all').eq('user_id', session.user.id).maybeSingle();
+        if (pr && !pr.error && pr.data) {
+          window.ADM_PERMS = pr.data.perms || {};
+          window.ADM_ALL = !!pr.data.is_all;
+        }
+      } catch (e) {}
+    }
+    window.admCan = function (perm) {
+      if (window.ADM_ROLE === 'owner') return true;
+      if (window.ADM_ALL) return true;               /* كل الصلاحيات = زي الأدمن بالظبط */
+      return !!(window.ADM_PERMS && window.ADM_PERMS[perm]);
+    };
+
+    /* التابات والأقسام اللي مش مسموحة بتتشال من الصفحة */
+    Array.prototype.forEach.call(document.querySelectorAll('.adm-tab'), function (n) {
+      var panel = n.getAttribute('data-panel');
+      var need = TAB_PERM[panel];
+      if (!need || window.admCan(need)) return;
+      if (n.parentNode) n.parentNode.removeChild(n);
+      var sec = document.getElementById('panel-' + panel);
+      if (sec && sec.parentNode) sec.parentNode.removeChild(sec);
+    });
+
+    /* لو التاب المفتوح اتشال، نفتح أول تاب متاح */
+    try {
+      var act = document.querySelector('.adm-tab.active');
+      if (!act) {
+        var first = document.querySelector('.adm-tab');
+        if (first) first.click();
+      }
+    } catch (e) {}
+
     shell.style.visibility = 'visible';
   });
 })();
@@ -2033,7 +2121,8 @@ window.__codeLine = function (v, extraCss) {
 
   async function load() {
     listEl.innerHTML = '<p class="cn-hint">جاري التحميل...</p>';
-    var res = await supabaseClient.rpc('admin_roles_list');
+    var res = await supabaseClient.rpc('staff_perms_list');
+    if (res && res.error) res = await supabaseClient.rpc('admin_roles_list');
     if (res.error) {
       listEl.innerHTML = '';
       listEl.appendChild(el('p', 'cn-hint', 'مش قادر أقرا المشرفين: ' + res.error.message + ' — شغّل ملف admin-roles-sql في سوبابيز.'));
@@ -2054,14 +2143,31 @@ window.__codeLine = function (v, extraCss) {
       if (!owner) {
         var acts = el('span', 'date');
         acts.style.cssText = 'display:flex;gap:6px;margin-right:auto';
+        var pmB = el('button', 'cn-mini', 'الصلاحيات');
+        pmB.type = 'button';
+        pmB.addEventListener('click', function () {
+          if (window.admPermSheet) {
+            window.admPermSheet(r.email || '', r.perms || {}, !!r.is_all);
+          }
+        });
+        acts.appendChild(pmB);
         var rm = el('button', 'cn-mini', 'إزالة');
         rm.type = 'button';
         rm.style.color = '#B91C1C';
         rm.addEventListener('click', async function () {
           if (!confirm('تشيل صلاحية المشرف من ' + (r.email || '') + '؟')) return;
           rm.disabled = true;
-          var out = await supabaseClient.rpc('admin_roles_remove', { p_user_id: r.user_id });
+          var out2 = await supabaseClient.rpc('staff_remove_moderator', { p_user_id: r.user_id });
+          var ok2 = (out2 && !out2.error && out2.data && out2.data.ok === true);
+          if (!ok2) {
+            var err2 = (out2 && out2.data && out2.data.error) || '';
+            if (err2 === 'is_owner') { rm.disabled = false; say('المالك مش بيتشال.', false); return; }
+            if (err2 === 'self') { rm.disabled = false; say('مش مسموح تشيل نفسك.', false); return; }
+            if (err2 === 'not_allowed') { rm.disabled = false; say('مش مسموح لك تشيل مشرفين.', false); return; }
+            out2 = await supabaseClient.rpc('admin_roles_remove', { p_user_id: r.user_id });
+          }
           rm.disabled = false;
+          var out = out2;
           if (out.error) { say('مش قادر أشيل: ' + out.error.message, false); return; }
           var v = String(out.data || '');
           say(v === 'ok' ? 'اتشالت ✓' : (v === 'owner' ? 'المالك مش بيتشال.' : 'ما تمش.'), v === 'ok');
@@ -2079,18 +2185,38 @@ window.__codeLine = function (v, extraCss) {
       var em = (emailEl && emailEl.value || '').trim();
       if (!em) { say('اكتب إيميل الحساب.', false); return; }
       addBtn.disabled = true;
-      var res = await supabaseClient.rpc('admin_roles_add', { p_email: em });
-      addBtn.disabled = false;
-      if (res.error) { say('مش قادر أضيف: ' + res.error.message + ' — شغّل ملف admin-roles-sql.', false); return; }
-      var v = String(res.data || '');
+      var v = '';
+      var res = await supabaseClient.rpc('staff_add_moderator', { p_email: em });
+      var out = (res && !res.error) ? res.data : null;
+      if (!out || out.ok !== true) {
+        /* رجوع للدالة القديمة لو الجديدة لسه مش متشغّلة */
+        res = await supabaseClient.rpc('admin_roles_add', { p_email: em });
+        addBtn.disabled = false;
+        if (res.error) { say('مش قادر أضيف: ' + res.error.message + ' — شغّل ملف sql-staff-perms.', false); return; }
+        var v0 = String(res.data || '');
+        var map0 = { ok: 'ok', no_account: 'no_account', is_owner: 'is_owner', bad_email: 'bad_email', not_admin: 'not_allowed', self: 'self' };
+        v = map0[v0] || v0;
+      } else {
+        addBtn.disabled = false;
+        v = 'ok';
+      }
       var map = {
         ok: 'اتضاف ✓',
         no_account: 'مفيش حساب مسجل بالإيميل ده — لازم يكون له حساب في الموقع الأول.',
         is_owner: 'الإيميل ده مالك أصلاً.',
         bad_email: 'الإيميل مش صح.',
-        not_admin: 'الحساب ده مش المالك.'
+        not_admin: 'مش مسموح لك تضيف مشرفين.',
+        not_allowed: 'مش مسموح لك تضيف مشرفين.',
+        self: 'مش مسموح تعدّل صلاحيات نفسك.'
       };
-      say(map[v] || 'ما تمش.', v === 'ok');
+      if (v === 'ok' && window.admSavePermsFor) {
+        var sv = await window.admSavePermsFor(em);
+        if (sv && sv.ok) { say('اتضاف ✓ وصلاحياته اتحفظت', true); }
+        else if (sv && sv.error === 'no_account') { say('اتضاف ✓ — بس الصلاحيات ما اتحفظتش (مفيش حساب بالإيميل ده).', false); }
+        else { say('اتضاف ✓ — احفظ صلاحياته من زرار «الصلاحيات».', false); }
+      } else {
+        say(map[v] || 'ما تمش.', v === 'ok');
+      }
       if (v === 'ok') { if (emailEl) emailEl.value = ''; load(); }
     });
   }
@@ -3128,6 +3254,180 @@ window.__codeLine = function (v, extraCss) {
     var ps = document.getElementById('ofSearch');
     if (ps) ps.addEventListener('input', function () { renderOffers(); });
   });
+})();
+</script>
+
+<script>
+/* =====================================================================
+   صلاحيات المشرفين — شاشة تحديد الصلاحيات
+   ---------------------------------------------------------------------
+   قاعدة يوسف: أي ميزة جديدة تتضاف للموقع لازم تظهر هنا تلقائي.
+   عشان تضيف صلاحية جديدة: ضيف سطر في PERM_REGISTRY تحت (أو نادي
+   window.ADM_PERMS_ADD من أي سكربت تاني) — الشاشة هتترسم لوحدها،
+   والإشعارات والسيرفر بيقروا نفس المفتاح.
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var PERM_REGISTRY = [
+    { g: 'الطلبات', items: [
+      { k: 'requests.view',   t: 'يشوف الطلبات',          d: 'عرض كل طلبات الصيانة وتفاصيلها' },
+      { k: 'requests.manage', t: 'يعدّل ويحذف الطلبات',   d: 'تغيير الحالة، تعديل البيانات، حذف الطلب' }
+    ]},
+    { g: 'الحسابات', items: [
+      { k: 'accounts.view',    t: 'يشوف الحسابات',         d: 'عرض قايمة الحسابات والبيانات' },
+      { k: 'accounts.approve', t: 'يقبل ويرفض الحسابات',   d: 'اعتماد حساب جديد أو رفضه' },
+      { k: 'accounts.delete',  t: 'يحذف حساب',             d: 'إيقاف أو حذف حساب نهائي' }
+    ]},
+    { g: 'التوثيق', items: [
+      { k: 'verify.view',    t: 'يشوف طلبات التوثيق',      d: 'عرض الطلبات المرفوعة' },
+      { k: 'verify.approve', t: 'يعتمد أو يرفض التوثيق',   d: 'منح علامة التوثيق أو سحبها' }
+    ]},
+    { g: 'المراكز', items: [
+      { k: 'centers.view',   t: 'يشوف المراكز',            d: 'عرض المراكز وفريق كل مركز' },
+      { k: 'centers.manage', t: 'يدير المراكز',            d: 'إضافة أو تعديل أو إيقاف مركز' }
+    ]},
+    { g: 'الفنيين', items: [
+      { k: 'techs.view',   t: 'يشوف الفنيين',              d: 'عرض الفنيين وبياناتهم' },
+      { k: 'techs.manage', t: 'يدير الفنيين',              d: 'اعتماد فني، تعديل تخصصه، إيقافه' }
+    ]},
+    { g: 'العملاء', items: [
+      { k: 'customers.view', t: 'يشوف العملاء',            d: 'عرض قايمة العملاء (من غير بيانات تواصل)' }
+    ]},
+    { g: 'العروض', items: [
+      { k: 'offers.view',    t: 'يشوف العروض',             d: 'عرض كل العروض وحالتها' },
+      { k: 'offers.approve', t: 'يعتمد العروض',            d: 'اعتماد عرض أو رفضه قبل النشر' },
+      { k: 'offers.delete',  t: 'يحذف عرض',                d: 'حذف عرض نهائي' }
+    ]},
+    { g: 'التعليقات', items: [
+      { k: 'comments.moderate', t: 'يدير التعليقات',       d: 'إخفاء أو حذف أي تعليق مسيء' }
+    ]},
+    { g: 'التنبيهات', items: [
+      { k: 'notices.send', t: 'يبعت تنبيهات',              d: 'إرسال تنبيه لكل المستخدمين أو لقسم منهم' }
+    ]},
+    { g: 'المحتوى والهوية', items: [
+      { k: 'content.manage', t: 'الصفحة الرئيسية',         d: 'الخدمات والبنرات ولينكات التواصل' },
+      { k: 'brand.manage',   t: 'الهوية والشعار',          d: 'اللوجو والألوان واسم الموقع' },
+      { k: 'nav.manage',     t: 'القائمة',                 d: 'بنود القائمة الظاهرة للمستخدمين' }
+    ]},
+    { g: 'المشرفين', items: [
+      { k: 'roles.manage', t: 'يدير المشرفين',             d: 'إضافة مشرفين وتحديد صلاحياتهم (خطير)' }
+    ]}
+  ];
+
+  window.PERM_REGISTRY = PERM_REGISTRY;
+
+  /* إضافة صلاحية من أي مكان — أي ميزة جديدة تنادي الدالة دي */
+  window.ADM_PERMS_ADD = function (group, key, title, desc) {
+    var g = null;
+    for (var i = 0; i < PERM_REGISTRY.length; i++) {
+      if (PERM_REGISTRY[i].g === group) { g = PERM_REGISTRY[i]; break; }
+    }
+    if (!g) { g = { g: group, items: [] }; PERM_REGISTRY.push(g); }
+    g.items.push({ k: key, t: title, d: desc || '' });
+    renderInto('modPerms', null);
+    renderInto('pmSheetPerms', null);
+  };
+
+  function renderInto(hostId, values) {
+    var host = document.getElementById(hostId);
+    if (!host) return;
+    var vals = values || {};
+    var html = '';
+    PERM_REGISTRY.forEach(function (grp) {
+      html += '<div class="pm-grp"><h4>' + grp.g + '</h4>';
+      grp.items.forEach(function (it) {
+        var on = vals[it.k] === true;
+        html += '<label class="pm-item"><input type="checkbox" data-perm="' + it.k + '"' + (on ? ' checked' : '') + '>' +
+          '<span class="pm-txt"><b>' + it.t + '</b>' + (it.d ? '<small>' + it.d + '</small>' : '') + '</span></label>';
+      });
+      html += '</div>';
+    });
+    host.innerHTML = html;
+  }
+
+  function collect(hostId) {
+    var host = document.getElementById(hostId);
+    var out = {};
+    if (!host) return out;
+    Array.prototype.forEach.call(host.querySelectorAll('input[data-perm]'), function (cb) {
+      out[cb.getAttribute('data-perm')] = cb.checked === true;
+    });
+    return out;
+  }
+
+  function setAll(hostId, on) {
+    var host = document.getElementById(hostId);
+    if (!host) return;
+    Array.prototype.forEach.call(host.querySelectorAll('input[data-perm]'), function (cb) { cb.checked = !!on; });
+  }
+
+  /* ---------- كارت «إضافة مشرف» ---------- */
+  renderInto('modPerms', null);
+  var modAll = document.getElementById('modAll');
+  if (modAll) modAll.addEventListener('change', function () { setAll('modPerms', modAll.checked); });
+
+  window.admSavePermsFor = async function (email) {
+    if (!window.supabaseClient || !email) return { ok: false };
+    var all = !!(modAll && modAll.checked);
+    var perms = collect('modPerms');
+    var r = await window.supabaseClient.rpc('staff_perms_set', {
+      p_email: email, p_perms: perms, p_all: all
+    });
+    if (r && r.error) return { ok: false, error: 'rpc', message: r.error.message };
+    return (r && r.data) || { ok: false };
+  };
+
+  /* ---------- شيت تعديل صلاحيات مشرف موجود ---------- */
+  var sheet = document.getElementById('pmSheet');
+  var sheetMail = document.getElementById('pmSheetMail');
+  var sheetAll = document.getElementById('pmAll');
+  var curEmail = '';
+
+  function closeSheet() { if (sheet) sheet.classList.remove('on'); }
+
+  window.admPermSheet = function (email, perms, isAll) {
+    if (!sheet) return;
+    curEmail = String(email || '');
+    if (sheetMail) sheetMail.textContent = curEmail;
+    renderInto('pmSheetPerms', perms || {});
+    if (sheetAll) sheetAll.checked = !!isAll;
+    var m = document.getElementById('pmMsg'); if (m) m.textContent = '';
+    sheet.classList.add('on');
+  };
+
+  if (sheetAll) sheetAll.addEventListener('change', function () { setAll('pmSheetPerms', sheetAll.checked); });
+  var xb = document.getElementById('pmClose');
+  if (xb) xb.addEventListener('click', closeSheet);
+  if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
+
+  var saveB = document.getElementById('pmSave');
+  if (saveB) {
+    saveB.addEventListener('click', async function () {
+      var m = document.getElementById('pmMsg');
+      if (!curEmail) return;
+      saveB.disabled = true;
+      var r = await window.supabaseClient.rpc('staff_perms_set', {
+        p_email: curEmail,
+        p_perms: collect('pmSheetPerms'),
+        p_all: !!(sheetAll && sheetAll.checked)
+      });
+      saveB.disabled = false;
+      if (r && r.error) { if (m) { m.style.color = '#B91C1C'; m.textContent = 'مش قادر أحفظ: ' + r.error.message; } return; }
+      var d = (r && r.data) || {};
+      if (d.ok) {
+        if (m) { m.style.color = '#15803D'; m.textContent = 'اتحفظ ✓ — والمشرف جاله إشعار بالتغيير.'; }
+        setTimeout(closeSheet, 1200);
+      } else {
+        if (m) {
+          m.style.color = '#B91C1C';
+          m.textContent = d.error === 'is_owner' ? 'المالك مش بيتعدّل.'
+            : d.error === 'self' ? 'مش مسموح تعدّل صلاحيات نفسك.'
+            : 'ما اتحفظش.';
+        }
+      }
+    });
+  }
 })();
 </script>
 </body>
