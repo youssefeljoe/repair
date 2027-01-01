@@ -2539,3 +2539,17 @@
     try { if (window.repairBellRefresh) window.repairBellRefresh(); } catch (e) {}
   });
 })();
+
+/* ===== سؤال «واجهتك أي مشكلة في التطبيق؟» =====
+   ملف صغير بيتحمّل لوحده على صفحات المستخدمين (مش لوحة التحكم ولا صفحات الدخول). */
+(function () {
+  try {
+    if (window.__spLoaderDone) return;
+    window.__spLoaderDone = 1;
+    if (/(^|\/)(admin\.html|login\.html|signup\.html|reset\.html|center-login\.html|center-signup\.html|card-verify\.html|tech-preview\.html)/i.test(location.pathname)) return;
+    var s = document.createElement('script');
+    s.src = 'site-prompt.js';
+    s.async = true;
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
