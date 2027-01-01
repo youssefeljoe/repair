@@ -510,6 +510,21 @@
     return a.indexOf(v) !== -1;
   }
 
+  /* لما الخدمة تكون متحددة (من المساعد أو من لينك)، اختيار الخدمات و«اقتراحات تانية» يختفوا */
+  function hideSvcPicker(){
+    try{
+      var s1=document.getElementById('stepService');
+      if(s1) s1.style.display='none';
+      var ch=document.getElementById('svcChips');
+      if(ch) ch.style.display='none';
+      var fl=document.getElementById('svcFilter');
+      if(fl){ var w=fl.closest('.fld')||fl.parentNode; if(w) w.style.display='none'; }
+      var bd=document.getElementById('svcBadge');
+      if(bd) bd.style.display='';
+    }catch(e){}
+  }
+  window.__hideSvcPicker = hideSvcPicker;
+
   function pickService(v, scroll){
     sel.value = v || '';
     Object.keys(chipEls).forEach(function(k){
@@ -910,7 +925,7 @@
     if(ph) document.getElementById('customerPhone').value = ph;
     if(dr.problem) document.getElementById('problem').value = dr.problem;
     if(ad) document.getElementById('customerAddress').value = ad;
-    if(dr.service && !qs) pickService(dr.service);
+    if(dr.service && !qs){ pickService(dr.service); hideSvcPicker(); }
 
     /* الحقول الإضافية بتاعة الخدمة (الماركة/الموديل/نوع التحميل) */
     try{
