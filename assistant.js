@@ -108,7 +108,8 @@
     '.ai-cam svg{width:19px;height:19px}',
     '.ai-thumb{display:none;align-items:center;gap:8px;margin-bottom:7px;background:#F7F3FF;border:1px solid #E4D8FB;border-radius:12px;padding:6px 8px}',
     '.ai-thumb.on{display:flex}',
-    '.ai-thumb img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:0 0 auto}',
+    '.ai-thumb img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:0 0 auto;display:none}',
+    '.ai-thumb img[src]{display:block}',
     '.ai-thumb span{font-size:11px;font-weight:800;color:#4A2A86;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.ai-thumb button{border:none;background:#fff;border:1px solid #E4D8FB;color:#7A1E1E;width:26px;height:26px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;line-height:1}',
     '.ai-note{font-size:10px;color:#9A93AE;margin-top:4px;text-align:center;line-height:1.6}',
@@ -424,10 +425,15 @@
   /* ------------------------------------------------------------------ */
   /*  ذاكرة المحادثة (24 ساعة)                                          */
   /* ------------------------------------------------------------------ */
+  function storeKey() {
+    var uid = (typeof me !== 'undefined' && me && me.id) ? me.id : 'guest';
+    return STORE_KEY + ':' + uid;
+  }
+
   function loadStore() {
     var arr = [];
     try {
-      var raw = localStorage.getItem(STORE_KEY);
+      var raw = localStorage.getItem(storeKey());
       if (raw) arr = JSON.parse(raw);
     } catch (e) { arr = []; }
     if (!Array.isArray(arr)) arr = [];
@@ -441,7 +447,7 @@
     try {
       var cut = Date.now() - KEEP_MS;
       var keep = (arr || []).filter(function (m) { return m && m.ts && Number(m.ts) >= cut; }).slice(-MAX_STORE);
-      localStorage.setItem(STORE_KEY, JSON.stringify(keep));
+      localStorage.setItem(storeKey(), JSON.stringify(keep));
     } catch (e) {}
   }
 
@@ -649,7 +655,7 @@ function el(tag, cls, text) {
     }
 
     var tags = el('div', 'ai-tags');
-    if (ans.service) tags.appendChild(el('span', 'ai-tag', 'الخدمة: ' + ans.service));
+    if (ans.service && (ans.diagnosis || (Array.isArray(ans.steps) && ans.steps.length))) tags.appendChild(el('span', 'ai-tag', 'الخدمة: ' + ans.service));
     if (ans.urgency === 'مستعجل') tags.appendChild(el('span', 'ai-tag warn', 'مستعجل'));
     if (ans.price_hint) tags.appendChild(el('span', 'ai-tag', ans.price_hint));
     if (tags.childNodes.length) box.appendChild(tags);
@@ -867,6 +873,28 @@ function el(tag, cls, text) {
     };
   }
 
+  /* الجلسة: تجديد صامت قبل الانتهاء — من غير ما يشوف شاشة دخول */
+  (function keepSessionAlive() {
+    function soon() {
+      try {
+        var c = window.sb;
+        if (!c || !c.auth) return;
+        if (c.auth.getSession) {
+          c.auth.getSession().then(function (r) {
+            var sess = r && r.data && r.data.session;
+            if (!sess) return;
+            var left = (sess.expires_at ? sess.expires_at * 1000 : 0) - Date.now();
+            if (left < 10 * 60 * 1000 && c.auth.refreshSession) c.auth.refreshSession().catch(function () {});
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+    soon();
+    setInterval(soon, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) soon(); });
+    window.addEventListener('online', soon);
+  })();
+
   /* الصوت: استماع عربي مصري + قراءة الرد — من المتصفح نفسه، مفيش سيرفر ولا تكلفة */
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
@@ -932,7 +960,10 @@ function el(tag, cls, text) {
     doSend(text);
   }
 
+  var gotAnswerThisTurn = false;
+
   function doSend(text) {
+    gotAnswerThisTurn = false;
     var img = pendingImage;
     var shown = text || 'شوف الصورة دي';
 
@@ -1032,6 +1063,7 @@ function el(tag, cls, text) {
         return;
       }
       if (typeof r.d.remaining === 'number' || r.d.unlimited) setQuota(r.d.remaining, !!r.d.unlimited);
+      gotAnswerThisTurn = true;
       done(r.d.answer || {});
     }).catch(function (err) {
       clearTimeout(guard);
@@ -1039,6 +1071,7 @@ function el(tag, cls, text) {
         done({ refused: true, message: 'المساعد خد وقت أطول من المعتاد (أكتر من 45 ثانية). جرّب تبعت تاني أو اطلب فني من الموقع.' });
         return;
       }
+      if (gotAnswerThisTurn) { busy = false; if (V.send) V.send.disabled = false; return; }
       done({ refused: true, message: 'مفيش اتصال. اتأكد من النت وجرّب تاني.' });
     });
   }
@@ -1128,7 +1161,7 @@ function el(tag, cls, text) {
     openChat: openChat,
     closeChat: closeChat,
     ask: window.repairAsk,
-    clear: function () { try { localStorage.removeItem(STORE_KEY); } catch (e) {} restoreHistory(); }
+    clear: function () { try { localStorage.removeItem(storeKey()); } catch (e) {} restoreHistory(); }
   };
 
   /* ------------------------------------------------------------------ */

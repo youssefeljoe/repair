@@ -427,8 +427,8 @@
     var nq=norm(q);
     var hits;
     if(!nq){
-      /* من غير كتابة: نعرض أول الخدمات على طول — الاقتراحات تبان أول ما الفورم يفتح */
-      hits=ALL.slice(0,5);
+      /* من غير كتابة: مفيش اقتراحات — القايمة بتفتح بس لما يكتب */
+      closeSug(); return;
     } else {
       hits=ALL.filter(function(x){ return norm(x.v).indexOf(nq)!==-1; });
     }
@@ -478,7 +478,7 @@
     fitChips();
     /* الاقتراحات تفتح لوحدها بس لما مفيش خدمة متحددة — جاي من صفحة الخدمات يعني الخدمة جاهزة */
     if(sel.value) return;
-    setTimeout(function(){ if(!sel.value) suggest(''); }, 260);
+    setTimeout(function(){ if(!sel.value) closeSug(); }, 260);
   });
   window.addEventListener('resize', fitChips);
 

@@ -2336,65 +2336,10 @@
     } catch (e) {}
   }
 
-  /* زرار الرجوع على اللابتوب/الديسكتوب بس (الموبايل بيسحب من الجنب) */
+  /* زرار الرجوع في الهيدر اتشال خلاص (قرار ٢٨ ديسمبر): الرجوع بسحب من حرف الشاشة.
+     سايبين الدالة فاضية عشان أي نداء قديم ما يكسرش. */
   function desktopBack() {
-    try {
-      /* الرئيسية: مفيش سهم رجوع خالص — هو راجع للرئيسية أصلاً */
-      var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-      if (here === '' || here === 'index.html' || here === 'index.htm') return;
-      if (document.getElementById('tbBack')) return;
-      var actions = document.querySelector('header .header-actions');
-      if (!actions) return;
-      var st = document.createElement('style');
-      st.id = 'tbBackCss';
-      st.textContent =
-        '.tb-back{display:none !important}' +
-        '@media(min-width:900px){.tb-back{display:inline-flex !important;align-items:center;justify-content:center;' +
-        'width:42px;height:42px;border:2px solid #E4DBF7;border-radius:10px;background:#fff;color:#3F1676;' +
-        'cursor:pointer;padding:0;flex:0 0 auto;transition:border-color .16s,background .16s}}' +
-        '.tb-back:hover{border-color:#3F1676;background:#F7F3FF}' +
-        '.tb-back:active{transform:scale(.96)}';
-      (document.head || document.documentElement).appendChild(st);
-
-      var b = document.createElement('button');
-      b.type = 'button'; b.id = 'tbBack'; b.className = 'nav-toggle tb-back';
-      b.setAttribute('aria-label', 'رجوع');
-      b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>';
-      b.addEventListener('click', function () {
-        /* الرجوع للصفحة اللي قبلها. لو مفيش صفحة قبلها (فتح مباشر للينك)
-           الصفحة مش هتتغيّر، فبنروح للرئيسية بعد لحظة. */
-        var left = false;
-        try { window.addEventListener('pagehide', function () { left = true; }, { once: true }); } catch (e) {}
-        try {
-          if (history.length > 1) {
-            history.back();
-            setTimeout(function () {
-              if (!left) { try { location.href = 'index.html'; } catch (e) {} }
-            }, 450);
-            return;
-          }
-        } catch (e) {}
-        location.href = 'index.html';
-      });
-      actions.insertBefore(b, actions.firstChild);
-
-      /* الإظهار/الإخفاء بالكود نفسه — أضمن من الـmedia query لو فيه CSS تاني بيغلب */
-      var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
-      function syncBack() {
-        try {
-          if (mq && mq.matches) b.style.setProperty('display', 'inline-flex', 'important');
-          else b.style.setProperty('display', 'none', 'important');
-        } catch (e) {}
-      }
-      syncBack();
-      try {
-        if (mq) {
-          if (mq.addEventListener) mq.addEventListener('change', syncBack);
-          else if (mq.addListener) mq.addListener(syncBack);
-        }
-        window.addEventListener('resize', syncBack);
-      } catch (e) {}
-    } catch (e) {}
+    return;
   }
 
   /* البار السفلي: يختفي مع النزول ويظهر مع الطلوع (عكس الهيدر) */
@@ -2432,7 +2377,6 @@
   }
 
   function boot() {
-    try { desktopBack(); } catch (e) {}
     try { stickyTabs(); } catch (e) {}
     try { smoothNav(); } catch (e) {}
     try { linkLogo(); } catch (e) {}

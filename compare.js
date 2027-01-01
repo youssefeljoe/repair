@@ -96,7 +96,7 @@
   /* ---------- كارت جهة واحدة: الاسم + السعر + مميزات/عيوب ---------- */
   function sideCard(which, name, price, store, pros, cons, suggest) {
     var card = el('div', 'side ' + (which === 2 ? 'b' : 'a'));
-    card.appendChild(el('div', 'side-tag', which === 1 ? 'الحاجة الأولى' : 'الحاجة التانية'));
+    card.appendChild(el('div', 'side-tag', txt(name) || (which === 1 ? 'الحاجة الأولى' : 'الحاجة التانية')));
     card.appendChild(el('div', 'side-name', name || (which === 1 ? 'الأولى' : 'التانية')));
 
     var p = el('div', 'price');
@@ -177,8 +177,8 @@
     if (rows.length) {
       var table = el('div', 'res-table');
       var thead = el('div', 'res-thead');
-      thead.appendChild(el('div', null, 'الحاجة الأولى'));
-      thead.appendChild(el('div', null, 'الحاجة التانية'));
+      thead.appendChild(el('div', null, nameA));
+      thead.appendChild(el('div', null, nameB));
       table.appendChild(thead);
 
       rows.forEach(function (r) {
@@ -285,8 +285,7 @@
     panel.appendChild(card);
   }
 
-  function setCount(remaining, unlimited) {
-    if (unlimited) { countEl.textContent = 'مرحلة تجريبية — الأسئلة مفتوحة'; return; }
+  function setCount(remaining) {
     if (typeof remaining === 'number' && remaining >= 0) {
       countEl.textContent = remaining === 1
         ? 'فاضل لك سؤال واحد النهاردة'
@@ -301,7 +300,7 @@
       headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': 'Bearer ' + (token || ANON) },
       body: JSON.stringify({ mode: 'quota' })
     }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d && d.ok) setCount(d.remaining, !!d.unlimited);
+      if (d && d.ok) setCount(d.remaining);
     }).catch(function () {});
   }
 
@@ -370,7 +369,7 @@
       clearTimeout(guard);
       busy = false; goBtn.disabled = false;
       if (!r.ok || !r.data || r.data.ok === false) { handleError(r.status, r.data); return; }
-      setCount(r.data.remaining, !!r.data.unlimited);
+      setCount(r.data.remaining);
       renderAnswer(r.data.answer || {}, { cached: !!r.data.cached });
     }).catch(function (err) {
       clearTimeout(guard);

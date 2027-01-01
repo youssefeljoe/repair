@@ -589,7 +589,10 @@
       window.location.href = 'admin.html?thread=' + encodeURIComponent(rid);
       return;
     }
-    var dest = targetOf(o);
+    /* targetOf بقت async — لازم نستنى النتيجة قبل ما ننقّل،
+       وإلا location.href بياخد Promise ويتحول لـ [object Promise]. */
+    var dest = await targetOf(o);
+    if (!dest) return;                    /* مفيش وجهة (زي التحيات) → مفيش تنقّل */
     window.location.href = dest;
   }
 
@@ -598,6 +601,9 @@
      الطلب/العرض. مفيش أي «صفحة عامة» إلا لو مفيش أي رقم خالص. */
   async function targetOf(o) {
     var t = String(o && o.type || '').toLowerCase();
+
+    /* التحيات والمناسبات: مفيش صفحة تروحلها — الإشعار نفسه هو الرسالة */
+    if (t.indexOf('greeting') === 0) return '';
     var link = String(o && o.link || '');
     var q = qsOf(link);
 
