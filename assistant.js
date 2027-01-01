@@ -156,6 +156,7 @@
   var CAM = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h1.7l1-1.6A1.5 1.5 0 0 1 9.5 4.7h5a1.5 1.5 0 0 1 1.3.7l1 1.6h1.7A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"></path><circle cx="12" cy="13" r="3.2"></circle></svg>';
   var SENDICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5"></path><path d="M11 6l-6 6 6 6"></path></svg>';
   var PINICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>';
+  var MIC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path><path d="M12 17.5V21"></path></svg>';
   var GALICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><circle cx="8.5" cy="10" r="1.6"></circle><path d="M4 17l4.5-4.5 3 3L15 11l5 5"></path></svg>';
 
   function markup(closeLabel) {
@@ -170,6 +171,7 @@
         '<div class="ai-thumb"><img alt=""><span></span><button type="button" aria-label="شيل الصورة">×</button></div>' +
         '<div class="ai-inrow">' +
           '<button type="button" class="ai-cam" aria-label="ابعت صورة">' + CAM + '</button>' +
+          '<button type="button" class="ai-mic" aria-label="اتكلم" style="display:none">' + MIC + '</button>' +
           '<textarea class="ai-in" rows="1" placeholder="اكتب مشكلتك…" maxlength="300"></textarea>' +
           '<button type="button" class="ai-send" aria-label="إرسال">' + SENDICON + '</button>' +
         '</div>' +
@@ -183,6 +185,7 @@
       body: root.querySelector('.ai-body'),
       chips: root.querySelector('.ai-chips'),
       input: root.querySelector('.ai-in'),
+      mic: root.querySelector('.ai-mic'),
       send: root.querySelector('.ai-send'),
       quota: root.querySelector('.ai-quota'),
       thumb: root.querySelector('.ai-thumb'),
@@ -190,6 +193,7 @@
     };
     root.querySelector('.ai-x').addEventListener('click', onClose);
     v.send.addEventListener('click', send);
+    try { V = v; initVoice(); } catch (e) {}
     v.cam.addEventListener('click', pickImage);
     v.thumb.querySelector('button').addEventListener('click', clearImage);
     v.input.addEventListener('keydown', function (e) {
@@ -852,6 +856,47 @@ function el(tag, cls, text) {
       ready_order: true,
       next: 'اطلب فني من الموقع.'
     };
+  }
+
+  /* الصوت: استماع عربي مصري + قراءة الرد — من المتصفح نفسه، مفيش سيرفر ولا تكلفة */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  function initVoice() {
+    if (!SR || !V.mic) return;
+    V.mic.style.display = '';
+    var rec = null, listening = false, said = '';
+    V.mic.addEventListener('click', function () {
+      if (listening) { try { rec.stop(); } catch (e) {} return; }
+      try {
+        rec = new SR();
+        rec.lang = 'ar-EG';
+        rec.interimResults = true;
+        rec.continuous = false;
+        said = '';
+        listening = true;
+        V.mic.classList.add('on');
+        V.mic.style.color = '#C2410C';
+        rec.onresult = function (ev) {
+          var t = '';
+          for (var i = ev.resultIndex; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+          said = t;
+        };
+        rec.onerror = function () { listening = false; V.mic.classList.remove('on'); V.mic.style.color = ''; };
+        rec.onend = function () {
+          listening = false;
+          V.mic.classList.remove('on');
+          V.mic.style.color = '';
+          var t = String(said || '').replace(/\s+/g, ' ').trim();
+          if (!t || busy) return;
+          V.input.value = t;
+          send();
+        };
+        rec.start();
+      } catch (e) {
+        listening = false;
+        V.mic.style.display = 'none';
+      }
+    });
   }
 
   function send() {
