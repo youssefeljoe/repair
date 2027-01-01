@@ -969,7 +969,7 @@ function devErr(e) {
           if (c && c.id) {
             replyTo = { id: c.id, name: c.author_name || 'مستخدم' };
             chip.hidden = false; chip.style.display = 'flex';
-            chipTxt.textContent = 'بترد على ' + replyTo.name;
+            chipTxt.textContent = 'رد على ' + replyTo.name;
             inp.placeholder = 'اكتب رد على ' + replyTo.name + '…';
           } else {
             replyTo = null;
