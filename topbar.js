@@ -2517,59 +2517,25 @@
   } catch (e) {}
 })();
 
-/* ===== لو رجع من تطبيق تاني (تيك توك/فيسبوك) والصفحة علّقت =====
-   أندرويد بيجمّد الصفحة وهي في الخلفية. لما ترجع، الطلبات اللي كانت شغالة
-   ممكن تفضل معلّقة للأبد (قفل التوكن في supabase) فالصفحة تقف ومتتحركش.
-   الحل: لو غاب أكتر من ٤٥ ثانية، نعمل ريفريش للصفحة مرة واحدة — أسرع من
-   إنه يستنى صفحة ميتة. بنستثني حالة إنه بيكتب في خانة فيها كلام. */
+/* ===== حارس الصفحة + تنبيه الجرس عند الرجوع من تطبيق تاني =====
+   الحارس نفسه في boot-guard.js:
+   بيراقب إن سوبابيز اتحمّل، وإن السكيلتون راح، وإن مفيش طلب معلّق،
+   ولو حاجة منهم حصلت بيعمل ريفريش مرة واحدة لوحده، وبعدها بيوري زر
+   «إعادة تحميل» بدل ما الصفحة تفضل واقفة ومفيش إيدك حاجة.
+   هنا بنحمّله على كل صفحة، وبنحدّث الجرس عند الرجوع — من غير ريفريش. */
 (function () {
-  var hiddenAt = 0;
-
-  function looksStuck() {
-    try {
-      if (document.querySelector('.hb-skel, .news-skel')) return true;
-      var main = document.querySelector('main, #app, .app, .wrap, .page');
-      if (main && main.offsetHeight === 0) return true;
-      var b = document.body;
-      if (b && b.offsetHeight < 80) return true;
-    } catch (e) {}
-    return false;
-  }
-
-  function isTyping() {
-    try {
-      var el = document.activeElement;
-      if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) {
-        if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'button') return false;
-        return true;
-      }
-      if (el && el.isContentEditable) return true;
-      var filled = document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]), textarea');
-      for (var i = 0; i < filled.length; i++) {
-        var v = filled[i].value;
-        if (v && String(v).trim().length > 1) return true;
-      }
-    } catch (e) {}
-    return false;
-  }
-
-  function reload() {
-    try { location.reload(); } catch (e) {}
-  }
+  try {
+    if (!window.__rbGuard && !document.getElementById('rbGuardScript')) {
+      var g = document.createElement('script');
+      g.id = 'rbGuardScript';
+      g.src = 'boot-guard.js';
+      g.async = true;
+      (document.head || document.documentElement).appendChild(g);
+    }
+  } catch (e) {}
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (!hiddenAt) return;
-    var away = Date.now() - hiddenAt;
-    hiddenAt = 0;
-    if (away < 45000) return;
+    if (document.hidden) return;
     try { if (window.repairBellRefresh) window.repairBellRefresh(); } catch (e) {}
-    if (isTyping()) return;                  /* بنحترم اللي بيكتبه */
-    /* بنستنى لحظة بس لو الصفحة بتكمل تحميل، وبعدها ريفريش */
-    setTimeout(function () { reload(); }, 1200);
-  });
-
-  window.addEventListener('pageshow', function (e) {
-    if (e && e.persisted) reload();
   });
 })();

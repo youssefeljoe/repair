@@ -23,6 +23,15 @@
     try { return !!window.repairLiveBusy; } catch (e) { return false; }
   }
 
+  /* في طلب معلّق بقاله أكتر من ١٢ ثانية؟ منلمسش الصفحة ولا نعمل ريفريش */
+  function netStuck() {
+    try {
+      var n = window.repairNet;
+      if (!n || !n.pending) return false;
+      return (Date.now() - (n.since || 0)) > 12000;
+    } catch (e) { return false; }
+  }
+
   function chatOpen() {
     var ids = ['chatOverlay', 'chatBox', 'chatPanel', 'chatModal',
                'ad-ov', 'reqModal', 'ofm', 'gp-ov', 'photoModal', 'rm-overlay'];
@@ -68,9 +77,16 @@
   async function tick() {
     if (checking || document.hidden) return;
     if (busy()) return;                     /* فيه قبول أو حفظ شغال — منلمسش الصفحة */
+    if (netStuck()) return;                 /* في طلب معلّق — الحارس بيتصرف */
     checking = true;
 
-    var s = await signature();
+    /* لو الاستعلام علّق لأي سبب، الحارس ده بيفكّ القفل عشان الصفحة متقفلش */
+    var unlock = setTimeout(function () { checking = false; }, 40000);
+
+    var s = null;
+    try { s = await signature(); } catch (e) { s = null; }
+
+    clearTimeout(unlock);
     checking = false;
 
     if (!s) return;

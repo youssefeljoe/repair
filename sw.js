@@ -8,13 +8,16 @@
    ينزّل نسخة جديدة بدل القديمة.
    ============================================================ */
 
-const VERSION = 'repair-2027-01-01-13';   /* خلي الاسم بيبدأ بـ repair- */
+const VERSION = 'repair-2027-01-01-14';   /* خلي الاسم بيبدأ بـ repair- */
 const CACHE_NAME = VERSION;
 
 /* مفتاح البوش العام (نفس اللي في push.js) — بيتحط بعد ما تعمل المفاتيح */
 const VAPID_PUBLIC_KEY = 'BIzNHqRE5mveCYvmTo7-zAOXrnAetD2oJFAxScsW7PZI9kU1gzRU5b8_7i2Ap2H2W-DSHGRDApxU3p6w6uLZtsk';
 
-/* الملفات اللي بنخزنها أول مرة */
+/* الملفات اللي بنخزنها أول مرة.
+   مهم: سوبابيز نفسه (supabase-js.min.js + supabase-config.js) لازم يكونوا هنا.
+   زمان ماكانوش، فكان أي تحميل بطيء بيرجّع صفحة HTML مكانهم → سوبابيز مبيتحمّلش
+   → الصفحة تفضل على السكيلتون للأبد. */
 const PRECACHE = [
   './',
   './index.html',
@@ -25,17 +28,23 @@ const PRECACHE = [
   './topbar.js',
   './branding.js',
   './live.js',
+  './boot-guard.js',
+  './supabase-js.min.js',
+  './supabase-config.js',
+  './verify-badge.js',
+  './order-privacy.js',
+  './technicians-list.js',
+  './gov-picker.js',
+  './assistant.js',
   './login.html',
+  './login.js',
   './signup.html',
   './customer.html',
   './cust-profile.html',
   './technician.html',
   './technician.js',
-  './order-privacy.js',
-  './order-location.js',
   './offer-requests.js',
   './technicians.html',
-  './technicians-list.js',
   './tech-profile.html',
   './user-profile.html',
   './saha.html',
@@ -45,11 +54,9 @@ const PRECACHE = [
   './rate.html',
   './center.html',
   './center.js',
-  './center-login.html',
   './center-profile.html',
   './admin.html',
   './admin.js',
-  './verify-badge.js',
   './manifest.webmanifest',
   './favicon.ico',
   './icon-192.png',
@@ -60,6 +67,11 @@ const PRECACHE = [
   './cairo-arabic.woff2',
   './cairo-latin-ext.woff2',
   './cairo-latin.woff2',
+  /* الصفحات اللي بيدخلها كتير — عشان تفتح من الكاش لو النت لسه صاحي */
+  './services.html',
+  './messages.html',
+  './order.html',
+  './offers.html',
 ];
 
 /* ============ 1) التنزيل ============ */
@@ -70,20 +82,33 @@ self.addEventListener('install', function (event) {
     await Promise.all(PRECACHE.map(async function (url) {
       try {
         await cache.add(new Request(url, { cache: 'reload' }));
-      } catch (e) { /* الملف مش موجود — نتخطاه */ }
+      } catch (e) { /* الملف مش موجود أو النت قطع — نتخطاه */ }
     }));
     await self.skipWaiting();
   })());
 });
 
 /* ============ 2) التنشيط: نمسح الكاش القديم ============ */
-self.addEventListener('activate', function (event) {
-  event.waitUntil((async function () {
+/* بس لو الكاش الجديد فيه الصفحة الرئيسية فعلاً.
+   لو النت كان واقف وقت التنزيل، الكاش الجديد بيبقى فاضي — وساعتها
+   مسح القديم معناه إن الموقع يبقى من غير أي كاش خالص. */
+async function cleanupOldCaches() {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const hasIndex = await cache.match('./index.html');
+    if (!hasIndex) return false;
     const keys = await caches.keys();
     await Promise.all(keys.map(function (k) {
       if (k.indexOf('repair-') === 0 && k !== CACHE_NAME) return caches.delete(k);
       return null;
     }));
+    return true;
+  } catch (e) { return false; }
+}
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil((async function () {
+    await cleanupOldCaches();
     await self.clients.claim();
   })());
 });
@@ -108,9 +133,12 @@ function isStaticImage(url) {
   return /\.(png|jpg|jpeg|webp|gif|svg|ico|woff2?|ttf)$/i.test(url.pathname);
 }
 
-/* fetch بمهلة: لو الشبكة ما ردّتش في الوقت المحدد منروح للكاش على طول.
-   من غير المهلة دي الصفحة كانت بتتعلّق بعد الرجوع من تطبيق تاني
-   (طلب لسه معلّق → مفيش صفحة ولا سكربتات = تجميد). */
+/* ملفات الكود والستايل */
+function isCode(url) {
+  return /\.(css|js|webmanifest|json)$/i.test(url.pathname);
+}
+
+/* fetch بمهلة: لو الشبكة ما ردّتش في الوقت المحدد منروح للكاش على طول. */
 function fetchWithTimeout(request, ms) {
   const ctrl = new AbortController();
   const timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
@@ -130,32 +158,101 @@ function saveInBackground(cache, request, response) {
   } catch (e) {}
 }
 
-const NET_TIMEOUT_HTML = 3500;
+/* بحث في كل الكاشات — لو النسخة الجديدة لسه مش مكتملة نلاقي القديمة */
+async function anyCacheMatch(request, ignoreSearch) {
+  try {
+    const hit = await caches.match(request, { ignoreSearch: !!ignoreSearch });
+    if (hit) return hit;
+  } catch (e) {}
+  return null;
+}
+
+function sleep(ms) {
+  return new Promise(function (r) { setTimeout(r, ms); });
+}
+
+function offlinePage() {
+  return new Response(
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
+    '<body style="font-family:Arial;padding:40px;text-align:center;color:#3F1676">' +
+    '<h2>مفيش نت دلوقتي</h2><p>افتح النت وجرّب تاني.</p></body></html>',
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+  );
+}
+
+const NET_TIMEOUT_HTML = 2500;
 const NET_TIMEOUT_ASSET = 3000;
+const NET_TIMEOUT_CODE = 8000;
+const CODE_CACHE_GRACE = 1200;
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   const isPage = isHTML(request, new URL(request.url));
-  const ms = isPage ? NET_TIMEOUT_HTML : NET_TIMEOUT_ASSET;
 
   /* في نفس الوقت: بنحضّر نسخة الكاش قبل ما نبدأ الشبكة */
   const cachedP = cache.match(request, { ignoreSearch: true }).catch(function () { return null; });
 
   try {
-    const fresh = await fetchWithTimeout(request, ms);
+    const fresh = await fetchWithTimeout(request, NET_TIMEOUT_HTML);
     saveInBackground(cache, request, fresh);
+    maybeCleanup();
     return fresh;
   } catch (e) {
     const hit = await cachedP;
     if (hit) return hit;
-    const fallback = (await cache.match('./index.html')) || (await cache.match('./'));
-    if (fallback) return fallback;
-    return new Response(
-      '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
-      '<body style="font-family:Arial;padding:40px;text-align:center;color:#3F1676">' +
-      '<h2>مفيش نت دلوقتي</h2><p>افتح النت وجرّب تاني.</p></body></html>',
-      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-    );
+
+    const any = await anyCacheMatch(request, true);
+    if (any) return any;
+
+    /* الصفحة الرئيسية بديل أخير — بس للصفحات، عمرها ما تبقى بديل لملف كود */
+    if (isPage) {
+      const fallback = (await cache.match('./index.html')) || (await anyCacheMatch('./index.html', true));
+      if (fallback) return fallback;
+      return offlinePage();
+    }
+    return new Response('', { status: 504, statusText: 'offline' });
+  }
+}
+
+/* ملفات الكود (js/css): بنجيب الجديد من النت، بس لو النت اتأخر أكتر من
+   ١.٢ ثانية و عندنا نسخة في الكاش بنخدمها على طول ونسيب التحديث في الخلفية.
+   ولو مفيش كاش ومفيش نت، بنرجّع فشل صريح — مش صفحة HTML.
+   (ده بالظبط الباج اللي كان بيجمّد الصفحة: الـservice worker كان بيرجّع
+   صفحة index.html مكان ملف الجافاسكريبت لما التحميل يتأخر.) */
+async function codeFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const isCss = /\.css$/i.test(new URL(request.url).pathname);
+  const failBody = '/* offline */';
+  const failType = isCss ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8';
+
+  const cachedP = cache.match(request, { ignoreSearch: true }).catch(function () { return null; });
+  const netP = fetchWithTimeout(request, NET_TIMEOUT_CODE);
+
+  const cached = await cachedP;
+
+  if (cached) {
+    const fresh = await Promise.race([
+      netP.then(function (r) { return r; }).catch(function () { return null; }),
+      sleep(CODE_CACHE_GRACE).then(function () { return null; })
+    ]);
+    if (fresh) { saveInBackground(cache, request, fresh); return fresh; }
+    /* الشبكة لسه بتحاول: بنخدم الكاش، والتحديث بيكمّل في الخلفية */
+    netP.then(function (r) { if (r) saveInBackground(cache, request, r); }).catch(function () {});
+    return cached;
+  }
+
+  const old = await anyCacheMatch(request, true);
+  if (old) {
+    netP.then(function (r) { if (r) saveInBackground(cache, request, r); }).catch(function () {});
+    return old;
+  }
+
+  try {
+    const fresh = await netP;
+    saveInBackground(cache, request, fresh);
+    return fresh;
+  } catch (e) {
+    return new Response(failBody, { status: 504, headers: { 'Content-Type': failType } });
   }
 }
 
@@ -175,8 +272,16 @@ async function cacheFirst(request) {
     saveInBackground(cache, request, fresh);
     return fresh;
   } catch (e) {
+    const any = await anyCacheMatch(request, false);
+    if (any) return any;
     return new Response('', { status: 504, statusText: 'offline' });
   }
+}
+
+let cleaned = false;
+function maybeCleanup() {
+  if (cleaned) return;
+  cleanupOldCaches().then(function (ok) { if (ok) cleaned = true; }).catch(function () {});
 }
 
 self.addEventListener('fetch', function (event) {
@@ -201,10 +306,9 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  /* ملفات CSS و JS: من النت الأول كمان، عشان أي تعديل جديد يبان
-     على طول مش بعد يوم. الكاش هنا بس للطوارئ وقت انقطاع النت. */
-  if (/\.(css|js|webmanifest|json)$/i.test(url.pathname)) {
-    event.respondWith(networkFirst(request));
+  /* ملفات CSS و JS: من الكاش الأول لو الشبكة اتأخرت، والجديد بيكسب لو ردّ بسرعة */
+  if (isCode(url)) {
+    event.respondWith(codeFirst(request));
   }
 });
 
