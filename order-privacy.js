@@ -112,14 +112,22 @@
     return t ? (base + '?text=' + encodeURIComponent(t)) : base;
   }
 
-  /* زراير واتساب/مكالمة لأي رقم تواصل (خانة الموبايل بس) */
-  function phoneButtons(raw) {
+  var IC_WA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.6a8.5 8.5 0 0 1-12.6 7.5L3.5 20.5l1.4-4.7A8.5 8.5 0 1 1 21 11.6Z"/><path d="M8.6 8.2c.3-.1.7 0 .9.3l.8 1.3c.1.2.1.5 0 .7l-.5.6c.5 1 1.3 1.8 2.3 2.3l.6-.5c.2-.2.5-.2.7-.1l1.3.8c.3.2.4.6.3.9-.3.9-1.2 1.5-2.1 1.4-2.9-.3-5.2-2.6-5.5-5.5-.1-.9.5-1.8 1.4-2.1Z"/></svg>';
+  var IC_CALL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z"/></svg>';
+  var IC_MSG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.3-.7L3 21l1.8-5a8.4 8.4 0 0 1-.8-3.5 8.4 8.4 0 0 1 8.5-8.4 8.4 8.4 0 0 1 8.5 8.4z"/></svg>';
+
+  /* أيقونات واتساب/مكالمة (اختياري: رسالة) لأي رقم تواصل — خانة الموبايل بس */
+  function phoneButtons(raw, opts) {
     var num = intl(raw);
     if (!num) return '';
-    return '<span class="op-acts">' +
-      '<span class="op-act op-wa" role="button" tabindex="0" data-href="' + esc(waHref(num)) + '" data-new="1">واتساب</span>' +
-      '<span class="op-act op-call" role="button" tabindex="0" data-href="' + esc('tel:+' + num) + '">مكالمة</span>' +
-      '</span>';
+    var o = opts || {};
+    var html = '<span class="op-ics">' +
+      '<span class="op-ic" role="button" tabindex="0" aria-label="واتساب" title="واتساب" data-href="' + esc(waHref(num)) + '" data-new="1">' + IC_WA + '</span>' +
+      '<span class="op-ic" role="button" tabindex="0" aria-label="مكالمة" title="مكالمة" data-href="' + esc('tel:+' + num) + '">' + IC_CALL + '</span>';
+    if (o.message) {
+      html += '<span class="op-ic" role="button" tabindex="0" aria-label="رسالة" title="رسالة" data-msg="1">' + IC_MSG + '</span>';
+    }
+    return html + '</span>';
   }
 
   function buttons(num) {
@@ -180,6 +188,12 @@
     st.id = 'opCss';
     st.textContent =
       '.op-acts{display:inline-flex;gap:6px;vertical-align:middle;margin:0 4px}' +
+      '.op-ics{display:inline-flex;align-items:center;gap:8px}' +
+      '.op-ic{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;' +
+      'background:#F4F1FD;border:1.5px solid #E4DBF7;color:#3F1676;cursor:pointer;text-decoration:none;' +
+      'box-shadow:0 1px 3px rgba(76,29,149,.07);padding:0}' +
+      '.op-ic svg{width:19px;height:19px;display:block}' +
+      '.op-ic:active{transform:translateY(1px)}' +
       '.op-act{display:inline-flex;align-items:center;justify-content:center;padding:5px 12px;border-radius:999px;' +
       'font-size:12px;font-weight:800;line-height:1.4;color:#fff;cursor:pointer;border:0;white-space:nowrap;' +
       'font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.14)}' +
@@ -218,6 +232,7 @@
 
   window.OP = {
     phoneButtons: phoneButtons,
+    icons: { wa: IC_WA, call: IC_CALL, msg: IC_MSG },
     setWaText: setWaText,
     setWaIdentity: setWaIdentity,
     waMessage: waMessage,

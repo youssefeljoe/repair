@@ -297,16 +297,33 @@ function buildCard(req, withAccept, userId) {
   if (okNow && req.customer_phone && window.OP) {
     var phRow = document.createElement('div');
     phRow.className = 'card-row';
-    var phK = document.createElement('span'); phK.className = 'k'; phK.textContent = 'الهاتف';
+    var phK = document.createElement('span'); phK.className = 'k'; phK.textContent = 'التواصل';
     var phV = document.createElement('span'); phV.className = 'v op-phone-row';
     phV.innerHTML = OP.phoneButtons(req.customer_phone);
     phRow.appendChild(phK); phRow.appendChild(phV); card.appendChild(phRow);
   } else {
-    card.appendChild(row('الهاتف', okNow ? '' : 'بيظهر بعد قبول الطلب'));
+    card.appendChild(row('التواصل', okNow ? '' : 'بيظهر بعد قبول الطلب'));
   }
   card.appendChild(row('الجهاز', req.device_type));
   card.appendChild(row('العطل', cleanProblem(req)));
   card.appendChild(row('العنوان', okNow ? (req.customer_address || '') : 'بيظهر بعد قبول الطلب'));
+
+  /* الموقع على الخريطة — بيظهر بعد القبول بس، زي العنوان بالظبط */
+  if (okNow && req.lat && req.lng) {
+    var locRow = document.createElement('div');
+    locRow.className = 'card-row';
+    var lk = document.createElement('span'); lk.className = 'k'; lk.textContent = 'الموقع';
+    var lv = document.createElement('span'); lv.className = 'v';
+    var la = document.createElement('a');
+    la.href = 'https://www.google.com/maps?q=' + encodeURIComponent(req.lat) + ',' + encodeURIComponent(req.lng);
+    la.target = '_blank';
+    la.rel = 'noopener';
+    la.textContent = 'افتح اللوكيشن على الخريطة';
+    la.style.cssText = 'color:#6D28D9;font-weight:800;text-decoration:underline dotted';
+    lv.appendChild(la);
+    locRow.appendChild(lk); locRow.appendChild(lv);
+    card.appendChild(locRow);
+  }
 
   const ph = photoEl(req.image_url);
   if (ph) card.appendChild(ph);
@@ -369,14 +386,18 @@ function buildCard(req, withAccept, userId) {
     }));
   }
 
-  /* زرار الاتصال ما يظهرش غير بعد القبول — والرقم نفسه مش مكتوب في الصفحة */
-  if (req.customer_phone && okNow) {
-    const call = document.createElement('a');
-    call.className = 'call-btn';
-    call.href = 'tel:+' + (window.OP ? OP.intl(req.customer_phone) : String(req.customer_phone).replace(/\D/g, ''));
-    call.textContent = 'اتصل بالعميل';
-    actions.appendChild(call);
+  /* زرار اللوكيشن — بعد القبول بس */
+  if (okNow && req.lat && req.lng) {
+    const locBtn = document.createElement('a');
+    locBtn.className = 'call-btn';
+    locBtn.href = 'https://www.google.com/maps?q=' + encodeURIComponent(req.lat) + ',' + encodeURIComponent(req.lng);
+    locBtn.target = '_blank';
+    locBtn.rel = 'noopener';
+    locBtn.textContent = 'اللوكيشن';
+    locBtn.style.background = '#6D28D9';
+    actions.appendChild(locBtn);
   }
+
 
   card.appendChild(actions);
   return card;
