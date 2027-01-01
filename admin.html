@@ -350,6 +350,7 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-panel="verify">التوثيق</button>
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
     <button type="button" class="adm-tab" data-panel="notices">التنبيهات</button>
+    <button type="button" class="adm-tab" data-panel="greet" data-owner="1">التحيات</button>
     <button type="button" class="adm-tab" data-panel="brand" data-owner="1">الهوية</button>
     <button type="button" class="adm-tab" data-panel="offers">العروض</button>
     <button type="button" class="adm-tab" data-panel="nav" data-owner="1">القائمة</button>
@@ -772,6 +773,10 @@ window.admNum = function (v) {
       </div>
     </section>
 
+    <section class="adm-panel" id="panel-greet" data-owner="1">
+      <div id="greetWrap"></div>
+    </section>
+
     <section class="adm-panel" id="panel-account">
       <h2 class="adm-h">حسابي</h2>
       <p class="adm-sub">تغيير إيميل الأدمن أو الباسورد من هنا.</p>
@@ -827,7 +832,7 @@ window.admNum = function (v) {
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'brand', 'offers', 'nav', 'compare', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'greet', 'brand', 'offers', 'nav', 'compare', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -1942,6 +1947,7 @@ window.__codeLine = function (v, extraCss) {
 
   <script src="branding-admin.js"></script>
   <script src="centers-admin.js"></script>
+  <script src="greetings-admin.js"></script>
   <script>window.VRF_SCOPE = '#panel-verify';</script>
 <script src="verify-badge.js"></script>
   <script src="verify-admin.js"></script>
