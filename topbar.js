@@ -2442,3 +2442,33 @@
     (document.body || document.documentElement).appendChild(s);
   } catch (e) {}
 })();
+
+/* ===== لو رجع من تطبيق تاني (تيك توك/فيسبوك) والصفحة علّقت =====
+   أندرويد بيجمّد الصفحة وهي في الخلفية، وأحيانًا الطلبات اللي كانت شغالة
+   بترجع معلّقة، فالصفحة تفضل واقفة على السكيلتون ومتتحركش.
+   هنا: لو غاب أكتر من دقيقة ورجع والصفحة لسه فاضية، نعمل ريفريش مرة واحدة. */
+(function () {
+  var hiddenAt = 0;
+  function looksStuck() {
+    try {
+      if (document.querySelector('.hb-skel, .news-skel')) return true;
+      var main = document.querySelector('main, #app, .app, .wrap, .page');
+      if (main && main.offsetHeight === 0) return true;
+      var b = document.body;
+      if (b && b.offsetHeight < 80) return true;
+    } catch (e) {}
+    return false;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (!hiddenAt) return;
+    var away = Date.now() - hiddenAt;
+    hiddenAt = 0;
+    if (away < 60000) return;
+    try { if (window.repairBellRefresh) window.repairBellRefresh(); } catch (e) {}
+    setTimeout(function () { if (looksStuck()) location.reload(); }, 2500);
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (e && e.persisted) location.reload();
+  });
+})();
