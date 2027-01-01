@@ -498,7 +498,34 @@
     }).catch(function () {});
   }
 
-  function el(tag, cls, text) {
+  
+/* نص فيه كلمات تتدوس: [طلباتي](customer.html) → لينك، وممنوع لينك خام يظهر */
+function rich(text) {
+  var d = document.createElement('div');
+  var t = String(text == null ? '' : text);
+  var re = /\[([^\]]{1,40})\]\(([^)\s]{1,120})\)/g;
+  var last = 0, m;
+  while ((m = re.exec(t))) {
+    if (m.index > last) d.appendChild(document.createTextNode(t.slice(last, m.index)));
+    var label = m[1], href = m[2];
+    var ok = /^[a-z0-9_\-]+\.html(\?[^#]*)?$/i.test(href) || /^https:\/\/([a-z0-9\-]+\.)*youssefeljoe\.github\.io\//i.test(href) || /^https:\/\/wa\.me\//i.test(href);
+    if (ok) {
+      var a = document.createElement('a');
+      a.textContent = label;
+      a.href = href;
+      a.style.cssText = 'color:#6B2FB3;font-weight:900;text-decoration:underline';
+      if (/^https:/i.test(href)) { a.target = '_blank'; a.rel = 'noopener'; }
+      d.appendChild(a);
+    } else {
+      d.appendChild(document.createTextNode(label));
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < t.length) d.appendChild(document.createTextNode(t.slice(last)));
+  return d;
+}
+
+function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
@@ -592,13 +619,12 @@
 
     /* الرد المباشر على آخر رسالة — بيتعرض الأول */
     if (ans.reply) {
-      box.appendChild(el('div', null, ans.reply));
+      box.appendChild(rich(ans.reply));
       spoken.push(ans.reply);
     }
 
     if (ans.diagnosis) {
-      box.appendChild(el('div', 'ai-dx', 'السبب الأغلب'));
-      box.appendChild(el('div', null, ans.diagnosis));
+      box.appendChild(rich(ans.diagnosis));
       spoken.push(ans.diagnosis);
     }
 
