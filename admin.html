@@ -353,6 +353,7 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-panel="brand" data-owner="1">الهوية</button>
     <button type="button" class="adm-tab" data-panel="offers">العروض</button>
     <button type="button" class="adm-tab" data-panel="nav" data-owner="1">القائمة</button>
+    <button type="button" class="adm-tab" data-panel="compare" data-owner="1">المقارنة</button>
     <button type="button" class="adm-tab" data-panel="technicians">الفنيين</button>
     <button type="button" class="adm-tab" data-panel="customers">العملاء</button>
     <button type="button" class="adm-tab" data-panel="content" data-owner="1">الصفحة الرئيسية</button>
@@ -568,6 +569,47 @@ window.admNum = function (v) {
         <div id="navList"><p class="cn-hint">جاري التحميل...</p></div>
       </div>
     </section>
+    <section class="adm-panel" id="panel-compare">
+      <h2 class="adm-h">المقارنة بالذكاء الاصطناعي</h2>
+      <style>
+        #panel-compare input[type=number] { display:block; width:100%; max-width:160px; margin:6px 0 0; padding:11px 12px;
+          border:1px solid #E4DBF7; border-radius:10px; font-family:inherit; font-size:14px; background:#fff; color:#17243b; }
+        #panel-compare .cn-chk { display:flex; align-items:center; gap:8px; margin:12px 0 0; }
+        #panel-compare .cn-chk input { width:18px; height:18px; accent-color:#3F1676; }
+      </style>
+      <p class="adm-sub">المساعد ده بيقارن أجهزة وخدمات البيت ويرشّح خدمة من الموقع، وبيرفض أي طلب برّه المجال. من هنا تشغّله أو توقفه، وتحدد الحد اليومي، وتظهره أو تخفيه من القائمة.</p>
+
+      <div class="cn-box">
+        <h3>تشغيل الميزة</h3>
+        <label class="cn-chk"><input type="checkbox" id="cmpOn" checked> الميزة شغالة</label>
+        <p class="cn-hint">لو وقفتها، صفحة المقارنة بتقول «الميزة متوقفة مؤقتًا» والمساعد بيرفض أي طلب — حتى لو حد فتح الصفحة بلينك مباشر.</p>
+
+        <label for="cmpLimitUser">عدد المقارنات في اليوم — للحسابات المسجلة</label>
+        <input type="number" id="cmpLimitUser" min="1" max="200" step="1" value="15" style="max-width:160px">
+
+        <label for="cmpLimitGuest">عدد المقارنات في اليوم — للزوار (بدون حساب)</label>
+        <input type="number" id="cmpLimitGuest" min="1" max="200" step="1" value="5" style="max-width:160px">
+
+        <button type="button" class="cn-save" id="cmpSave">حفظ</button>
+        <span class="cn-msg" id="cmpMsg"></span>
+        <p class="cn-hint">السؤال المتكرر بنفس الكلمات مش بيتحسب من الحد — الإجابة بتيجي من الكاش.</p>
+      </div>
+
+      <div class="cn-box">
+        <h3>ظهورها في القائمة</h3>
+        <label class="cn-chk"><input type="checkbox" id="cmpMenu" checked> «المقارنة» تظهر في القائمة الجانبية</label>
+        <button type="button" class="cn-save" id="cmpMenuSave">حفظ</button>
+        <span class="cn-msg" id="cmpMenuMsg"></span>
+        <p class="cn-hint">نفس البند موجود في تاب «القائمة» — تقدر تغيّر اسمه أو ترتيبه من هناك.</p>
+      </div>
+
+      <div class="cn-box">
+        <h3>الصفحة</h3>
+        <p class="cn-hint">الصفحة اسمها compare.html. لو عايز تشوفها زي ما الزوار شايفينها:</p>
+        <a href="compare.html" target="_blank" rel="noopener" class="cn-save" style="display:inline-block;text-decoration:none">افتح صفحة المقارنة</a>
+      </div>
+    </section>
+
     <section class="adm-panel" id="panel-technicians">
       <h2 class="adm-h">الفنيين</h2>
       <p class="adm-sub">كل فني وبياناته قدامك — تعدّل وتحفظ، أو توقف حسابه.</p>
@@ -784,7 +826,7 @@ window.admNum = function (v) {
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'brand', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'brand', 'offers', 'nav', 'compare', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -3523,6 +3565,93 @@ window.__codeLine = function (v, extraCss) {
       }
     });
   }
+})();
+</script>
+
+<script>
+/* ================= المقارنة بالذكاء الاصطناعي ================= */
+(function () {
+  var onBox   = document.getElementById('cmpOn');
+  var saveBtn = document.getElementById('cmpSave');
+  var msgEl   = document.getElementById('cmpMsg');
+  if (!onBox || !saveBtn) return;
+
+  var luEl    = document.getElementById('cmpLimitUser');
+  var lgEl    = document.getElementById('cmpLimitGuest');
+  var menuBox = document.getElementById('cmpMenu');
+  var menuSave= document.getElementById('cmpMenuSave');
+  var menuMsg = document.getElementById('cmpMenuMsg');
+  var navRow  = null;
+
+  function say(el, t, ok) {
+    if (!el) return;
+    el.textContent = t || '';
+    el.style.color = ok ? '#15803D' : '#B91C1C';
+  }
+  function num(v, def) {
+    var n = parseInt(v, 10);
+    if (isNaN(n) || n < 1) return def;
+    return Math.min(n, 200);
+  }
+
+  async function load() {
+    try {
+      var r = await supabaseClient.from('site_content').select('key,value');
+      if (!r.error && r.data) {
+        var m = {};
+        r.data.forEach(function (x) { m[x.key] = x.value; });
+        onBox.checked = String(m.ai_compare_on === undefined ? '1' : m.ai_compare_on) !== '0';
+        if (luEl) luEl.value = num(m.ai_compare_limit_user, 15);
+        if (lgEl) lgEl.value = num(m.ai_compare_limit_guest, 5);
+      }
+    } catch (e) {}
+
+    try {
+      var n = await supabaseClient.from('nav_links')
+        .select('id,label,url,is_active,sort_order')
+        .eq('url', 'compare.html').limit(1);
+      if (!n.error && n.data && n.data.length) {
+        navRow = n.data[0];
+        if (menuBox) menuBox.checked = !!navRow.is_active;
+      } else if (menuBox) {
+        menuBox.checked = true;
+      }
+    } catch (e) {}
+  }
+
+  saveBtn.addEventListener('click', async function () {
+    saveBtn.disabled = true;
+    var rows = [
+      { key: 'ai_compare_on', value: onBox.checked ? '1' : '0' },
+      { key: 'ai_compare_limit_user', value: String(num(luEl && luEl.value, 15)) },
+      { key: 'ai_compare_limit_guest', value: String(num(lgEl && lgEl.value, 5)) }
+    ];
+    var r = await supabaseClient.from('site_content').upsert(rows, { onConflict: 'key' });
+    saveBtn.disabled = false;
+    say(msgEl, r.error ? 'مش اتحفظ: ' + r.error.message : 'اتحفظ ✓', !r.error);
+  });
+
+  if (menuSave) {
+    menuSave.addEventListener('click', async function () {
+      menuSave.disabled = true;
+      var r = await supabaseClient.rpc('admin_nav_save', {
+        p_id: navRow ? navRow.id : null,
+        p_label: (navRow && navRow.label) || 'المقارنة',
+        p_url: 'compare.html',
+        p_sort: (navRow && navRow.sort_order) || 45,
+        p_active: !!(menuBox && menuBox.checked)
+      });
+      menuSave.disabled = false;
+      if (r.error) { say(menuMsg, 'مش اتحفظ: ' + r.error.message, false); return; }
+      say(menuMsg, 'اتحفظ ✓', true);
+      load();
+    });
+  }
+
+  var tab = document.querySelector('.adm-tab[data-panel="compare"]');
+  if (tab) tab.addEventListener('click', function () { setTimeout(load, 60); });
+
+  load();
 })();
 </script>
 </body>
