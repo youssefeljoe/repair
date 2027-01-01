@@ -99,7 +99,18 @@
   .nc-cover .nc-av { width:30px; height:30px; border:2px solid #fff; background:#fff; color:#3F1676; box-shadow:0 2px 8px rgba(0,0,0,.35); opacity:1; }
   .nc-cover .nc-av img { width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; }
   .nc-cover .nc-foot { color:rgba(255,255,255,.9); }
-  .nc-acts-row { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  /* صور اللي عملوا لايك (زي البروفايل) */
+  .nc-crowd { display:flex; align-items:center; gap:6px; cursor:pointer; padding:4px 6px; border-radius:9px; flex:0 0 auto; }
+  .nc-crowd:hover { background:#F7F3FF; }
+  .nc-crowd-av { display:flex; }
+  .nc-crowd-a { width:22px; height:22px; border-radius:50%; overflow:hidden; border:2px solid #fff; background:#F3EDFF; color:#3F1676; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; margin-inline-start:-8px; }
+  .nc-crowd-a:first-child { margin-inline-start:0; }
+  .nc-crowd-a img { width:100%; height:100%; object-fit:cover; display:block; }
+  .nc-crowd-t { font-size:11.5px; font-weight:800; color:#6B6480; }
+  .nc-who-link { cursor:pointer; border-radius:10px; }
+  .nc-who-link:active { background:rgba(255,255,255,.12); }
+  .nc-acts-row { display:flex; align-items:center; gap:6px; margin-top:12px; padding-top:10px; border-top:1px solid #F3EEFC; }
+  .nc-acts-row .nc-big { flex:0 0 auto; }
   .nc-big { flex:1; border:none; border-radius:12px; padding:11px; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; background:#3F1676; color:#fff; }
   .nc-big-ghost { background:#F3EDFF; color:#3F1676; border:1px solid #E4D8FB; }
   .nc-cmts { margin-top:10px; border-top:1px solid #F0EAFA; padding-top:10px; display:flex; flex-direction:column; gap:10px; }
@@ -107,6 +118,14 @@
   .nc-title { font-size:15px; font-weight:800; color:#2B1B4D; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
   .nc-more { display:inline-block; align-self:flex-start; margin:2px 0 0; padding:0; border:none; background:none; font-family:inherit; font-size:12.5px; font-weight:800; color:#6D28D9; cursor:pointer; }
   .news-card.is-offer { border-color:#E7D6FB; }
+  /* صور اللي عملوا لايك (زي البروفايل) */
+  .nc-crowd { display:flex; align-items:center; gap:6px; cursor:pointer; padding:4px 6px; border-radius:9px; flex:0 0 auto; }
+  .nc-crowd:hover { background:#F7F3FF; }
+  .nc-crowd-av { display:flex; }
+  .nc-crowd-a { width:22px; height:22px; border-radius:50%; overflow:hidden; border:2px solid #fff; background:#F3EDFF; color:#3F1676; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; margin-inline-start:-8px; }
+  .nc-crowd-a:first-child { margin-inline-start:0; }
+  .nc-crowd-a img { width:100%; height:100%; object-fit:cover; display:block; }
+  .nc-crowd-t { font-size:11.5px; font-weight:800; color:#6B6480; }
   .nc-who-link { cursor:pointer; border-radius:10px; }
   .nc-who-link:active { background:#F7F3FF; }
 
@@ -183,6 +202,7 @@
 <script src="supabase-js.min.js"></script>
 <script src="supabase-config.js"></script>
 <script src="verify-badge.js"></script>
+<script src="notifications.js" defer></script>
 <script src="topbar.js" defer></script>
 <script src="pwa.js" defer></script>
 <script>
@@ -244,6 +264,20 @@
         '<div class="nc-acts-row"></div>' +
         '<div class="nc-cmts" hidden></div>';
     }
+
+    /* الاسم والصورة يفتحوا بروفايل صاحب البوست */
+    try {
+      var heads = b.querySelectorAll('.nc-head');
+      [].forEach.call(heads, function (h) {
+        if (!it.profileLink) return;
+        h.classList.add('nc-who-link');
+        h.setAttribute('role', 'link');
+        h.setAttribute('tabindex', '0');
+        var go = function (ev) { ev.stopPropagation(); ev.preventDefault(); location.href = it.profileLink; };
+        h.addEventListener('click', go);
+        h.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') go(ev); });
+      });
+    } catch (e) {}
 
     actsInto(b, it);
 
@@ -313,9 +347,14 @@
     var likeBtn = document.createElement('button');
     likeBtn.type = 'button';
     likeBtn.className = 'nc-act' + (it.liked ? ' on' : '');
-    likeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg><span>' + (it.likes || 0) + '</span>';
+    likeBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.4-8.8 10.6-8.8 10.6S3.2 14 3.2 8.6a4.6 4.6 0 0 1 8.8-1.7 4.6 4.6 0 0 1 8.8 1.7z"></path></svg><span class="p-like-n' + ((it.likes || 0) > 0 ? ' p-like-num' : '') + '"' + ((it.likes || 0) > 0 ? ' title="شوف مين عمل لايك"' : '') + '>' + ((it.likes || 0) > 0 ? String(it.likes) : 'إعجاب') + '</span>';
     likeBtn.addEventListener('click', function (ev) {
       ev.stopPropagation(); ev.preventDefault();
+      /* دوسة على الرقم = ليستة اللي عملوا لايك (زي البروفايل) */
+      var tgt = ev.target && ev.target.closest ? ev.target.closest('.p-like-num') : null;
+      if (tgt && pid) {
+        if (window.RepairLikers && window.RepairLikers.open) { window.RepairLikers.open(pid, it.likes || 0); return; }
+      }
       if (!ME) { alert('سجّل دخول عشان تعمل لايك.'); return; }
       if (!pid) return;
       var on = likeBtn.classList.contains('on');
@@ -324,9 +363,15 @@
         likeBtn.disabled = false;
         if (!ok) return;
         likeBtn.classList.toggle('on', !on);
-        var n = Number(likeBtn.querySelector('span').textContent) || 0;
-        likeBtn.querySelector('span').textContent = String(on ? Math.max(0, n - 1) : n + 1);
-        it.liked = !on; it.likes = on ? Math.max(0, n - 1) : n + 1;
+        var n = Number(it.likes || 0) || 0;
+        var nn = on ? Math.max(0, n - 1) : n + 1;
+        it.liked = !on; it.likes = nn;
+        var sp = likeBtn.querySelector('.p-like-n');
+        if (sp) {
+          sp.textContent = nn > 0 ? String(nn) : 'إعجاب';
+          sp.className = 'p-like-n' + (nn > 0 ? ' p-like-num' : '');
+          sp.title = nn > 0 ? 'شوف مين عمل لايك' : '';
+        }
       };
       var c = sb();
       if (!c) return;
@@ -343,12 +388,71 @@
       toggleComments(card, it);
     });
 
+    /* صور اللي عملوا لايك جنب الزرار (زي الفيسبوك) */
+    var crowd = document.createElement('div');
+    crowd.className = 'nc-crowd';
+    if (pid && (it.likes || 0) > 0) {
+      foot.appendChild(crowd);
+      (CROWD_WAIT[String(pid)] = CROWD_WAIT[String(pid)] || []).push(function (rows) {
+        fillCrowd(crowd, rows, it.likes || 0, pid);
+      });
+      askCrowd(pid);
+    } else {
+      crowd.style.display = 'none';
+      foot.appendChild(crowd);
+    }
+
     foot.appendChild(likeBtn);
     foot.appendChild(cmtBtn);
     if (!pid) likeBtn.style.display = 'none';
   }
 
   function sb() { try { return supabaseClient; } catch (e) { return null; } }
+
+  /* ===== صور اللي عملوا لايك ===== */
+  var CROWD_WAIT = {}, CROWD_IDS = [], CROWD_T = null;
+  function arNum(n) { return String(n); }
+  function askCrowd(pid) {
+    if (!pid) return;
+    if (CROWD_IDS.indexOf(pid) < 0) CROWD_IDS.push(pid);
+    if (CROWD_T) clearTimeout(CROWD_T);
+    CROWD_T = setTimeout(flushCrowd, 140);
+  }
+  function flushCrowd() {
+    CROWD_T = null;
+    var ids = CROWD_IDS.slice(0, 40);
+    CROWD_IDS = [];
+    var c = sb();
+    if (!ids.length || !c) return;
+    c.from('post_likers').select('post_id,user_id,full_name,avatar_url')
+      .in('post_id', ids).order('created_at', { ascending: false }).limit(400)
+      .then(function (r) {
+        if (!r || r.error || !r.data) return;
+        var by = {};
+        r.data.forEach(function (x) { var k = String(x.post_id); (by[k] = by[k] || []).push(x); });
+        Object.keys(by).forEach(function (k) { (CROWD_WAIT[k] || []).forEach(function (fn) { fn(by[k]); }); });
+      }, function () {});
+  }
+  function fillCrowd(box, rows, total, pid) {
+    if (!box) return;
+    rows = (rows || []).slice(0, 2);
+    total = Number(total) || rows.length;
+    if (!total) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    var inner = '';
+    rows.forEach(function (x) {
+      var nm = String((x && x.full_name) || 'مستخدم').trim();
+      var url = String((x && x.avatar_url) || '').replace(/"/g, '%22');
+      inner += '<i class="nc-crowd-a">' + (url ? '<img src="' + url + '" alt="">' : (nm.charAt(0) || '؟')) + '</i>';
+    });
+    var extra = total - rows.length;
+    var lbl = extra === 1 ? 'وآخر' : (extra > 1 ? 'و' + arNum(extra) + ' آخرون' : '');
+    box.innerHTML = '<span class="nc-crowd-av">' + inner + '</span>' + (lbl ? '<span class="nc-crowd-t">' + lbl + '</span>' : '');
+    box.onclick = function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      if (window.RepairLikers && window.RepairLikers.open) window.RepairLikers.open(pid, total);
+    };
+  }
 
   /* التعليقات تفتح تحت البوست نفسه (inline) — من غير أي نافذة */
   function toggleComments(card, it) {
