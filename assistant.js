@@ -17,6 +17,7 @@
   var DEMO = !!window.ASSISTANT_DEMO;
 
   var token = null;
+  var me = null;            // معرّف المستخدم المسجّل — الزائر ممنوع يستخدم المساعد
   var busy = false;
   var greeted = false;
   var offFlag = false;
@@ -128,7 +129,9 @@
     '.ai-sh{position:fixed;inset:0;z-index:9450;background:rgba(20,10,40,.52);display:flex;align-items:flex-end;justify-content:center}',
     '.ai-sh .ai-sh-b{width:100%;max-width:440px;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;box-shadow:0 -12px 40px rgba(20,10,40,.28)}',
     '.ai-sh .ai-sh-t{font-size:12.5px;font-weight:800;color:#6B5B8F;text-align:center;margin-bottom:2px}',
-    '.ai-sh button{width:100%;border:1px solid #E4D8FB;background:#fff;border-radius:12px;padding:13px;font-family:inherit;font-size:14.5px;font-weight:800;color:#3F1676;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}',
+    '.ai-sh button{width:100%;min-height:52px;height:52px;border:1px solid #E4D8FB;background:#fff;border-radius:12px;padding:0 14px;font-family:inherit;font-size:14.5px;font-weight:800;color:#3F1676;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1}',
+    '.ai-sh button svg{width:20px;height:20px;flex:0 0 20px;display:block}',
+    '.ai-sh button span{line-height:1;white-space:nowrap}',
     '.ai-sh button.pri{background:#3F1676;color:#fff;border-color:#3F1676}',
     '.ai-sh button.ai-sh-x{background:#F7F3FF;color:#6B5B8F;border-color:#EFEAF9;font-size:13.5px}'
   ].join('');
@@ -150,10 +153,10 @@
   var V = { body: null, chips: null, input: null, send: null, quota: null, thumb: null, cam: null };
 
   var SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.6L18 9l-4.4 1.4L12 15l-1.6-4.6L6 9l4.4-1.4z"></path><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>';
-  var CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h1.7l1-1.6A1.5 1.5 0 0 1 9.5 4.7h5a1.5 1.5 0 0 1 1.3.7l1 1.6h1.7A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"></path><circle cx="12" cy="13" r="3.2"></circle></svg>';
+  var CAM = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h1.7l1-1.6A1.5 1.5 0 0 1 9.5 4.7h5a1.5 1.5 0 0 1 1.3.7l1 1.6h1.7A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"></path><circle cx="12" cy="13" r="3.2"></circle></svg>';
   var SENDICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5"></path><path d="M11 6l-6 6 6 6"></path></svg>';
   var PINICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>';
-  var GALICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><circle cx="8.5" cy="10" r="1.6"></circle><path d="M4 17l4.5-4.5 3 3L15 11l5 5"></path></svg>';
+  var GALICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><circle cx="8.5" cy="10" r="1.6"></circle><path d="M4 17l4.5-4.5 3 3L15 11l5 5"></path></svg>';
 
   function markup(closeLabel) {
     return '<div class="ai-head">' +
@@ -244,6 +247,55 @@
     document.body.appendChild(galPick);
   }
 
+  /* الجلسة: هل فيه مستخدم مسجّل؟ (الزائر ممنوع يسأل المساعد) */
+  function ensureSession() {
+    return new Promise(function (res) {
+      try {
+        if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) { res(null); return; }
+        supabaseClient.auth.getSession().then(function (r) {
+          var sess = r && r.data ? r.data.session : null;
+          me = sess && sess.user ? sess.user.id : null;
+          if (sess && sess.access_token) token = sess.access_token;
+          res(me);
+        }, function () { res(null); });
+      } catch (e) { res(null); }
+    });
+  }
+
+  function signupUrl() {
+    var next = '';
+    try {
+      next = location.pathname.split('/').pop() + location.search + location.hash;
+    } catch (e) { next = ''; }
+    if (!next) next = 'index.html';
+    return 'signup.html?next=' + encodeURIComponent(next);
+  }
+
+  /* رسالة الزائر: لازم حساب الأول */
+  function showSignupPrompt() {
+    try { localStorage.setItem('repair_ai_pending', (V.input && V.input.value || '').trim()); } catch (e) {}
+    var box = el('div', 'ai-msg');
+    box.appendChild(el('div', null, 'لازم تعمل حساب الأول عشان تقدر تسأل المساعد.'));
+    var cta = el('div', 'ai-cta');
+    var a = el('a', null, 'سجل الآن');
+    a.href = signupUrl();
+    cta.appendChild(a);
+    box.appendChild(cta);
+    addBot(box);
+    pushMsg('assistant', 'لازم تعمل حساب الأول عشان تقدر تسأل المساعد.');
+    setTimeout(scroll, 120);
+  }
+
+  function restorePending() {
+    try {
+      var pend = localStorage.getItem('repair_ai_pending');
+      if (pend) {
+        localStorage.removeItem('repair_ai_pending');
+        if (V.input && !V.input.value) V.input.value = pend;
+      }
+    } catch (e) {}
+  }
+
   /* ------------------------------------------------------------------ */
   /*  الصور                                                             */
   /* ------------------------------------------------------------------ */
@@ -253,6 +305,11 @@
   function pickImage() {
     if (busy) return;
     if (!camShot && !galPick) return;
+    if (!me) {
+      ensureSession().then(function (u) { if (u) { try { openCamSheet(); } catch (e) {} } else showSignupPrompt(); },
+        function () { showSignupPrompt(); });
+      return;
+    }
     try { openCamSheet(); } catch (e) {}
   }
 
@@ -776,6 +833,18 @@
     var text = (V.input.value || '').trim();
     if (!text && !pendingImage) { V.input.focus(); return; }
 
+    /* الزائر: مفيش إرسال — رسالة + زرار تسجيل، والسؤال بيفضل محفوظ */
+    if (!me) {
+      ensureSession().then(function (u) {
+        if (u) doSend(text);
+        else showSignupPrompt();
+      }, function () { showSignupPrompt(); });
+      return;
+    }
+    doSend(text);
+  }
+
+  function doSend(text) {
     var img = pendingImage;
     var shown = text || 'شوف الصورة دي';
 
@@ -851,6 +920,12 @@
       clearTimeout(guard);
       if (!r.ok || !r.d || r.d.ok === false) {
         var code = (r.d && r.d.code) || '';
+        if (code === 'auth_required' || r.status === 401) {
+          showSignupPrompt();
+          busy = false; V.send.disabled = false;
+          if (t && t.parentNode) t.parentNode.removeChild(t);
+          return;
+        }
         if (code === 'bad_image') {
           done({ refused: true, message: (r.d && r.d.message) || 'الصورة كبيرة أوي. صغّرها وجرّب تاني.' });
         } else if (code === 'limit' || r.status === 429) {
@@ -898,6 +973,7 @@
   function open() {
     if (fullEl) return;
     restoreHistory();
+    restorePending();
     panel.classList.add('on');
     document.documentElement.classList.add('ai-open');
     refreshQuota();
@@ -912,6 +988,13 @@
   /* محادثة كاملة (صفحة الرسائل) */
   function openChat() {
     if (fullEl) return;
+    if (!me) {
+      ensureSession().then(function (u) {
+        if (u) openChat();
+        else location.href = 'signup.html?next=' + encodeURIComponent('messages.html');
+      }, function () { location.href = 'signup.html?next=' + encodeURIComponent('messages.html'); });
+      return;
+    }
     css();
     close();
     fullEl = document.createElement('div');
@@ -922,6 +1005,7 @@
     var bubbleV = V;
     V = wire(fullEl, closeChat);
     restoreHistory();
+    restorePending();
     refreshQuota();
     setTimeout(function () { try { V.input.focus(); } catch (e) {} }, 60);
     fullEl.__bubble = bubbleV;
@@ -961,9 +1045,7 @@
       build();
       loadStore();          // بتنضّف الأقدم من 24 ساعة
       if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
-        supabaseClient.auth.getSession().then(function (s) {
-          token = s && s.data && s.data.session ? s.data.session.access_token : null;
-        }, function () {});
+        ensureSession();
         supabaseClient.from('site_content').select('value').eq('key', 'ai_compare_on').limit(1).then(function (r) {
           if (!r.error && r.data && r.data.length && String(r.data[0].value) === '0') {
             offFlag = true;
