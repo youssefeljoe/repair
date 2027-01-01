@@ -5787,8 +5787,20 @@ document.addEventListener('click', function (e) {
           link: p && p.profile_id ? ('profile-posts.html?id=' + encodeURIComponent(p.profile_id)) : 'offers.html' };
       }
 
+      /* نوع المنشور: «العمل» بيظهر في البروفايل بس، مش في الأخبار (زي news.html) */
+      var pids = posts.map(function (p) { return p && p.id; }).filter(Boolean);
+      var kindsP = pids.length
+        ? c.from('post_kinds').select('post_id,kind').in('post_id', pids.slice(0, 200)).then(function (kr) {
+            var m = {};
+            ((kr && !kr.error && kr.data) || []).forEach(function (x) { m[String(x.post_id)] = String(x.kind || 'post'); });
+            return m;
+          }, function () { return {}; })
+        : Promise.resolve({});
+
+      return kindsP.then(function (kinds) {
       var items = [], mirrored = {};
       posts.forEach(function (p) {
+        if (kinds[String(p.id)] === 'work') return;      /* الأعمال مش في الأخبار */
         var o = p.offer_id ? offById[String(p.offer_id)] : null;
         if (o) { mirrored[String(o.id)] = true; items.push(offerItem(o, p)); return; }
         function profLink(role, uid, pid) {
@@ -5820,6 +5832,7 @@ document.addEventListener('click', function (e) {
       });
       writeCache(out);
       paint(out);
+      });
     }, function () { sec.hidden = true; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
