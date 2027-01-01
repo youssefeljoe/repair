@@ -688,7 +688,8 @@ html,body{max-width:100%;overflow-x:hidden;}
       box.appendChild(row);
 
       var vr = vrfRoleOf(c);
-      if (vr && window.vrfPaint) { try { window.vrfPaint(nm, vr, 'sm', false); } catch (e) {} }
+      if (vr && window.vrfBadgePaint) { try { window.vrfBadgePaint(nm, c.other, vr, true); } catch (e) {} }
+      else if (vr && window.vrfPaint) { try { window.vrfPaint(nm, vr, 'sm', false); } catch (e) {} }
     });
 
     if (!shown) {
@@ -749,7 +750,8 @@ html,body{max-width:100%;overflow-x:hidden;}
     var head = $('thName');
     head.textContent = c.name || 'محادثة';
     var rr = vrfRoleOf(c);
-    if (rr && window.vrfPaint) { try { window.vrfPaint(head, rr, 'sm', false); } catch (e) {} }
+    if (rr && window.vrfBadgePaint) { try { window.vrfBadgePaint(head, c.other, rr, true); } catch (e) {} }
+    else if (rr && window.vrfPaint) { try { window.vrfPaint(head, rr, 'sm', false); } catch (e) {} }
     head.setAttribute('href', (c.role === 'technician' ? 'tech-profile.html?id=' : 'user-profile.html?id=') + encodeURIComponent(c.other));
 
     var sub = roleLabel(c.role);

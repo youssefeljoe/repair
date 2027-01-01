@@ -94,17 +94,20 @@
     '.ai-inrow{display:flex;gap:7px;align-items:flex-end}',
     '.ai-in{flex:1;min-width:0;border:1.5px solid #E4DBF7;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;color:#241D36;background:#FBF9FF;resize:none;max-height:88px;line-height:1.6}',
     '.ai-in:focus{outline:none;border-color:#3F1676;background:#fff}',
-    '.ai-wrapin{position:relative;flex:1;min-width:0;display:flex;align-items:center}',
-    '.ai-wrapin .ai-in{width:100%;padding-left:44px}',
-    '.ai-send{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:9px;border:0;background:#3F1676;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}',
     '.ai-send:disabled{opacity:.45}',
-    '.ai-inrow .ai-mic,.ai-inrow .ai-cam{width:40px;height:40px;border-radius:50%;border:1.5px solid #E4DBF7;background:#fff;color:#3F1676;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;align-self:center}',
+    '.ai-inrow .ai-pill{display:flex;align-items:center;gap:6px;flex:1;min-width:0;border:1.5px solid #E4DBF7;background:#FBF9FF;border-radius:24px;padding:4px 6px}',
+    '.ai-inrow .ai-pill .ai-in{border:0;background:transparent;padding:9px 6px;flex:1;min-width:0;width:100%;max-height:88px}',
+    '.ai-inrow .ai-pill .ai-in:focus{outline:none;border:0;background:transparent}',
+    '.ai-inrow .ai-mic,.ai-inrow .ai-cam{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#3F1676;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}',
+    '.ai-inrow .ai-mic.on{background:#3F1676;color:#fff;animation:ai-pulse 1.1s ease-in-out infinite}',
+    '.ai-inrow .ai-send{position:static;transform:none;width:34px;height:34px;border-radius:50%;background:#3F1676;color:#fff;display:none}',
+    '.ai-inrow .ai-send.on{display:flex}',
     '.ai-inrow .ai-mic.on{background:#3F1676;border-color:#3F1676;color:#fff;animation:ai-pulse 1.1s ease-in-out infinite}',
     '@keyframes ai-pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,22,118,.40)}50%{box-shadow:0 0 0 8px rgba(63,22,118,0)}}',
     '.ai-send{flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:none;background:#3F1676;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}',
     '.ai-send:disabled{opacity:.5;cursor:default}',
     '.ai-send svg{width:18px;height:18px}',
-    '.ai-cam{flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:1.5px solid #E4DBF7;background:#fff;color:#3F1676;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '.ai-inrow .ai-pill .ai-cam{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#3F1676;cursor:pointer;display:flex;align-items:center;justify-content:center}',
     '.ai-cam svg{width:19px;height:19px}',
     '.ai-thumb{display:none;align-items:center;gap:8px;margin-bottom:7px;background:#F7F3FF;border:1px solid #E4D8FB;border-radius:12px;padding:6px 8px}',
     '.ai-thumb.on{display:flex}',
@@ -178,12 +181,12 @@
       '<div class="ai-foot">' +
         '<div class="ai-thumb"><img alt=""><span></span><button type="button" aria-label="شيل الصورة">×</button></div>' +
         '<div class="ai-inrow">' +
-          '<button type="button" class="ai-cam" aria-label="ابعت صورة">' + CAM + '</button>' +
-          '<div class="ai-wrapin">' +
+          '<div class="ai-pill">' +
             '<textarea class="ai-in" rows="1" placeholder="اكتب مشكلتك…" maxlength="300"></textarea>' +
+            '<button type="button" class="ai-mic" aria-label="اتكلم" style="display:none">' + MIC + '</button>' +
+            '<button type="button" class="ai-cam" aria-label="ابعت صورة">' + CAM + '</button>' +
             '<button type="button" class="ai-send" aria-label="إرسال">' + SENDICON + '</button>' +
           '</div>' +
-          '<button type="button" class="ai-mic" aria-label="اتكلم" style="display:none">' + MIC + '</button>' +
         '</div>' +
         '<div class="ai-quota"></div>' +
         '<div class="ai-note">المساعد بيرد على مشاكل البيت والصيانة بس · بيفضل فاكر المحادثة 24 ساعة</div>' +
@@ -203,6 +206,9 @@
     };
     root.querySelector('.ai-x').addEventListener('click', onClose);
     v.send.addEventListener('click', send);
+    v.input.addEventListener('input', function () {
+      try { v.send.classList.toggle('on', !!String(v.input.value || '').trim()); } catch (e) {}
+    });
     try { V = v; initVoice(); } catch (e) {}
     v.cam.addEventListener('click', pickImage);
     v.thumb.querySelector('button').addEventListener('click', clearImage);
@@ -980,6 +986,7 @@ function el(tag, cls, text) {
     if (busy) return;
     var text = (V.input.value || '').trim();
     if (!text && !pendingImage) { V.input.focus(); return; }
+    try { if (V.send) V.send.classList.toggle('on', false); } catch (e) {}
 
     /* الزائر: مفيش إرسال — رسالة + زرار تسجيل، والسؤال بيفضل محفوظ */
     if (!me) {

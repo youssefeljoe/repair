@@ -3168,7 +3168,8 @@ var GOVS = {"القاهرة": ["مدينة نصر","مصر الجديدة","ال
       left.textContent = f.label;
       if (f.kind === 'tech') {
         var fRole = window.vrfRoleFor ? window.vrfRoleFor(f.uid, f.role || '') : (f.role || '');
-        if (fRole && window.vrfPaint) window.vrfPaint(left, fRole, 'sm');
+        if (window.vrfBadgePaint && f.uid) window.vrfBadgePaint(left, f.uid, fRole, true);
+        else if (fRole && window.vrfPaint) window.vrfPaint(left, fRole, 'sm');
       }
 
       var right = document.createElement('small');
@@ -3903,8 +3904,14 @@ function pickOther() {
       el.title = MY_UID ? 'افتح بروفايل العميل' : '';
       var avEl = el.parentNode ? el.parentNode.parentNode.querySelector('.of-av') : null;
       if (avEl && avEl.getAttribute('data-cid') === cid) paintAvatar(avEl, info && info.avatar, name);
-      var role = (info && info.verified) ? ((window.vrfRoleFor ? window.vrfRoleFor(cid, 'customer') : 'customer')) : '';
-      try { if (window.vrfPaint) window.vrfPaint(t, role, 'sm'); } catch (e) {}
+      /* الدور من السيرفر (users_badge_types + جدول الفنيين) مش تخمين محلي:
+         الفني اللي بيطلب كعميل لازم يطلع بعلامة الفني. */
+      var vok = !!(info && info.verified);
+      var role = vok ? ((window.vrfRoleFor ? window.vrfRoleFor(cid, 'customer') : 'customer')) : '';
+      try {
+        if (window.vrfBadgePaint) window.vrfBadgePaint(t, cid, vok ? 'customer' : '', vok);
+        else if (window.vrfPaint) window.vrfPaint(t, role, 'sm');
+      } catch (e) {}
     }
   }
 
@@ -4402,8 +4409,11 @@ function pickOther() {
       nline.appendChild(nk);
       nline.appendChild(nv);
       mBody.insertBefore(nline, mBody.firstChild);
-      if (window.vrfPaint) {
-        var cRole = window.vrfRoleFor ? window.vrfRoleFor(cid, (info && info.verified) ? 'customer' : '') : ((info && info.verified) ? 'customer' : '');
+      var cvok = !!(info && info.verified);
+      if (window.vrfBadgePaint) {
+        window.vrfBadgePaint(nv, cid, cvok ? 'customer' : '', cvok);
+      } else if (window.vrfPaint) {
+        var cRole = window.vrfRoleFor ? window.vrfRoleFor(cid, cvok ? 'customer' : '') : (cvok ? 'customer' : '');
         window.vrfPaint(nv, cRole, 'sm');
       }
       if (info && info.avatar) {

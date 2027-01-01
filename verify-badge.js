@@ -117,6 +117,25 @@
     parts: 'تاجر قطع غيار'
   };
 
+  /* أسماء الدور بتيجي من مصادر مختلفة (الدالة في السيرفر، جدول الفنيين،
+     الصفحة نفسها). بنوحّدها هنا مرة واحدة عشان أي اسم زي technician أو centre
+     يترسم بالشكل الصح بدل ما يختفي أو يطلع بعلم غلط. */
+  var ROLE_ALIAS = {
+    technician: 'tech', tech_free: 'tech', free_tech: 'tech', freelance: 'tech',
+    freelancer: 'tech', freelancetech: 'tech', technician_free: 'tech',
+    center_technician: 'center_tech', centertech: 'center_tech', affiliated_tech: 'center_tech',
+    centre: 'center', markaz: 'center',
+    merchant: 'parts', store: 'parts', seller: 'parts', trader: 'parts',
+    client: 'customer', user: 'customer',
+    owner: 'admin', moderator: 'admin', management: 'admin'
+  };
+  window.vrfNormRole = function (role) {
+    var s = String(role == null ? '' : role).trim().toLowerCase();
+    if (!s) return '';
+    if (window.VRF_ROLE_NAMES[s]) return s;
+    return ROLE_ALIAS[s] || '';
+  };
+
   // أسماء الشكل والألوان المسموحة — نفس القوايم اللي في لوحة الأدمن
   window.VRF_SHAPES = ['scallop', 'ring', 'circle', 'shield', 'pill', 'hex'];
   window.VRF_COLORS = [
@@ -131,7 +150,7 @@
   var STYLE = null;   // { role: {shape,color,filled} } من الجدول
 
   window.vrfSpec = function (role) {
-    var r = String(role || '');
+    var r = window.vrfNormRole(role) || String(role || '');
     if (STYLE && STYLE[r]) return STYLE[r];
     if (DEFAULT_STYLE[r]) return DEFAULT_STYLE[r];
     // دور جديد مش معروف: ختم بنفسجي (زي الفني الحر)
@@ -147,6 +166,7 @@
   }
 
   window.vrfRoleSvg = function (role, withWord, onDark) {
+    role = window.vrfNormRole(role) || role;
     if (!role || !window.VRF_ROLE_NAMES[role]) return '';
     var spec = window.vrfSpec(role);
     var name = window.VRF_ROLE_NAMES[role] || '';
@@ -170,6 +190,7 @@
 
   // نداء من غير دور معروف = مفيش علامة (عشان ما تظهرش علامة في أي مكان بالغلط)
   function knownRole(role) {
+    role = window.vrfNormRole(role) || role;
     return typeof role === 'string' && role !== '' && !!window.VRF_ROLE_NAMES[role];
   }
 
@@ -180,6 +201,7 @@
   };
 
   window.vrfChip = function (withWord, role, size, onDark) {
+    role = window.vrfNormRole(role) || role;
     var s = document.createElement('span');
     if (!knownRole(role)) { s.className = 'vrf-empty'; return s; }
     s.className = 'vrf' + (withWord ? ' with-word' : '') + (size === 'sm' ? ' sm' : '') + (onDark ? ' on-dark' : '');
@@ -267,7 +289,7 @@
     /* نوع الحساب الحقيقي من السيرفر (users_badge_types) بيغلب أي تخمين محلي:
        إدارة > مركز > فني > عميل */
     try { if (k && typeof BTYPE !== 'undefined' && BTYPE[k]) return BTYPE[k]; } catch (e) {}
-    return fallbackRole || '';
+    return window.vrfNormRole(fallbackRole) || fallbackRole || '';
   };
 
   window.vrfApplyStaff = function (ids, repaint) {
@@ -276,17 +298,65 @@
     });
   };
 
-  /* ===== نوع حساب صاحب التعليق =====
-     الشارة بتترسم من نوع الحساب الحقيقي (إدارة / مركز / فني / عميل) اللي
-     بترجّعه دالة users_badge_types في سوبابيز — مرة واحدة لكل اللي على الشاشة. */
-  var BTYPE = {}, BTYPE_ASKED = {}, BTYPE_WAIT = {}, BTYPE_IDS = [], BTYPE_T = null;
+  /* ===== نوع الحساب الحقيقي =====
+     الشارة بتترسم من نوع الحساب (إدارة / مركز / فني / عميل) اللي بترجّعه دالة
+     users_badge_types في سوبابيز، وبنكمّلها بجدول الفنيين العام (public_techs)
+     لأن الدالة ساعات مابتلاقيش صف الفني (صف بـ user_id فاضي أو لسه مش مفعّل)
+     فبترجّع «عميل» — وده اللي كان بيخلي الفني يطلع بعلامة العميل.
+     السؤال مرة واحدة لكل اللي على الشاشة، والرد بيتخزن ١٠ دقايق في المتصفح
+     عشان الصفحة تفتح بالعلامة الصح من غير ما تستنى. */
+  var BTYPE = {}, BTYPE_MISS = {}, BTYPE_WAIT = {}, BTYPE_IDS = [], BTYPE_T = null;
+  var BTYPE_KEY = 'repair_btype_v2';
+  var BTYPE_TTL = 10 * 60 * 1000;
+
+  (function readBtypeCache() {
+    try {
+      var raw = localStorage.getItem(BTYPE_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || !o.at || (Date.now() - o.at) > BTYPE_TTL || !o.map) return;
+      for (var k in o.map) { if (o.map[k]) BTYPE[k] = window.vrfNormRole(o.map[k]) || 'customer'; }
+    } catch (e) {}
+  })();
+
+  function writeBtypeCache() {
+    try { localStorage.setItem(BTYPE_KEY, JSON.stringify({ at: Date.now(), map: BTYPE })); } catch (e) {}
+  }
 
   window.vrfBadgeFor = function (uid, fallback) {
     var k = String(uid || '');
-    if (!k) return fallback || '';
-    var base = BTYPE[k] || fallback || '';
+    var fb = window.vrfNormRole(fallback) || fallback || '';
+    if (!k) return fb;
+    var base = BTYPE[k] || fb;
     try { return window.vrfRoleFor(k, base) || base; } catch (e) { return base; }
   };
+
+  /* بيعيد رسم شارة واحدة في مكانها (من غير ما يشيلها ويحطها تاني) */
+  function paintChip(n, role) {
+    if (!n || !window.VRF_ROLE_NAMES[role]) return;
+    n.setAttribute('data-vrf-role', role);
+    n.innerHTML = window.vrfRoleSvg(role, (n.className || '').indexOf('with-word') >= 0, n.getAttribute('data-vrf-dark') === '1');
+    n.removeAttribute('data-vrf-guess');
+  }
+
+  function repaintUid(k) {
+    if (!k || !BTYPE[k]) return;
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll('.vrf[data-vrf-uid]'), function (n) {
+        if (n.getAttribute('data-vrf-uid') === k) paintChip(n, BTYPE[k]);
+      });
+    } catch (e) {}
+  }
+
+  /* أي شارة اترسمت بالتخمين قبل ما الرد يوصل بتتصحّح كلها مرة واحدة */
+  function repaintGuesses() {
+    try {
+      Array.prototype.forEach.call(document.querySelectorAll('.vrf[data-vrf-guess="1"]'), function (n) {
+        var k = n.getAttribute('data-vrf-uid') || '';
+        if (k && BTYPE[k]) paintChip(n, BTYPE[k]);
+      });
+    } catch (e) {}
+  }
 
   function btypeFlush() {
     BTYPE_T = null;
@@ -294,26 +364,59 @@
     BTYPE_IDS = [];
     var c = pickSb();
     if (!ids.length || !c || !c.rpc) return;
+    var answered = false;
     c.rpc('users_badge_types', { p_ids: ids }).then(function (r) {
       if (!r || r.error || !r.data) return;
+      answered = true;
       r.data.forEach(function (x) {
         var k = String((x && (x.user_id || x.users_badge_types)) || '');
         if (!k) return;
-        BTYPE[k] = String(x.badge_type || 'customer');
-        (BTYPE_WAIT[k] || []).forEach(function (n) {
-          try { window.vrfPaint(n, window.vrfBadgeFor(k, 'customer'), 'sm'); } catch (e) {}
-        });
-        BTYPE_WAIT[k] = [];
+        BTYPE[k] = window.vrfNormRole(x.badge_type) || 'customer';
       });
+      /* تكملة من جدول الفنيين العام: لو الدالة قالت «عميل» والحساب عنده صف فني
+         فالفني هو الصح (الفني اللي بيطلب كعميل بيفضل بعلامة الفني). */
+      var p = null;
+      try {
+        p = c.from('public_techs').select('user_id,center_id,verified').in('user_id', ids)
+          .then(function (t) {
+            ((t && !t.error && t.data) || []).forEach(function (row) {
+              var k = String((row && row.user_id) || '');
+              if (!k) return;
+              if (!BTYPE[k] || BTYPE[k] === 'customer') BTYPE[k] = row.center_id ? 'center_tech' : 'tech';
+            });
+          }, function () {});
+      } catch (e) {}
+      return p;
+    }).then(function () {
+      writeBtypeCache();
+      ids.forEach(function (k) {
+        if (BTYPE[k]) { repaintUid(k); BTYPE_WAIT[k] = []; }
+        else if (answered) { BTYPE_MISS[k] = 1; }
+      });
+      repaintGuesses();
     }, function () {});
   }
 
-  window.vrfBadgePaint = function (node, uid, fallback) {
+  /* vrfBadgePaint(node, uid, fallback, isVerified)
+     isVerified === false → مفيش علامة خالص (والتخمين مابيتسجّلش عشان مايتحوّلش
+     لعلامة بعد كده بالغلط). isVerified فاضية → بنعتبر فيه توثيق لو فيه دور. */
+  window.vrfBadgePaint = function (node, uid, fallback, isVerified) {
     if (!node) return;
     var k = String(uid || '');
-    try { window.vrfPaint(node, window.vrfBadgeFor(k, fallback), 'sm'); } catch (e) {}
-    if (!k || BTYPE[k] || BTYPE_ASKED[k]) return;
-    BTYPE_ASKED[k] = true;
+    var fb = window.vrfNormRole(fallback) || fallback || '';
+    var ok = (isVerified === true) || (isVerified === undefined && !!fb);
+    if (!ok) {
+      try { var o = node.querySelector ? node.querySelector('.vrf') : null; if (o) o.remove(); } catch (e) {}
+      return;
+    }
+    try { window.vrfPaint(node, window.vrfBadgeFor(k, fb), 'sm'); } catch (e) {}
+    var chip = node.querySelector ? node.querySelector('.vrf') : null;
+    if (chip) {
+      if (k) chip.setAttribute('data-vrf-uid', k);
+      if (k && !BTYPE[k]) chip.setAttribute('data-vrf-guess', '1');
+      else chip.removeAttribute('data-vrf-guess');
+    }
+    if (!k || BTYPE[k] || BTYPE_MISS[k]) return;
     (BTYPE_WAIT[k] = BTYPE_WAIT[k] || []).push(node);
     if (BTYPE_IDS.indexOf(k) < 0) BTYPE_IDS.push(k);
     if (BTYPE_T) clearTimeout(BTYPE_T);
@@ -330,6 +433,7 @@
   window.vrfPaint = function (node, role, size, onDark) {
     if (!node) return;
     if (!inScope(node)) return;
+    role = window.vrfNormRole(role) || role;
     var old = node.querySelector ? node.querySelector('.vrf') : null;
     if (!role || !window.VRF_ROLE_NAMES[role]) { if (old) old.remove(); return; }
     if (old) old.remove();
@@ -360,6 +464,8 @@
   }
   window.vrfClearCache = function () {
     try { localStorage.removeItem(KEY); } catch (e) {}
+    try { localStorage.removeItem(BTYPE_KEY); } catch (e) {}
+    BTYPE = {}; BTYPE_MISS = {};
     STYLE = null;
   };
 

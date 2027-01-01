@@ -886,8 +886,11 @@
     try {
       if (r.verified === true && typeof window.vrfPaint === 'function') {
         var role = String(r.role_tok || 'customer');
-        if (window.vrfRoleFor) { try { role = window.vrfRoleFor(String(r.user_id), role) || role; } catch (e) {} }
-        window.vrfPaint(w, role, 'sm');
+        if (window.vrfBadgePaint) { try { window.vrfBadgePaint(w, r.user_id, role, true); } catch (e) {} }
+        else {
+          if (window.vrfRoleFor) { try { role = window.vrfRoleFor(String(r.user_id), role) || role; } catch (e) {} }
+          window.vrfPaint(w, role, 'sm');
+        }
       }
     } catch (e) {}
 
