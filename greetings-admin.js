@@ -121,6 +121,11 @@
         '<h3>تحية الصباح</h3>' +
         '<p class="cn-hint">بتوصل للناس باسمهم الأول. اختار الأيام اللي تحب تتبعت فيها، ومحدش بياخد تحيتين في نفس اليوم.</p>' +
         '<label class="gt-row"><input type="checkbox" id="gtGreetOn"> التحية شغّالة</label>' +
+        '<label for="gtMyName">اسمك إنت في التحية</label>' +
+        '<input type="text" id="gtMyName" maxlength="40" placeholder="مثال: يوسف">' +
+        '<p class="cn-hint" style="margin:6px 0 0">لو سيبته فاضي، بناخد أول كلمة من اسم حسابك. الحساب اللي اسمه REPAIR (أو اسم الموقع) مش بيتسمّى، فالتحية تتبعت من غيره: «صباح الخير».</p>' +
+        '<div class="gt-btns"><button type="button" class="gt-mini" id="gtMyNameSave">حفظ الاسم</button></div>' +
+        '<div class="msg" id="gtMyNameMsg"></div>' +
         '<label>أيام الأسبوع</label>' +
         '<div class="gt-days" id="gtDays"></div>' +
         '<label for="gtGreetHour">وقت الإرسال (بتوقيت القاهرة)</label>' +
@@ -251,6 +256,12 @@
     el('gtTechOn').checked = s.tech_enabled !== false;
     el('gtTechHour').value = String(s.tech_hour == null ? 9 : s.tech_hour);
     el('gtTechText').value = s.tech_text || 'في طلب جديد قريب منك في تخصصك';
+
+    el('gtMyName').value = data.my_name || '';
+    if (data.my_profile_name) {
+      el('gtMyName').placeholder = 'من البروفايل: ' + data.my_profile_name;
+    }
+    SAMPLE = data.my_name || data.my_profile_name || data.sample_name || SAMPLE;
 
     el('gtGreetOn').checked = s.greet_enabled !== false;
     el('gtGreetHour').value = String(s.greet_hour == null ? 8 : s.greet_hour);
@@ -413,6 +424,16 @@
         greet_days: days,
         greet_text: el('gtGreetText').value.trim() || 'صباح الخير يا {name}'
       }, 'gtGreetMsg');
+    });
+
+    el('gtMyNameSave').addEventListener('click', function () {
+      var c = sb();
+      if (!c) return;
+      c.rpc('greet_name_set', { p_name: el('gtMyName').value.trim() }).then(function (r) {
+        if (r && r.error) { say('gtMyNameMsg', 'مش اتحفظ: ' + r.error.message, true); return; }
+        apply(r.data);
+        say('gtMyNameMsg', 'اتحفظ');
+      }).catch(function () { say('gtMyNameMsg', 'مش اتحفظ — جرّب تاني.', true); });
     });
 
     el('gtOccSave').addEventListener('click', saveOccasion);
