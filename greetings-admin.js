@@ -105,12 +105,12 @@
       /* --- إشعار الطلبات --- */
       '<div class="cn-box">' +
         '<h3>إشعار «طلب قريب منك» للفنيين</h3>' +
-        '<p class="cn-hint">بيتبعت للفني مرة واحدة في اليوم، وبس لو في طلب مفتوح في تخصصه ومحافظته. الطلب الواحد مش بيتبعتله مرتين، والفني مش بياخد أكتر من إشعار واحد في اليوم.</p>' +
+        '<p class="cn-hint">بيتبعت للفني مرة واحدة في اليوم، وبس لو في طلب مفتوح في تخصصه ومحافظته. الطلب الواحد مش بيتبعتله مرتين، والفني مش بياخد أكتر من إشعار واحد في اليوم. {name} بيتحوّل لاسم الفني الأول، ولو مالوش اسم الجملة بتتبعت من غيره.</p>' +
         '<label class="gt-row"><input type="checkbox" id="gtTechOn"> الإشعار شغّال</label>' +
         '<label for="gtTechHour">وقت الإرسال (بتوقيت القاهرة)</label>' +
         '<select id="gtTechHour" class="nt-sel">' + hourOptions(9) + '</select>' +
         '<label for="gtTechText">نص الإشعار</label>' +
-        '<input type="text" id="gtTechText" maxlength="140" value="في طلب جديد قريب منك في تخصصك">' +
+        '<input type="text" id="gtTechText" maxlength="140" value={name}، في شغل جديد قريب منك في تخصصك 👌 افتح ساحة الطلبات وشوف">' +
         '<div class="gt-phone" id="gtTechPrev"></div>' +
         '<button type="button" class="cn-save" id="gtTechSave">حفظ</button>' +
         '<div class="msg" id="gtTechMsg"></div>' +
@@ -179,7 +179,10 @@
 
   function paintPreview() {
     var t = el('gtTechPrev');
-    if (t) t.innerHTML = previewHTML('REPAIR', el('gtTechText').value || 'في طلب جديد قريب منك في تخصصك');
+    if (t) {
+      var techTxt = String(el('gtTechText').value || '').split('{name}').join(SAMPLE);
+      t.innerHTML = previewHTML('REPAIR', techTxt || '{name}، في شغل جديد قريب منك في تخصصك 👌 افتح ساحة الطلبات وشوف');
+    }
 
     var g = el('gtGreetPrev');
     if (g) {
@@ -255,7 +258,7 @@
 
     el('gtTechOn').checked = s.tech_enabled !== false;
     el('gtTechHour').value = String(s.tech_hour == null ? 9 : s.tech_hour);
-    el('gtTechText').value = s.tech_text || 'في طلب جديد قريب منك في تخصصك';
+    el('gtTechText').value = s.tech_text || '{name}، في شغل جديد قريب منك في تخصصك 👌 افتح ساحة الطلبات وشوف';
 
     el('gtMyName').value = data.my_name || '';
     if (data.my_profile_name) {
@@ -408,7 +411,7 @@
       save({
         tech_enabled: el('gtTechOn').checked,
         tech_hour: parseInt(el('gtTechHour').value, 10),
-        tech_text: el('gtTechText').value.trim() || 'في طلب جديد قريب منك في تخصصك'
+        tech_text: el('gtTechText').value.trim() || '{name}، في شغل جديد قريب منك في تخصصك 👌 افتح ساحة الطلبات وشوف'
       }, 'gtTechMsg');
     });
 
