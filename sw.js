@@ -8,7 +8,7 @@
    ينزّل نسخة جديدة بدل القديمة.
    ============================================================ */
 
-const VERSION = 'repair-2027-01-01-10';   /* خلي الاسم بيبدأ بـ repair- */
+const VERSION = 'repair-2027-01-01-11';   /* خلي الاسم بيبدأ بـ repair- */
 const CACHE_NAME = VERSION;
 
 /* مفتاح البوش العام (نفس اللي في push.js) — بيتحط بعد ما تعمل المفاتيح */
@@ -32,6 +32,7 @@ const PRECACHE = [
   './technician.html',
   './technician.js',
   './order-privacy.js',
+  './order-location.js',
   './offer-requests.js',
   './technicians.html',
   './technicians-list.js',

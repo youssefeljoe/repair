@@ -231,6 +231,66 @@ function blockIfNotOpen(id) {
   return true;
 }
 
+
+/* =====================================================================
+   المسافة والوقت المتوقع للوصول (من غير أي API بمفتاح)
+   - موقع الفني الحالي من المتصفح (مرة واحدة، وبيتخزن للجلسة).
+   - المسار من OSRM العام (مجاني، من غير مفتاح). لو مش متاح:
+     خط مستقيم × ١.٣ كتقدير، مع كلمة «تقديري».
+   ===================================================================== */
+var TECH_POS = null, TECH_POS_P = null;
+
+function techPos() {
+  if (TECH_POS) return Promise.resolve(TECH_POS);
+  if (TECH_POS_P) return TECH_POS_P;
+  TECH_POS_P = new Promise(function (res) {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(function (p) {
+      TECH_POS = { lat: p.coords.latitude, lng: p.coords.longitude };
+      res(TECH_POS);
+    }, function () { res(null); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 });
+  });
+  return TECH_POS_P;
+}
+
+function straightKm(a, b) {
+  var R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  var la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
+  var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function arNum(n) {
+  try { return Number(n).toLocaleString('ar-EG'); } catch (e) { return String(n); }
+}
+
+function paintRouteInfo(lat, lng, el) {
+  if (!el) return;
+  el.textContent = 'بنحسب المسافة…';
+  techPos().then(function (pos) {
+    if (!pos) {
+      el.textContent = 'افتح المسار لجوجل مابس — المسافة تتحسب من موقعك';
+      return;
+    }
+    var dest = { lat: lat, lng: lng };
+    var url = 'https://router.project-osrm.org/route/v1/driving/' +
+      pos.lng + ',' + pos.lat + ';' + lng + ',' + lat + '?overview=false';
+    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      var rt = d && d.routes && d.routes[0];
+      if (!rt || !rt.distance) throw new Error('no route');
+      var km = rt.distance / 1000;
+      var mins = Math.max(1, Math.round(rt.duration / 60));
+      el.textContent = arNum(km.toFixed(1)) + ' كم · حوالي ' + arNum(mins) + ' دقيقة';
+    }).catch(function () {
+      /* تقدير بالخط المستقيم لو خدمة المسار مش متاحة */
+      var km = straightKm(pos, dest) * 1.3;
+      var mins = Math.max(1, Math.round(km / 30 * 60));
+      el.textContent = 'حوالي ' + arNum(km.toFixed(1)) + ' كم (تقديري) · ' + arNum(mins) + ' دقيقة';
+    });
+  });
+}
+
 function miniBtn(text, cls, onClick) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -351,6 +411,16 @@ function buildCard(req, withAccept, userId) {
     lv.appendChild(la);
     locRow.appendChild(lk); locRow.appendChild(lv);
     card.appendChild(locRow);
+
+    /* المسافة والوقت المتوقع — قبل ما يفتح جوجل مابس */
+    var rtRow = document.createElement('div');
+    rtRow.className = 'card-row';
+    var rk = document.createElement('span'); rk.className = 'k'; rk.textContent = 'المسافة';
+    var rv = document.createElement('span'); rv.className = 'v';
+    rv.style.cssText = 'font-weight:800;color:#3F1676';
+    rtRow.appendChild(rk); rtRow.appendChild(rv);
+    card.appendChild(rtRow);
+    paintRouteInfo(Number(req.lat), Number(req.lng), rv);
   }
 
   const ph = photoEl(req.image_url);
