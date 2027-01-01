@@ -94,6 +94,12 @@
     '.ai-inrow{display:flex;gap:7px;align-items:flex-end}',
     '.ai-in{flex:1;min-width:0;border:1.5px solid #E4DBF7;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;color:#241D36;background:#FBF9FF;resize:none;max-height:88px;line-height:1.6}',
     '.ai-in:focus{outline:none;border-color:#3F1676;background:#fff}',
+    '.ai-wrapin{position:relative;flex:1;min-width:0;display:flex;align-items:center}',
+    '.ai-wrapin .ai-in{width:100%;padding-left:44px}',
+    '.ai-send{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:9px;border:0;background:#3F1676;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}',
+    '.ai-send:disabled{opacity:.45}',
+    '.ai-mic.on{background:#3F1676;border-color:#3F1676;color:#fff;animation:ai-pulse 1.2s ease-in-out infinite}',
+    '@keyframes ai-pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,22,118,.35)}50%{box-shadow:0 0 0 7px rgba(63,22,118,0)}}',
     '.ai-send{flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:none;background:#3F1676;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}',
     '.ai-send:disabled{opacity:.5;cursor:default}',
     '.ai-send svg{width:18px;height:18px}',
@@ -171,9 +177,11 @@
         '<div class="ai-thumb"><img alt=""><span></span><button type="button" aria-label="شيل الصورة">×</button></div>' +
         '<div class="ai-inrow">' +
           '<button type="button" class="ai-cam" aria-label="ابعت صورة">' + CAM + '</button>' +
+          '<div class="ai-wrapin">' +
+            '<textarea class="ai-in" rows="1" placeholder="اكتب مشكلتك…" maxlength="300"></textarea>' +
+            '<button type="button" class="ai-send" aria-label="إرسال">' + SENDICON + '</button>' +
+          '</div>' +
           '<button type="button" class="ai-mic" aria-label="اتكلم" style="display:none">' + MIC + '</button>' +
-          '<textarea class="ai-in" rows="1" placeholder="اكتب مشكلتك…" maxlength="300"></textarea>' +
-          '<button type="button" class="ai-send" aria-label="إرسال">' + SENDICON + '</button>' +
         '</div>' +
         '<div class="ai-quota"></div>' +
         '<div class="ai-note">المساعد بيرد على مشاكل البيت والصيانة بس · بيفضل فاكر المحادثة 24 ساعة</div>' +
@@ -604,7 +612,7 @@ function el(tag, cls, text) {
       var msg = (ans && ans.message) || 'أنا مساعد REPAIR — بساعد في مشاكل البيت والصيانة، فمش هقدر أساعدك في ده.';
       addText(msg);
       pushMsg('assistant', msg);
-      setChips(['عندي تسريب مياه', 'التكييف مش بيبرد', 'الغسالة بتعمل صوت']);
+      setChips([]);
       return;
     }
 
@@ -664,7 +672,7 @@ function el(tag, cls, text) {
       hasCard = true;
     }
 
-    setChips(hasCard ? [] : (ans.service ? ['السعر كام تقريبًا؟'] : []));
+    setChips(hasCard ? [] : chipsFrom(ans));
     requestAnimationFrame(scroll);
     setTimeout(scroll, 140);
   }
@@ -865,35 +873,43 @@ function el(tag, cls, text) {
     if (!SR || !V.mic) return;
     V.mic.style.display = '';
     var rec = null, listening = false, said = '';
+
+    function setListening(on) {
+      listening = on;
+      V.mic.classList.toggle('on', on);
+      V.mic.setAttribute('aria-label', on ? 'اوقف' : 'اتكلم');
+    }
+
+    function finish() {
+      var t = String(said || '').replace(/\s+/g, ' ').trim();
+      said = '';
+      if (!t || busy) return;
+      V.input.value = t;
+      send();
+    }
+
     V.mic.addEventListener('click', function () {
       if (listening) { try { rec.stop(); } catch (e) {} return; }
       try {
         rec = new SR();
         rec.lang = 'ar-EG';
-        rec.interimResults = true;
-        rec.continuous = false;
+        rec.interimResults = false;
+        rec.continuous = false; /* بيوقف لوحده لما تسكت، وبعدها يبعت */
         said = '';
-        listening = true;
-        V.mic.classList.add('on');
-        V.mic.style.color = '#C2410C';
         rec.onresult = function (ev) {
-          var t = '';
-          for (var i = ev.resultIndex; i < ev.results.length; i++) t += ev.results[i][0].transcript;
-          said = t;
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) said += ' ' + ev.results[i][0].transcript;
+          }
         };
-        rec.onerror = function () { listening = false; V.mic.classList.remove('on'); V.mic.style.color = ''; };
+        rec.onerror = function () { setListening(false); };
         rec.onend = function () {
-          listening = false;
-          V.mic.classList.remove('on');
-          V.mic.style.color = '';
-          var t = String(said || '').replace(/\s+/g, ' ').trim();
-          if (!t || busy) return;
-          V.input.value = t;
-          send();
+          setListening(false);
+          finish();
         };
         rec.start();
+        setListening(true);
       } catch (e) {
-        listening = false;
+        setListening(false);
         V.mic.style.display = 'none';
       }
     });
@@ -939,7 +955,7 @@ function el(tag, cls, text) {
         var line = 'التكلفة التقديرية: ' + pr + '.\nالسعر النهائي بيتحدد بعد الفحص، على حسب العطل وقطع الغيار.';
         addText(line);
         pushMsg('assistant', line, { price: pr });
-        setChips(['أبعت الطلب؟', 'فيه حاجة تانية أعملها؟']);
+        setChips(['أبعت الطلب؟']);
         setTimeout(scroll, 150);
         return;
       }
@@ -1029,7 +1045,7 @@ function el(tag, cls, text) {
     var arr = loadStore();
     if (!arr.length) {
       addText('أهلاً بيك، قوللي المشكلة اللي في البيت وأنا أقولك الخدمة المناسبة وأجهّزلك طلب فني لو حبيت.');
-      setChips(['عندي تسريب مياه في الحمام', 'التكييف مش بيبرد', 'الغسالة بتعمل صوت']);
+      setChips([]);
       greeted = true;
       return;
     }
