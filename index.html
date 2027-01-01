@@ -2412,7 +2412,7 @@ html[data-home-layout="c"] .num span { font-size: 10px; }
                                     key: 'offer:' + r.id + ':' + (r.offered_at || ''),
                                     kind: 'new',
                                     title: 'المركز وجّهلك طلب — ' + (r.device_type || 'صيانة'),
-                                    sub: (r.governorate || '') + (r.problem ? ' · ' + (window.OP ? OP.plain(String(r.problem)) : String(r.problem)).slice(0, 50) : ''),
+                                    sub: (r.governorate || '') + (r.problem ? ' · ' + String(r.problem).slice(0, 50) : ''),
                                     meta: (r.offered_at ? new Date(r.offered_at).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'موجّه ليك'),
                                     onClick: function () { window.location.href = 'technician.html'; }
                                 });
@@ -3718,7 +3718,7 @@ function pickOther() {
     body.appendChild(nm);
 
     var bits = [];
-    if (r.problem) bits.push(window.OP ? OP.plain(String(r.problem)) : String(r.problem));
+    if (r.problem) bits.push(String(r.problem));
     var area = r.governorate || '';
     if (area) bits.push(area);
     bits.push(ago(r.created_at));
@@ -4361,15 +4361,14 @@ function pickOther() {
       : ([r.governorate, r.city].filter(Boolean).join(' - ') || '—');
     var lines = [
       ['الجهاز', r.device_type || '—'],
-      ['المشكلة', (window.OP ? OP.mask(r.problem || r.problem_description || '—') : esc(r.problem || r.problem_description || '—')), 'raw'],
+      ['المشكلة', r.problem || r.problem_description || '—'],
       ['المكان', area],
       ['وقت الطلب', ago(r.created_at) || '—'],
       ['الحالة', 'مفتوح ومستني فني']
     ];
     var html = '';
     lines.forEach(function (l) {
-      var val = (l[2] === 'raw') ? l[1] : esc(l[1]);
-      html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + val + '</b></div>';
+      html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>';
     });
     if (isMine(r)) {
       /* طلبك انت: مفيش زرار قبول — تابع طلبك من «طلباتي» */

@@ -79,12 +79,52 @@
     return out;
   }
 
-  function buttons(num) {
-    if (!canCall()) return '<span class="op-hint">رقم موبايل — بيتواصل عليه بعد القبول</span>';
+  /* نص رسالة واتساب الجاهزة (نص يوسف المعتمد).
+     {اسم} و{تخصص} بيتعبّوا من حساب الفني اللي بيدوس.
+     لو واحد منهم مش موجود، الجزء بتاعه بيتشال والجملة تفضل سليمة. */
+  var WA_TEXT = 'أهلاً، أنا {اسم} فني {تخصص} من REPAIR. وصلني طلبك وأنا جاهز أساعدك، تحب نتفق على ميعاد؟';
+  var WA_NAME = '';
+  var WA_SPEC = '';
+
+  function setWaText(t) { WA_TEXT = String(t == null ? '' : t); }
+
+  /* بيتنادى من صفحة الفني أول ما بياناته توصل */
+  function setWaIdentity(name, spec) {
+    WA_NAME = String(name || '').trim();
+    WA_SPEC = String(spec || '').split(/[،,\/|]+/)[0].trim();   /* أول تخصص بس */
+  }
+
+  function waMessage() {
+    var t = String(WA_TEXT || '');
+    var n = WA_NAME || String(window.__waName || '').trim();
+    var sp = WA_SPEC || String(window.__profileSpec || '').split(/[،,\/|]+/)[0].trim();
+    if (n && sp) return t.replace('{اسم}', n).replace('{تخصص}', sp);
+    if (n) return t.replace('أنا {اسم} فني {تخصص} من REPAIR', 'أنا {اسم} من REPAIR')
+                     .replace('{اسم}', n).replace(' فني {تخصص}', '');
+    if (sp) return t.replace('أنا {اسم} فني {تخصص} من REPAIR', 'أنا فني {تخصص} من REPAIR')
+                     .replace('{تخصص}', sp);
+    return t.replace('أنا {اسم} فني {تخصص} من REPAIR', 'أنا من REPAIR');
+  }
+
+  function waHref(num) {
+    var base = 'https://wa.me/' + num;
+    var t = String(waMessage() || '').trim();
+    return t ? (base + '?text=' + encodeURIComponent(t)) : base;
+  }
+
+  /* زراير واتساب/مكالمة لأي رقم تواصل (خانة الموبايل بس) */
+  function phoneButtons(raw) {
+    var num = intl(raw);
+    if (!num) return '';
     return '<span class="op-acts">' +
-      '<span class="op-act op-wa" role="button" tabindex="0" data-href="' + esc('https://wa.me/' + num) + '" data-new="1">واتساب</span>' +
+      '<span class="op-act op-wa" role="button" tabindex="0" data-href="' + esc(waHref(num)) + '" data-new="1">واتساب</span>' +
       '<span class="op-act op-call" role="button" tabindex="0" data-href="' + esc('tel:+' + num) + '">مكالمة</span>' +
       '</span>';
+  }
+
+  function buttons(num) {
+    if (!canCall()) return '<span class="op-hint">رقم موبايل — بيتواصل عليه بعد القبول</span>';
+    return phoneButtons(num);
   }
 
   /* نص عادي (جوه صفوف مش ممكن يبقى فيها زراير) */
@@ -177,6 +217,11 @@
   else wire();
 
   window.OP = {
+    phoneButtons: phoneButtons,
+    setWaText: setWaText,
+    setWaIdentity: setWaIdentity,
+    waMessage: waMessage,
+    waHref: waHref,
     mask: mask,
     plain: plain,
     hasPhone: hasPhone,

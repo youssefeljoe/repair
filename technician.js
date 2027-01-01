@@ -299,17 +299,13 @@ function buildCard(req, withAccept, userId) {
     phRow.className = 'card-row';
     var phK = document.createElement('span'); phK.className = 'k'; phK.textContent = 'الهاتف';
     var phV = document.createElement('span'); phV.className = 'v op-phone-row';
-    var intl = OP.intl(req.customer_phone);
-    phV.innerHTML = '<span class="op-acts">' +
-      '<span class="op-act op-wa" role="button" tabindex="0" data-href="https://wa.me/' + intl + '" data-new="1">واتساب</span>' +
-      '<span class="op-act op-call" role="button" tabindex="0" data-href="tel:+' + intl + '">مكالمة</span>' +
-      '</span>';
+    phV.innerHTML = OP.phoneButtons(req.customer_phone);
     phRow.appendChild(phK); phRow.appendChild(phV); card.appendChild(phRow);
   } else {
     card.appendChild(row('الهاتف', okNow ? '' : 'بيظهر بعد قبول الطلب'));
   }
   card.appendChild(row('الجهاز', req.device_type));
-  card.appendChild(row('العطل', window.OP ? OP.plain(cleanProblem(req)) : cleanProblem(req)));
+  card.appendChild(row('العطل', cleanProblem(req)));
   card.appendChild(row('العنوان', okNow ? (req.customer_address || '') : 'بيظهر بعد قبول الطلب'));
 
   const ph = photoEl(req.image_url);
@@ -790,6 +786,8 @@ async function ensurePush() {
     if (!t.error && t.data) {
       mySpec = t.data.specialty || '';
       myName = t.data.full_name || '';
+      /* اسم وتخصص الفني بيدخلوا في رسالة الواتساب الجاهزة */
+      try { if (window.OP) OP.setWaIdentity(myName, mySpec); } catch (e) {}
       myGov = t.data.governorate || '';
       myCity = t.data.city || '';
       myCenter = t.data.center_id ? String(t.data.center_id) : '';
