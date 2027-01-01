@@ -45,6 +45,7 @@
   .bell-btn:hover { border-color:#3F1676; }
 
   main { max-width:720px; margin:0 auto; padding:24px 16px 60px; }
+  @media (max-width:600px) { main { padding:16px 6px 60px; } }
   .card { background:#fff; border:1px solid #EFEAF9; border-radius:20px; box-shadow:0 6px 24px rgba(76,29,149,.07); padding:24px; }
   .top { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
   .avatar {
@@ -942,7 +943,9 @@
 <script src="branding.js" defer></script>
 
 <style id="tbPostsCss">
-#tbPostsSec{margin:18px auto 0;max-width:760px;padding:0 12px 6px}
+#tbPostsSec{margin:18px auto 0;max-width:760px;padding:0 6px 6px}
+@media (max-width:600px){#tbPostsSec{padding:0 0 6px;max-width:none;margin-inline:0}}
+@media (max-width:600px){.tb-feed .post{border-radius:14px}}
 #tbPostsSec h2.tb-posts-h{font-size:16px;font-weight:900;color:#3F1676;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 #tbPostsSec h2.tb-posts-h:after{content:"";width:30px;height:3px;border-radius:2px;background:linear-gradient(90deg,#FBBF24,#F97316)}
 #tbPostsFeed .post{background:#fff;border:1px solid #EFE7FB;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(40,16,90,.06)}
@@ -1856,7 +1859,7 @@
       '.tb-strip-sec{position:relative;margin:0 0 16px}' +
       '.tb-strip-h{font-size:15px;font-weight:900;color:#3F1676;margin:0 0 8px;display:flex;align-items:center;gap:8px}' +
       '.tb-strip-h:after{content:"";width:28px;height:3px;border-radius:2px;background:linear-gradient(90deg,#FBBF24,#F97316)}' +
-      '.tb-strip{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;' +
+      '.tb-strip{display:flex;flex-direction:row;direction:rtl;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;' +
       '-webkit-overflow-scrolling:touch;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x pan-y}' +
       '.tb-strip::-webkit-scrollbar{display:none}' +
       '.tb-strip > .post{flex:0 0 86%;max-width:360px;min-width:0;scroll-snap-align:start;margin:0}' +
@@ -1875,6 +1878,8 @@
     var sec = txt('div', 'tb-strip-sec');
     sec.appendChild(txt('h3', 'tb-strip-h', title));
     var vp = txt('div', 'tb-strip');
+    /* الاتجاه من اليمين للشمال زي الصفحة */
+    try { vp.setAttribute('dir', 'rtl'); } catch (e) {}
     var cards = [];
     items.forEach(function (it) { var el = make(it); cards.push(el); vp.appendChild(el); });
     sec.appendChild(vp);
@@ -1940,6 +1945,16 @@
             var o = p.offer_id ? offById[String(p.offer_id)] : null;
             items.push({ t: Date.parse(p.created_at) || 0, p: p, o: o });
           });
+          /* نوع المنشور (بوست / عمل) — الأعمال في شريط لوحدها */
+          var kindsP = (function () {
+            var ids = posts.map(function (p) { return p && p.id; }).filter(Boolean);
+            if (!ids.length || !sb) return Promise.resolve({});
+            return sb.from('post_kinds').select('post_id,kind').in('post_id', ids.slice(0, 200)).then(function (r) {
+              var m = {};
+              ((r && !r.error && r.data) || []).forEach(function (x) { m[String(x.post_id)] = String(x.kind || 'post'); });
+              return m;
+            }, function () { return {}; });
+          })();
           (offers || []).forEach(function (o) {
             if (mirrored[String(o.id)]) return;      /* متكرر — ظاهر خلاص كبوست */
             items.push({ t: Date.parse(o.created_at) || 0, o: o });
@@ -1967,13 +1982,22 @@
             eo.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
             host.appendChild(eo);
           }
-          /* ===== المنشورات تحتها ===== */
-          if (psts.length) {
-            strip(host, 'المنشورات', psts, function (it) { return postEl(it.p); });
-          } else {
-            host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
-            host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
-          }
+          /* ===== الأعمال (شريط أفقي) ===== */
+          var works = [], plain = [];
+          kindsP.then(function (kinds) {
+            psts.forEach(function (it) { (kinds[String(it.p.id)] === 'work' ? works : plain).push(it); });
+            if (works.length) {
+              strip(host, 'الأعمال', works, function (it) { return postEl(it.p); });
+            }
+            /* ===== المنشورات: لستة تحت بعضها بعرض الصفحة ===== */
+            if (plain.length) {
+              host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
+              plain.forEach(function (it) { host.appendChild(postEl(it.p)); });
+            } else {
+              host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
+              host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
+            }
+          });
         });
       });
     });
@@ -2024,7 +2048,7 @@
 </script>
 
 <script>
-  /* ===== نص طويل في البوست: أول ٣ سطور بس + «عرض التفاصيل» ===== */
+  /* ===== نص طويل في البوست: أول ٣ سطور بس + «عرض المزيد» ===== */
   (function () {
     var CSS = '.p-body.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}'
       + '.p-more{display:inline-block;background:none;border:0;padding:2px 0 8px;margin:0;color:#6D28D9;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;}'
@@ -2045,10 +2069,10 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'p-more';
-      btn.textContent = 'عرض التفاصيل';
+      btn.textContent = 'عرض المزيد';
       btn.addEventListener('click', function () {
         var closed = b.classList.toggle('is-clamped');
-        btn.textContent = closed ? 'عرض التفاصيل' : 'عرض أقل';
+        btn.textContent = closed ? 'عرض المزيد' : 'عرض أقل';
       });
       if (b.parentNode) b.parentNode.insertBefore(btn, b.nextSibling);
     }

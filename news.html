@@ -53,26 +53,40 @@
   .nc-who b { font-size:13.5px; color:#22153D; display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .nc-who small { font-size:9.5px; color:#8A83A3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .nc-body { font-size:13.5px; line-height:1.7; color:#2B1B4D; white-space:pre-wrap; word-break:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
-  .nc-img { width:100%; height:200px; border-radius:12px; display:block; object-fit:cover; }
+  .nc-body.open { display:block; -webkit-line-clamp:unset; }
+  .nc-body-off { margin-top:10px; }
+  .nc-img { width:100%; height:auto; max-height:none; border-radius:12px; display:block; object-fit:contain; background:#F8F6FE; }
   .nc-img-ph { display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#F3EDFF,#E7DCFB); color:#5B21B6; font-weight:800; font-size:26px; }
   .nc-foot { display:flex; align-items:center; gap:10px; font-size:12px; color:#6B6480; font-weight:700; }
-  .nc-act { display:flex; align-items:center; gap:6px; border:none; background:#F7F4FE; color:#5B21B6; font-family:inherit; font-size:12px; font-weight:800; border-radius:999px; padding:6px 12px; cursor:pointer; }
-  .nc-act.on { background:#6D28D9; color:#fff; }
-  .nc-act svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  .nc-act.on svg { fill:currentColor; }
-  .nc-cover .nc-act { background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.3); }
-  .nc-cover .nc-act.on { background:#fff; color:#6D28D9; }
-  .nc-comments { margin-top:12px; border-top:1px solid #EFEAF9; padding-top:10px; }
-  .nc-cm { display:flex; gap:8px; padding:7px 0; font-size:13px; color:#2B1B4D; }
-  .nc-cm b { color:#3F1676; font-size:12.5px; }
+  /* نفس زرار اللايك/التعليق في البروفايل بالظبط */
+  .nc-act { display:inline-flex; align-items:center; gap:6px; border:none; background:none; color:#6B6480; font-family:inherit; font-weight:800; font-size:12.5px; padding:7px 10px; border-radius:9px; cursor:pointer; }
+  .nc-act:hover { background:#F7F3FF; color:#3F1676; }
+  .nc-act.on { color:#3F1676; }
+  .nc-act svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .nc-act.on svg { fill:#3F1676; stroke:#3F1676; }
+  .nc-cover .nc-act { color:rgba(255,255,255,.92); }
+  .nc-cover .nc-act.on { color:#fff; }
+  .nc-cover .nc-act.on svg { fill:#fff; stroke:#fff; }
+  .nc-comments { margin-top:12px; border-top:1px solid #EFEAF9; padding-top:10px; display:flex; flex-direction:column; gap:10px; }
+  .nwc { display:flex; gap:9px; align-items:flex-start; }
+  .nwc-av { width:34px; height:34px; border-radius:50%; background:#F3EDFF; color:#3F1676; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; overflow:hidden; flex:0 0 34px; }
+  .nwc-av img { width:100%; height:100%; object-fit:cover; display:block; }
+  .nwc-main { flex:1; min-width:0; background:#F8F6FE; border:1px solid #EFEAF9; border-radius:14px; padding:8px 11px; }
+  .nwc-head { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .nwc-head b { font-size:12.5px; color:#22153D; display:flex; align-items:center; gap:4px; }
+  .nwc-tm { font-size:10.5px; color:#8A83A3; font-weight:700; }
+  .nwc-body { font-size:13px; color:#2B1B4D; line-height:1.65; margin-top:3px; white-space:pre-wrap; word-break:break-word; }
+  .nwc-reply { margin-inline-start:40px; }
+  .nwc-reply .nwc-av { width:28px; height:28px; flex-basis:28px; font-size:11px; }
+  .nwc-empty { font-size:12.5px; color:#8A83A3; padding:6px 0; }
   .nc-cm-in { display:flex; gap:8px; margin-top:8px; }
   .nc-cm-in input { flex:1; border:1px solid #E4DBF7; border-radius:10px; padding:9px 11px; font-family:inherit; font-size:13px; }
   .nc-cm-in button { border:none; background:#3F1676; color:#fff; border-radius:10px; padding:0 16px; font-family:inherit; font-weight:800; font-size:13px; cursor:pointer; }
   .nc-tag { font-size:11px; font-weight:800; color:#fff; background:#6D28D9; border-radius:999px; padding:1px 6px; flex:0 0 auto; }
   .nc-disc { position:absolute; background:#FBBF24; color:#4A1D00; font-size:11.5px; font-weight:900; border-radius:999px; padding:4px 10px; box-shadow:0 2px 8px rgba(0,0,0,.22); z-index:2; }
   /* غلاف العرض: الصورة/التدرّج وفوقه العنوان وشارة الخصم */
-  .news-card.is-offer { padding:0; border:none; background:#2E115E; box-shadow:0 10px 26px rgba(40,16,90,.18); }
-  .nc-cover { position:relative; width:100%; height:220px; border-radius:16px; overflow:hidden; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
+  .news-card.is-offer { background:#fff; }
+  .nc-cover { position:relative; width:100%; aspect-ratio:16/9; height:auto; border-radius:14px; overflow:hidden; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
   .nc-cover-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
   .nc-cover-ph { position:absolute; inset:0; background:linear-gradient(135deg,#3F1676 0%,#6D28D9 55%,#8E66EA 100%); }
   .nc-cover-ph:after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 22% 18%,rgba(255,255,255,.18),transparent 42%),radial-gradient(circle at 78% 82%,rgba(244,155,54,.22),transparent 46%); }
@@ -85,9 +99,13 @@
   .nc-cover .nc-av { width:30px; height:30px; border:2px solid #fff; background:#fff; color:#3F1676; box-shadow:0 2px 8px rgba(0,0,0,.35); opacity:1; }
   .nc-cover .nc-av img { width:100%; height:100%; object-fit:cover; display:block; border-radius:50%; }
   .nc-cover .nc-foot { color:rgba(255,255,255,.9); }
-  .nc-cover .nc-more { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); color:#fff; margin-top:2px; }
+  .nc-acts-row { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  .nc-big { flex:1; border:none; border-radius:12px; padding:11px; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; background:#3F1676; color:#fff; }
+  .nc-big-ghost { background:#F3EDFF; color:#3F1676; border:1px solid #E4D8FB; }
+  .nc-cmts { margin-top:10px; border-top:1px solid #F0EAFA; padding-top:10px; display:flex; flex-direction:column; gap:10px; }
+  .nc-cmts[hidden] { display:none; }
   .nc-title { font-size:15px; font-weight:800; color:#2B1B4D; line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-  .nc-more { display:block; margin-top:2px; font-size:12.5px; font-weight:800; color:#6D28D9; background:#F3EDFF; border-radius:999px; padding:8px 12px; text-align:center; }
+  .nc-more { display:inline-block; align-self:flex-start; margin:2px 0 0; padding:0; border:none; background:none; font-family:inherit; font-size:12.5px; font-weight:800; color:#6D28D9; cursor:pointer; }
   .news-card.is-offer { border-color:#E7D6FB; }
   .nc-who-link { cursor:pointer; border-radius:10px; }
   .nc-who-link:active { background:#F7F3FF; }
@@ -191,13 +209,14 @@
   }
 
   function card(it) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'news-card' + (it.kind === 'offer' ? ' is-offer' : '');
+    var b = document.createElement('div');
+    b.className = 'news-card' + (it.kind === 'offer' ? ' is-offer' : '');
     var name = it.name || 'مستخدم';
     var role = ROLE[String(it.role || '')] || '';
     var img = it.image || '';
     var av = it.avatar ? '<img src="' + esc(it.avatar) + '" alt="" loading="lazy">' : esc(String(name).trim().charAt(0) || '؟');
-    var tag = it.kind === 'offer' ? '<span class="nc-tag">عرض</span>' : '';
+    var tag = (it.kind === 'offer' || it.kindTag === 'offer') ? '<span class="nc-tag">عرض</span>' : '';
+
     if (it.kind === 'offer') {
       var cover = img
         ? '<img class="nc-cover-img" src="' + esc(img) + '" alt="" loading="lazy">'
@@ -210,21 +229,66 @@
             '<div class="nc-cover-title">' + esc(it.title || it.text) + '</div>' +
             '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
             '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span>' + tag + '</div>' +
-            '<div class="nc-foot"></div>' +
-            '<span class="nc-more">عرض التفاصيل</span>' +
           '</div>' +
-        '</div>';
+        '</div>' +
+        '<div class="nc-body nc-body-off" hidden>' + esc(it.text) + '</div>' +
+        '<div class="nc-acts-row"></div>' +
+        '<div class="nc-cmts" hidden></div>';
     } else {
       b.innerHTML =
-        (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">'
-             : '<span class="nc-img nc-img-ph" aria-hidden="true">' + esc(String(name).trim().charAt(0) || '؟') + '</span>') +
         '<div class="nc-head"><span class="nc-av">' + av + '</span>' +
         '<span class="nc-who"><b>' + esc(name) + '</b><small>' + (role ? role + ' · ' : '') + when(it.at) + '</small></span></div>' +
         '<div class="nc-body">' + esc(it.text) + '</div>' +
-        '<span class="nc-more" hidden>عرض التفاصيل</span>' +
-        '<div class="nc-foot"></div>';
+        '<span class="nc-more" hidden>عرض المزيد</span>' +
+        (img ? '<img class="nc-img" src="' + esc(img) + '" alt="" loading="lazy">' : '') +
+        '<div class="nc-acts-row"></div>' +
+        '<div class="nc-cmts" hidden></div>';
     }
+
     actsInto(b, it);
+
+    /* «عرض المزيد» للبوست العادي، «عرض تفاصيل» للعرض */
+    var more = b.querySelector('.nc-more');
+    var offBody = b.querySelector('.nc-body-off');
+    if (it.kind === 'offer') {
+      var offBtn = document.createElement('button');
+      offBtn.type = 'button'; offBtn.className = 'nc-more';
+      offBtn.textContent = 'عرض تفاصيل';
+      offBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        offBody.hidden = !offBody.hidden;
+        offBtn.textContent = offBody.hidden ? 'عرض تفاصيل' : 'عرض أقل';
+      });
+      var ordRow = b.querySelector('.nc-acts-row');
+      b.insertBefore(offBtn, ordRow);
+      var o1 = document.createElement('button');
+      o1.type = 'button'; o1.className = 'nc-big'; o1.textContent = 'طلب';
+      o1.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        try {
+          if (it.uid) { localStorage.setItem('repair_pref_tech_id', String(it.uid)); localStorage.setItem('repair_pref_tech', String(it.name || '')); }
+          localStorage.removeItem('repair_offer_ctx');
+        } catch (e) {}
+        location.href = 'order.html';
+      });
+      var o2 = document.createElement('button');
+      o2.type = 'button'; o2.className = 'nc-big nc-big-ghost'; o2.textContent = 'مراسلة';
+      o2.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        location.href = it.uid ? ('messages.html?c=' + encodeURIComponent(String(it.uid))) : 'index.html#contact';
+      });
+      ordRow.insertBefore(o2, ordRow.firstChild);
+      ordRow.insertBefore(o1, ordRow.firstChild);
+    } else if (more) {
+      more.textContent = 'عرض المزيد';
+      more.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var body = b.querySelector('.nc-body');
+        var open = body.classList.toggle('open');
+        more.textContent = open ? 'عرض أقل' : 'عرض المزيد';
+      });
+    }
+
     try {
       var nmEl = b.querySelector('.nc-who b');
       var smEl = b.querySelector('.nc-who small');
@@ -238,23 +302,12 @@
       setTimeout(paintRole, 1200);
       setTimeout(paintRole, 3200);
     } catch (e) {}
-    /* الاسم والصورة يودّوا لبروفايل صاحب البوست */
-    var who = b.querySelector('.nc-head');
-    if (who && it.profileLink) {
-      who.classList.add('nc-who-link');
-      who.setAttribute('role', 'link');
-      who.setAttribute('tabindex', '0');
-      var goProf = function (ev) { ev.stopPropagation(); ev.preventDefault(); location.href = it.profileLink; };
-      who.addEventListener('click', goProf);
-      who.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') goProf(ev); });
-    }
-    b.addEventListener('click', function () { open(it); });
     return b;
   }
 
   /* ===== لايك وتعليق من الفيد نفسه ===== */
   function actsInto(card, it) {
-    var foot = card.querySelector('.nc-foot');
+    var foot = card.querySelector('.nc-acts-row');
     if (!foot) return;
     var pid = it.postId || '';
     var likeBtn = document.createElement('button');
@@ -287,7 +340,7 @@
     cmtBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-3.9-.8L3 21l1.9-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"></path></svg><span>تعليقات ' + (it.comments || 0) + '</span>';
     cmtBtn.addEventListener('click', function (ev) {
       ev.stopPropagation(); ev.preventDefault();
-      open(it, true);
+      toggleComments(card, it);
     });
 
     foot.appendChild(likeBtn);
@@ -296,6 +349,21 @@
   }
 
   function sb() { try { return supabaseClient; } catch (e) { return null; } }
+
+  /* التعليقات تفتح تحت البوست نفسه (inline) — من غير أي نافذة */
+  function toggleComments(card, it) {
+    var box = card.querySelector('.nc-cmts');
+    if (!box) return;
+    var open = !box.hidden;
+    box.hidden = open;
+    if (open) return;
+    if (!box.getAttribute('data-ready')) {
+      box.setAttribute('data-ready', '1');
+      box.innerHTML = '<div class="nwc-empty">بنحمّل التعليقات…</div>';
+      loadCommentsInto(box, it);
+      wireComment(box, it);
+    }
+  }
 
   /* «عرض التفاصيل» تظهر بس لو النص مقطوع */
   function clampCheck(card) {
@@ -334,7 +402,7 @@
       box.innerHTML = head +
         '<div class="nc-body">' + esc(it.text) + '</div>' +
         (it.image ? '<img class="nc-img" src="' + esc(it.image) + '" alt="" style="margin-top:10px">' : '') +
-        (it.link ? '<a class="nw-go" href="' + esc(it.link) + '">شوف المنشور في البروفايل</a>' : '') + cmtHtml;
+        cmtHtml;
     }
     box.querySelector('.nw-close').addEventListener('click', function () { ov.classList.remove('on'); });
     var ob = box.querySelector('#nwOrder');
@@ -359,28 +427,97 @@
     }
   }
 
-  function loadComments(it) {
-    var box = document.getElementById('nwCmts');
-    var c = sb();
-    if (!box || !c) return;
-    c.from('public_post_comments').select('id,author_name,body,created_at').eq('post_id', it.postId)
-      .order('created_at', { ascending: true }).limit(100).then(function (r) {
-        var rows = (r && !r.error && r.data) || [];
-        if (!rows.length) { box.innerHTML = '<div class="nc-cm" style="color:#8A83A3">مفيش تعليقات لسه — كن أول واحد.</div>'; return; }
-        box.innerHTML = '';
-        rows.forEach(function (x) {
-          var d = document.createElement('div');
-          d.className = 'nc-cm';
-          d.innerHTML = '<b>' + esc(x.author_name || 'مستخدم') + ':</b> <span>' + esc(x.body || '') + '</span>';
-          box.appendChild(d);
-        });
-      }, function () { box.innerHTML = ''; });
+  function cmtNode(x) {
+    var row = document.createElement('div');
+    row.className = 'nwc';
+    var av = document.createElement('div');
+    av.className = 'nwc-av';
+    if (x.author_avatar) {
+      var im = document.createElement('img');
+      im.src = x.author_avatar; im.alt = ''; im.loading = 'lazy';
+      im.addEventListener('error', function () { av.textContent = String(x.author_name || '؟').trim().charAt(0); });
+      av.appendChild(im);
+    } else {
+      av.textContent = String(x.author_name || '؟').trim().charAt(0);
+    }
+    var main = document.createElement('div');
+    main.className = 'nwc-main';
+    var head = document.createElement('div');
+    head.className = 'nwc-head';
+    var nm = document.createElement('b');
+    nm.textContent = x.author_name || 'مستخدم';
+    head.appendChild(nm);
+    if (x.author_verified === true && x.author_id && window.vrfBadgePaint) {
+      try { window.vrfBadgePaint(nm, x.author_id, 'customer'); } catch (e) {}
+    }
+    var tm = document.createElement('span');
+    tm.className = 'nwc-tm';
+    tm.textContent = when(x.created_at);
+    head.appendChild(tm);
+    main.appendChild(head);
+    var body = document.createElement('div');
+    body.className = 'nwc-body';
+    body.textContent = x.body || '';
+    main.appendChild(body);
+    row.appendChild(av);
+    row.appendChild(main);
+    return row;
   }
 
-  function wireComment(it) {
-    var btn = document.getElementById('nwCmSend');
-    var inp = document.getElementById('nwCmInput');
-    if (!btn || !inp) return;
+  function loadCommentsInto(box, it) {
+    var c = sb();
+    if (!box || !c) return;
+    c.from('public_post_comments').select('id,author_id,author_name,author_avatar,author_verified,body,created_at')
+      .eq('post_id', it.postId).order('created_at', { ascending: true }).limit(200).then(function (r) {
+        var rows = (r && !r.error && r.data) || [];
+        return c.from('post_comments').select('id,parent_comment_id').eq('post_id', it.postId).limit(300).then(function (r2) {
+          var links = {};
+          ((r2 && !r2.error && r2.data) || []).forEach(function (x) { if (x && x.parent_comment_id) links[String(x.id)] = String(x.parent_comment_id); });
+          rows.forEach(function (x) { if (links[String(x.id)]) x.parent_comment_id = links[String(x.id)]; });
+          return rows;
+        }, function () { return rows; });
+      }, function () { return []; }).then(function (rows) {
+        if (!rows || !rows.length) {
+          box.innerHTML = '<div class="nwc-empty">مفيش تعليقات لسه — كن أول واحد.</div>';
+          wireComment(box, it);
+          return;
+        }
+        box.innerHTML = '';
+        /* التعليقات الأصلية الأول، والردود تحت كل تعليق بالترتيب (زي فيسبوك) */
+        var roots = [], kids = {};
+        rows.forEach(function (x) {
+          if (x.parent_comment_id) {
+            var k = String(x.parent_comment_id);
+            (kids[k] = kids[k] || []).push(x);
+          } else roots.push(x);
+        });
+        function paint(x, depth) {
+          var node = cmtNode(x);
+          if (depth > 0) node.classList.add('nwc-reply');
+          box.appendChild(node);
+          var list = kids[String(x.id)] || [];
+          list.forEach(function (k) { paint(k, depth + 1); });
+        }
+        roots.forEach(function (x) { paint(x, 0); });
+        /* ردود يتيمة (أبوها مش ظاهر) */
+        rows.forEach(function (x) {
+          if (x.parent_comment_id && !rows.some(function (y) { return String(y.id) === String(x.parent_comment_id); })) {
+            paint(x, 1);
+          }
+        });
+        /* خانة الكتابة تفضل موجودة في الآخر */
+        if (!box.querySelector('.nc-cm-in')) wireComment(box, it);
+      }, function () { box.innerHTML = ''; wireComment(box, it); });
+  }
+
+  function wireComment(box, it) {
+    if (box.querySelector('.nc-cm-in')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'nc-cm-in';
+    wrap.innerHTML = '<input type="text" placeholder="اكتب تعليق..."><button type="button">إرسال</button>';
+    box.appendChild(wrap);
+    var btn = wrap.querySelector('button');
+    var inp = wrap.querySelector('input');
     btn.addEventListener('click', function () {
       var tx = (inp.value || '').trim();
       if (!tx) return;
@@ -393,7 +530,7 @@
         if (r && r.error) { alert('التعليق مابعتش. جرّب تاني.'); return; }
         inp.value = '';
         it.comments = (it.comments || 0) + 1;
-        loadComments(it);
+        loadCommentsInto(box, it);
       }, function () { btn.disabled = false; });
     });
   }
@@ -464,10 +601,22 @@
       var offMap = {};
       offers.forEach(function (o) { offMap[String(o.id)] = o; });
 
+      /* نوع المنشور: العمل بيظهر في البروفايل بس، مش في الأخبار */
+      var pids = posts.map(function (p) { return p.id; });
+      var kindsP = pids.length
+        ? c.from('post_kinds').select('post_id,kind').in('post_id', pids.slice(0, 200)).then(function (kr) {
+            var m = {};
+            ((kr && !kr.error && kr.data) || []).forEach(function (x) { m[String(x.post_id)] = String(x.kind || 'post'); });
+            return m;
+          }, function () { return {}; })
+        : Promise.resolve({});
+
+      return kindsP.then(function (kinds) {
       var batch = [];
       posts.forEach(function (p) {
         if (seen[p.id]) return;
         seen[p.id] = 1;
+        if (kinds[String(p.id)] === 'work') return;   /* الأعمال مش في الأخبار */
         var img = firstImage(p.media);
         var link = profLink(p.author_role, p.author_id, p.profile_id);
         var o = p.offer_id ? offMap[String(p.offer_id)] : null;
@@ -484,7 +633,7 @@
           });
           return;
         }
-        batch.push({ kind: 'post', id: p.id, postId: p.id, uid: p.author_id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
+        batch.push({ kind: 'post', kindTag: kinds[String(p.id)] || 'post', id: p.id, postId: p.id, uid: p.author_id, name: p.author_name, role: p.author_role, avatar: p.author_avatar,
           verified: p.author_verified, text: p.body || '', image: img, likes: p.likes_count || 0, comments: p.comments_count || 0,
           at: p.created_at, offer_id: p.offer_id,
           profileLink: link, link: link });
@@ -514,6 +663,7 @@
       loader.hidden = posts.length < PAGE;
       if (posts.length < PAGE) done = true;
       loading = false;
+      });
     }, function () { loader.hidden = true; loading = false; if (!feed.children.length) emptyEl.hidden = false; });
   }
 

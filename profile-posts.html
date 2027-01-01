@@ -228,7 +228,8 @@ function devErr(e) {
         </div>
       </div>
       <div class="cmp-kinds" id="cmpKinds">
-        <button type="button" class="ck on" data-kind="post">بوست عادي</button>
+        <button type="button" class="ck on" data-kind="post">بوست</button>
+        <button type="button" class="ck" data-kind="work">عمل</button>
         <button type="button" class="ck" data-kind="offer">عرض</button>
       </div>
       <div id="offerFields" hidden>
@@ -366,7 +367,8 @@ function devErr(e) {
 <style id="tbFeedCss">
 /* ===== بوستات البروفايل: لايك · تعليق · كارت العرض ===== */
 .tb-feed { display: flex; flex-direction: column; gap: 14px; }
-.tb-feed .post { background: #fff; border: 1px solid #EDE7FB; border-radius: 16px; padding: 14px; margin: 0; box-shadow: 0 6px 18px rgba(76,29,149,.05); }
+.tb-feed > .post { width: 100%; max-width: none; box-sizing: border-box; }
+.tb-feed .post { background: #fff; border: 1px solid #EDE7FB; border-radius: 16px; padding: 14px; margin: 0; box-shadow: 0 6px 18px rgba(76,29,149,.05); width: 100%; max-width: none; box-sizing: border-box; }
 .tb-feed .p-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .tb-feed .p-av { width: 40px; height: 40px; border-radius: 50%; background: #F3EDFF; color: #3F1676; display: flex; align-items: center; justify-content: center; font-weight: 800; overflow: hidden; flex: 0 0 auto; }
 .tb-feed .p-av img { width: 100%; height: 100%; object-fit: cover; }
@@ -1259,7 +1261,7 @@ function devErr(e) {
       '.tb-strip-sec{position:relative;margin:0 0 16px}' +
       '.tb-strip-h{font-size:15px;font-weight:900;color:#3F1676;margin:0 0 8px;display:flex;align-items:center;gap:8px}' +
       '.tb-strip-h:after{content:"";width:28px;height:3px;border-radius:2px;background:linear-gradient(90deg,#FBBF24,#F97316)}' +
-      '.tb-strip{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;' +
+      '.tb-strip{display:flex;flex-direction:row;direction:rtl;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;' +
       '-webkit-overflow-scrolling:touch;padding:2px 2px 12px;scrollbar-width:none;touch-action:pan-x pan-y}' +
       '.tb-strip::-webkit-scrollbar{display:none}' +
       '.tb-strip > .post{flex:0 0 86%;max-width:360px;min-width:0;scroll-snap-align:start;margin:0}' +
@@ -1278,6 +1280,8 @@ function devErr(e) {
     var sec = txt('div', 'tb-strip-sec');
     sec.appendChild(txt('h3', 'tb-strip-h', title));
     var vp = txt('div', 'tb-strip');
+    /* الاتجاه من اليمين للشمال زي الصفحة */
+    try { vp.setAttribute('dir', 'rtl'); } catch (e) {}
     var cards = [];
     items.forEach(function (it) { var el = make(it); cards.push(el); vp.appendChild(el); });
     sec.appendChild(vp);
@@ -1343,6 +1347,16 @@ function devErr(e) {
             var o = p.offer_id ? offById[String(p.offer_id)] : null;
             items.push({ t: Date.parse(p.created_at) || 0, p: p, o: o });
           });
+          /* نوع المنشور (بوست / عمل) — الأعمال في شريط لوحدها */
+          var kindsP = (function () {
+            var ids = posts.map(function (p) { return p && p.id; }).filter(Boolean);
+            if (!ids.length || !sb) return Promise.resolve({});
+            return sb.from('post_kinds').select('post_id,kind').in('post_id', ids.slice(0, 200)).then(function (r) {
+              var m = {};
+              ((r && !r.error && r.data) || []).forEach(function (x) { m[String(x.post_id)] = String(x.kind || 'post'); });
+              return m;
+            }, function () { return {}; });
+          })();
           (offers || []).forEach(function (o) {
             if (mirrored[String(o.id)]) return;      /* متكرر — ظاهر خلاص كبوست */
             items.push({ t: Date.parse(o.created_at) || 0, o: o });
@@ -1358,7 +1372,7 @@ function devErr(e) {
             host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
             return;
           }
-          /* العروض: شريط أفقي بيتقلب · المنشورات: لستة عادية فوق-تحت */
+          /* العروض: شريط أفقي · الأعمال: شريط أفقي · المنشورات: لستة فوق-تحت */
           var offs = items.filter(function (it) { return !!it.o; });
           var psts = items.filter(function (it) { return !it.o; });
           /* ===== العروض فوق ===== */
@@ -1370,13 +1384,22 @@ function devErr(e) {
             eo.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
             host.appendChild(eo);
           }
-          /* ===== المنشورات تحتها ===== */
-          if (psts.length) {
-            strip(host, 'المنشورات', psts, function (it) { return postEl(it.p); });
-          } else {
-            host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
-            host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
-          }
+          /* ===== الأعمال (شريط أفقي) ===== */
+          var works = [], plain = [];
+          kindsP.then(function (kinds) {
+            psts.forEach(function (it) { (kinds[String(it.p.id)] === 'work' ? works : plain).push(it); });
+            if (works.length) {
+              strip(host, 'الأعمال', works, function (it) { return postEl(it.p); });
+            }
+            /* ===== المنشورات تحتها ===== */
+            if (plain.length) {
+              host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
+              plain.forEach(function (it) { host.appendChild(postEl(it.p)); });
+            } else {
+              host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
+              host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
+            }
+          });
         });
       });
     });
@@ -1522,14 +1545,17 @@ function devErr(e) {
   var kindBtns = document.querySelectorAll('#cmpKinds .ck');
   [].forEach.call(kindBtns, function (b) {
     b.addEventListener('click', function () {
-      kind = b.getAttribute('data-kind') === 'offer' ? 'offer' : 'post';
+      var dk = b.getAttribute('data-kind');
+      kind = (dk === 'offer' || dk === 'work') ? dk : 'post';
       [].forEach.call(kindBtns, function (x) { x.classList.toggle('on', x === b); });
       document.getElementById('offerFields').hidden = (kind !== 'offer');
       document.getElementById('composerBox').querySelector('.composer').classList.toggle('offer-mode', kind === 'offer');
       var ta = document.getElementById('postBody');
       ta.placeholder = kind === 'offer'
         ? 'اكتب تفاصيل العرض… من غير أرقام تليفون أو لينكات'
-        : 'اكتب حاجة… نص، صورة، أو ملف';
+        : (kind === 'work'
+            ? 'اكتب وصف العمل… هيتنشر في بروفايلك بس'
+            : 'اكتب حاجة… نص، صورة، أو ملف');
       note('');
     });
   });
@@ -1786,8 +1812,15 @@ function devErr(e) {
       }
       var row = { author_id: me.id, body: body, media: media };
       if (myProfile && myProfile.tech) row.author_role = 'technician';
-      var ins = await sb.from('posts').insert([row]);
+      var ins = await sb.from('posts').insert([row]).select('id');
       if (ins && ins.error) throw ins.error;
+      /* نوع المنشور: بوست / عمل — العمل بيظهر في البروفايل بس */
+      try {
+        var newId = (ins && ins.data && ins.data[0] && ins.data[0].id) || '';
+        if (newId && kind && kind !== 'offer') {
+          await sb.from('post_kinds').insert([{ post_id: newId, kind: kind }]);
+        }
+      } catch (e) {}
       document.getElementById('postBody').value = '';
       picked = []; renderChips();
       note('تم النشر.');
@@ -1880,7 +1913,7 @@ function devErr(e) {
 </script>
 
 <script>
-  /* ===== نص طويل في البوست: أول ٣ سطور بس + «عرض التفاصيل» ===== */
+  /* ===== نص طويل في البوست: أول ٣ سطور بس + «عرض المزيد» ===== */
   (function () {
     var CSS = '.p-body.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}'
       + '.p-more{display:inline-block;background:none;border:0;padding:2px 0 8px;margin:0;color:#6D28D9;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;}'
@@ -1901,10 +1934,10 @@ function devErr(e) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'p-more';
-      btn.textContent = 'عرض التفاصيل';
+      btn.textContent = 'عرض المزيد';
       btn.addEventListener('click', function () {
         var closed = b.classList.toggle('is-clamped');
-        btn.textContent = closed ? 'عرض التفاصيل' : 'عرض أقل';
+        btn.textContent = closed ? 'عرض المزيد' : 'عرض أقل';
       });
       if (b.parentNode) b.parentNode.insertBefore(btn, b.nextSibling);
     }
