@@ -301,7 +301,7 @@
       <div class="loc-box" id="locBox">
         <button type="button" class="loc-btn" id="locPick">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
-          <span id="locBtnTxt">حدد موقعك على الخريطة</span>
+          <span id="locBtnTxt">ابعت موقعك</span>
           <small>اختياري — بيسهّل على الفني الوصول</small>
         </button>
         <div class="loc-done" id="locDone">
@@ -911,6 +911,29 @@
     if(dr.problem) document.getElementById('problem').value = dr.problem;
     if(ad) document.getElementById('customerAddress').value = ad;
     if(dr.service && !qs) pickService(dr.service);
+
+    /* الحقول الإضافية بتاعة الخدمة (الماركة/الموديل/نوع التحميل) */
+    try{
+      if(dr.brand){ var xb = document.getElementById('x_brand'); if(xb) xb.value = dr.brand; }
+      if(dr.model){ var xm = document.getElementById('x_model'); if(xm) xm.value = dr.model; }
+      if(dr.load){ var xl = document.getElementById('x_load'); if(xl) xl.value = dr.load; }
+    }catch(e){}
+
+    /* الموقع اللي المساعد خده في المحادثة */
+    if(dr.lat && dr.lng){
+      try{
+        var laEl = document.getElementById('orderLat');
+        var lnEl = document.getElementById('orderLng');
+        if(laEl && lnEl){
+          laEl.value = String(dr.lat);
+          lnEl.value = String(dr.lng);
+          var lb = document.getElementById('locBox');
+          if(lb) lb.classList.add('on');
+          var lv = document.getElementById('locView');
+          if(lv) lv.href = 'https://www.google.com/maps?q=' + dr.lat + ',' + dr.lng;
+        }
+      }catch(e){}
+    }
 
     /* صورة المساعد: تتعلق بالطلب لما يتبعت */
     if(dr.image) window.__aiDraftImage = dr.image;

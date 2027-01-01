@@ -29,6 +29,8 @@
   var MAX_STORE = 40;
 
   var pendingImage = null;   // {mime, data, preview, name}
+  var camShot = null;        // input بكاميرا مباشرة
+  var galPick = null;        // input من المعرض
 
   /* ------------------------------------------------------------------ */
   /*  CSS                                                               */
@@ -117,7 +119,18 @@
     '.ai-ord-r b{color:#6B5B8F;font-weight:800;flex:0 0 auto}',
     '.ai-ord-r span{flex:1;min-width:0}',
     '.ai-ord-q{font-size:11.5px;font-weight:800;color:#8A4B00;background:#FFF7EC;border-top:1px solid #F7DFB8;padding:7px 10px}',
-    '.ai-ord .ai-cta{padding:0 10px 10px;margin-top:0}'
+    '.ai-ord .ai-cta{padding:0 10px 10px;margin-top:0}',
+    '.ai-ord-loc{display:flex;align-items:center;gap:7px;padding:0 10px 10px}',
+    '.ai-ord-loc button{border:1px solid #E4D8FB;background:#fff;color:#3F1676;border-radius:10px;padding:7px 11px;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px}',
+    '.ai-ord-loc span{font-size:11px;font-weight:700;color:#6B5B8F}',
+
+    /* شيت اختيار: صوّر دلوقتي / من المعرض */
+    '.ai-sh{position:fixed;inset:0;z-index:9450;background:rgba(20,10,40,.52);display:flex;align-items:flex-end;justify-content:center}',
+    '.ai-sh .ai-sh-b{width:100%;max-width:440px;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;box-shadow:0 -12px 40px rgba(20,10,40,.28)}',
+    '.ai-sh .ai-sh-t{font-size:12.5px;font-weight:800;color:#6B5B8F;text-align:center;margin-bottom:2px}',
+    '.ai-sh button{width:100%;border:1px solid #E4D8FB;background:#fff;border-radius:12px;padding:13px;font-family:inherit;font-size:14.5px;font-weight:800;color:#3F1676;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}',
+    '.ai-sh button.pri{background:#3F1676;color:#fff;border-color:#3F1676}',
+    '.ai-sh button.ai-sh-x{background:#F7F3FF;color:#6B5B8F;border-color:#EFEAF9;font-size:13.5px}'
   ].join('');
 
   function css() {
@@ -139,6 +152,8 @@
   var SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.6L18 9l-4.4 1.4L12 15l-1.6-4.6L6 9l4.4-1.4z"></path><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path></svg>';
   var CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h1.7l1-1.6A1.5 1.5 0 0 1 9.5 4.7h5a1.5 1.5 0 0 1 1.3.7l1 1.6h1.7A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"></path><circle cx="12" cy="13" r="3.2"></circle></svg>';
   var SENDICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5"></path><path d="M11 6l-6 6 6 6"></path></svg>';
+  var PINICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"></path><circle cx="12" cy="10" r="2.4"></circle></svg>';
+  var GALICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect><circle cx="8.5" cy="10" r="1.6"></circle><path d="M4 17l4.5-4.5 3 3L15 11l5 5"></path></svg>';
 
   function markup(closeLabel) {
     return '<div class="ai-head">' +
@@ -203,16 +218,30 @@
     document.body.appendChild(panel);
     V = wire(panel, close);
 
-    fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = 'image/*';
-    fileInput.style.display = 'none';
-    fileInput.addEventListener('change', function () {
-      var f = fileInput.files && fileInput.files[0];
-      fileInput.value = '';
+    /* صوّر دلوقتي: بيفتح كاميرا الموبايل مباشرة */
+    camShot = document.createElement('input');
+    camShot.type = 'file';
+    camShot.accept = 'image/*';
+    camShot.setAttribute('capture', 'environment');
+    camShot.style.display = 'none';
+    camShot.addEventListener('change', function () {
+      var f = camShot.files && camShot.files[0];
+      camShot.value = '';
       if (f) handleFile(f);
     });
-    document.body.appendChild(fileInput);
+    document.body.appendChild(camShot);
+
+    /* من المعرض */
+    galPick = document.createElement('input');
+    galPick.type = 'file';
+    galPick.accept = 'image/*';
+    galPick.style.display = 'none';
+    galPick.addEventListener('change', function () {
+      var f = galPick.files && galPick.files[0];
+      galPick.value = '';
+      if (f) handleFile(f);
+    });
+    document.body.appendChild(galPick);
   }
 
   /* ------------------------------------------------------------------ */
@@ -222,9 +251,38 @@
   var MAX_BYTES = 900 * 1024;      // أقل من 1 ميجا
 
   function pickImage() {
-    if (!fileInput) return;
     if (busy) return;
-    try { fileInput.click(); } catch (e) {}
+    if (!camShot && !galPick) return;
+    try { openCamSheet(); } catch (e) {}
+  }
+
+  /* اختيار واضح على الموبايل: تصوير مباشر ولا من المعرض */
+  function openCamSheet() {
+    var ov = document.createElement('div');
+    ov.className = 'ai-sh';
+    var box = document.createElement('div');
+    box.className = 'ai-sh-b';
+    box.appendChild(el('div', 'ai-sh-t', 'تبعت صورة إزاي؟'));
+
+    var b1 = document.createElement('button');
+    b1.className = 'pri';
+    b1.type = 'button';
+    b1.innerHTML = CAM + '<span>صوّر دلوقتي</span>';
+    var b2 = document.createElement('button');
+    b2.type = 'button';
+    b2.innerHTML = GALICON + '<span>من المعرض</span>';
+    var b3 = el('button', 'ai-sh-x', 'إلغاء');
+    b3.type = 'button';
+
+    function shut() { try { if (ov.parentNode) ov.parentNode.removeChild(ov); } catch (e) {} }
+    b1.addEventListener('click', function () { shut(); try { camShot.click(); } catch (e) {} });
+    b2.addEventListener('click', function () { shut(); try { galPick.click(); } catch (e) {} });
+    b3.addEventListener('click', shut);
+    ov.addEventListener('click', function (e) { if (e.target === ov) shut(); });
+
+    box.appendChild(b1); box.appendChild(b2); box.appendChild(b3);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
   }
 
   function clearImage() {
@@ -324,6 +382,36 @@
     arr.push(m);
     saveStore(arr);
     return m;
+  }
+
+  /* آخر جهاز/خدمة اتكلمنا عنها — بنستخدمها في رسايل المتابعة */
+  function lastCtx() {
+    var arr = loadStore();
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var m = arr[i];
+      if (m && m.role === 'assistant' && (m.service || m.device)) {
+        var parts = [];
+        if (m.device) parts.push('الجهاز: ' + m.device);
+        if (m.service) parts.push('الخدمة: ' + m.service);
+        if (m.model) parts.push('الموديل: ' + m.model);
+        return parts.join(' · ');
+      }
+    }
+    return '';
+  }
+
+  /* آخر سعر تقديري قاله المساعد في المحادثة */
+  function lastPrice() {
+    var arr = loadStore();
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var m = arr[i];
+      if (m && m.role === 'assistant' && m.price) return String(m.price);
+    }
+    return '';
+  }
+
+  function isPriceQuestion(t) {
+    return /(السعر|بكام|كام\s*تقريب|التكلفة|تكلفة|هيكلف|هتتكلف|سعر)/.test(String(t || ''));
   }
 
   function historyFor() {
@@ -445,6 +533,12 @@
     var box = el('div', 'ai-msg');
     var spoken = [];
 
+    /* الرد المباشر على آخر رسالة — بيتعرض الأول */
+    if (ans.reply) {
+      box.appendChild(el('div', null, ans.reply));
+      spoken.push(ans.reply);
+    }
+
     if (ans.diagnosis) {
       box.appendChild(el('div', 'ai-dx', 'السبب الأغلب'));
       box.appendChild(el('div', null, ans.diagnosis));
@@ -473,14 +567,17 @@
     }
 
     addBot(box);
-    pushMsg('assistant', spoken.join(' — ') || (ans.service ? 'الخدمة: ' + ans.service : 'تم'), { service: ans.service || '' });
+    pushMsg('assistant', spoken.join(' — ') || (ans.service ? 'الخدمة: ' + ans.service : 'تم'),
+      { service: ans.service || '', device: ans.device_type || '', model: ans.model || '', price: ans.price_hint || '' });
 
-    /* كارت تجهيز الطلب */
-    if (ans.ready_order && ans.problem && (ans.device_type || ans.service)) {
+    /* كارت تجهيز الطلب — ومن بعده مفيش اقتراحات عشان الشكل يبقى نضيف */
+    var hasCard = false;
+    if (ans.ready_order && (ans.device_type || ans.service)) {
       addOrderCard(ans, opts.image || null);
+      hasCard = true;
     }
 
-    setChips(ans.service ? ['فيه حاجة تانية أعملها؟', 'السعر كام تقريبًا؟'] : []);
+    setChips(hasCard ? [] : (ans.service ? ['السعر كام تقريبًا؟'] : []));
     requestAnimationFrame(scroll);
     setTimeout(scroll, 140);
   }
@@ -488,6 +585,19 @@
   /* ------------------------------------------------------------------ */
   /*  تجهيز الطلب — ملخص + تأكيد العميل                                  */
   /* ------------------------------------------------------------------ */
+  /* وصف الطلب: من الموديل لو كتبه، وإلا بنبنيه من اللي عارفينه */
+  function buildProblem(ans) {
+    var txt = String(ans.problem || '').trim();
+    if (txt.length >= 25) return txt;
+    var bits = [];
+    var dev = String(ans.device_type || ans.service || '').trim();
+    if (dev) bits.push(dev + (ans.brand ? ' ' + ans.brand : '') + (ans.model ? ' موديل ' + ans.model : ''));
+    if (ans.diagnosis) bits.push(ans.diagnosis);
+    if (Array.isArray(ans.steps) && ans.steps.length) bits.push('الخطوة المبدئية: ' + ans.steps[0]);
+    var built = bits.filter(Boolean).join(' — ');
+    return (txt ? txt + ' — ' : '') + built;
+  }
+
   function addOrderCard(ans, image) {
     var card = el('div', 'ai-msg');
     var wrap = el('div', 'ai-ord');
@@ -502,16 +612,17 @@
       b.appendChild(r);
     }
     row('الخدمة', ans.service || ans.device_type);
-    row('الجهاز', ans.device_type);
+    row('الجهاز', ans.device_type || ans.service);
+    row('الماركة', ans.brand);
     row('الموديل', ans.model);
-    row('الوصف', ans.problem);
+    row('الوصف', buildProblem(ans));
     wrap.appendChild(b);
     wrap.appendChild(el('div', 'ai-ord-q', 'أبعت الطلب؟ مش هيتبعت غير لما تأكّد.'));
 
     var cta = el('div', 'ai-cta');
     var go = el('button', null, 'أبعت الطلب');
     go.type = 'button';
-    go.addEventListener('click', function () { prepareOrder(ans, image, go); });
+    go.addEventListener('click', function () { prepareOrder(ans, image, go, wrap.__loc || null); });
     var no = el('button', 'ghost', 'لأ، مش دلوقتي');
     no.type = 'button';
     no.addEventListener('click', function () {
@@ -521,6 +632,30 @@
     cta.appendChild(go);
     cta.appendChild(no);
     wrap.appendChild(cta);
+
+    /* الموقع: زرار واحد واضح — لو وافق بيتحط في الطلب على طول */
+    var locRow = el('div', 'ai-ord-loc');
+    var locBtn = document.createElement('button');
+    locBtn.type = 'button';
+    locBtn.innerHTML = PINICON + '<span>ابعت موقعي</span>';
+    var locTxt = el('span', null, '');
+    locBtn.addEventListener('click', function () {
+      locBtn.disabled = true;
+      locTxt.textContent = 'بجيب موقعك…';
+      askLocation(function (loc) {
+        locBtn.disabled = false;
+        if (loc) {
+          wrap.__loc = loc;
+          locBtn.style.display = 'none';
+          locTxt.textContent = 'الموقع اتحدد ✓ هيتحط في الطلب';
+        } else {
+          locTxt.textContent = 'يا ريت تضيف موقعك عشان الفني يوصلك أسهل';
+        }
+      });
+    });
+    locRow.appendChild(locBtn);
+    locRow.appendChild(locTxt);
+    wrap.appendChild(locRow);
 
     card.appendChild(wrap);
     addBot(card);
@@ -536,21 +671,48 @@
     } catch (e) { return null; }
   }
 
-  function prepareOrder(ans, image, btn) {
+  /* موقع العميل بإذنه — بضغطة واحدة */
+  function askLocation(cb) {
+    try {
+      if (!navigator.geolocation) { cb(null); return; }
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          var la = pos && pos.coords ? pos.coords.latitude : null;
+          var ln = pos && pos.coords ? pos.coords.longitude : null;
+          if (typeof la === 'number' && typeof ln === 'number') cb({ lat: la, lng: ln });
+          else cb(null);
+        },
+        function () { cb(null); },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      );
+    } catch (e) { cb(null); }
+  }
+
+  function prepareOrder(ans, image, btn, loc) {
     if (btn) { btn.disabled = true; btn.textContent = 'بجهّز الطلب…'; }
 
-    var problem = String(ans.problem || '').trim();
+    var problem = buildProblem(ans);
     if (ans.model && problem.indexOf(ans.model) === -1) {
       problem = problem + ' — الموديل: ' + ans.model;
+    }
+    if (ans.brand && problem.indexOf(ans.brand) === -1) {
+      problem = problem + ' — الماركة: ' + ans.brand;
     }
 
     var draft = {
       service: String(ans.service || ans.device_type || ''),
+      device: String(ans.device_type || ''),
+      brand: String(ans.brand || ''),
+      model: String(ans.model || ''),
       problem: problem,
       src: 'ai',
       ts: Date.now()
     };
     if (image && image.data) draft.image = image.data;   // dataURL — order.html بيرفعها
+    if (loc && typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+      draft.lat = loc.lat;
+      draft.lng = loc.lng;
+    }
 
     meta().then(function (sess) {
       if (!sess || !sess.user) {
@@ -616,6 +778,12 @@
 
     var img = pendingImage;
     var shown = text || 'شوف الصورة دي';
+
+    /* الهيستوري قبل إضافة الرسالة الجديدة — عشان ما تتبعتش مرتين */
+    var hist = historyFor().filter(function (h) {
+      return !(h.role === 'user' && h.text === shown);
+    });
+
     V.input.value = '';
     V.input.style.height = '';
     addMe(shown, img ? img.preview : null);
@@ -623,6 +791,19 @@
     lastProblem = text;
     setChips([]);
     clearImage();
+
+    /* سؤال السعر: بنجاوب من آخر سعر قاله المساعد — فوري ومن غير موديل */
+    if (!img && hist.length && isPriceQuestion(text)) {
+      var pr = lastPrice();
+      if (pr) {
+        var line = 'التكلفة التقديرية: ' + pr + '.\nالسعر النهائي بيتحدد بعد الفحص، على حسب العطل وقطع الغيار.';
+        addText(line);
+        pushMsg('assistant', line, { price: pr });
+        setChips(['أبعت الطلب؟', 'فيه حاجة تانية أعملها؟']);
+        setTimeout(scroll, 150);
+        return;
+      }
+    }
 
     busy = true;
     V.send.disabled = true;
@@ -646,7 +827,13 @@
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var guard = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 45000);
 
-    var payload = { mode: 'assistant', a: text || 'شوف الصورة دي وقوللي المشكلة', history: historyFor() };
+    var ask = text || 'شوف الصورة دي وقوللي المشكلة';
+    /* لو دي رسالة متابعة، بنذكّر الفنكشن بالجهاز/الخدمة اللي اتكلمنا عنها */
+    if (hist.length) {
+      var ctx = lastCtx();
+      if (ctx) ask = ask + ' — (السياق: ' + ctx + ')';
+    }
+    var payload = { mode: 'assistant', a: ask, history: hist };
     if (img) payload.image = { mime: img.mime, data: img.data };
 
     fetch(FN, {
@@ -701,7 +888,7 @@
       return;
     }
     arr.forEach(function (m) {
-      if (m.role === 'user') addMe(String(m.text || '').replace(/^\[صورة\]\s*/, '📷 '));
+      if (m.role === 'user') addMe(String(m.text || '').replace(/^\[صورة\]\s*/, 'صورة: '));
       else addText(m.text || '');
     });
     greeted = true;
