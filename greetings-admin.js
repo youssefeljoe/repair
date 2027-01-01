@@ -11,6 +11,12 @@
 
   var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var SAMPLE = 'أحمد';
+  var PRESETS = [
+    { k: 'ramadan',  t: 'رمضان',        m: 'رمضان كريم يا {name} 🌙 كل سنة وانت طيب' },
+    { k: 'eid_fitr', t: 'عيد الفطر',    m: 'كل سنة وانت طيب يا {name} 🎉 عيد فطر سعيد' },
+    { k: 'eid_adha', t: 'عيد الأضحى',   m: 'كل سنة وانت طيب يا {name} 🐏 عيد أضحى مبارك' },
+    { k: 'mawlid',   t: 'المولد النبوي', m: 'كل سنة وانت طيب يا {name} 🌙 المولد النبوي' }
+  ];
   var state = { settings: null, occasions: [], editing: null };
 
   /* ---------------- أدوات ---------------- */
@@ -31,6 +37,23 @@
     n.style.color = bad ? '#B42318' : '#1B7F4B';
     if (!text) return;
     setTimeout(function () { if (n.textContent === text) n.textContent = ''; }, 6000);
+  }
+  function presetOptions() {
+    var out = '<option value="">اختار المناسبة…</option>';
+    for (var i = 0; i < PRESETS.length; i++) {
+      out += '<option value="' + PRESETS[i].k + '">' + PRESETS[i].t + '</option>';
+    }
+    out += '<option value="other">مناسبة تانية</option>';
+    return out;
+  }
+  function presetByKey(k) {
+    for (var i = 0; i < PRESETS.length; i++) { if (PRESETS[i].k === k) return PRESETS[i]; }
+    return null;
+  }
+  function presetByTitle(t) {
+    var v = String(t || '').trim();
+    for (var i = 0; i < PRESETS.length; i++) { if (PRESETS[i].t === v) return PRESETS[i]; }
+    return null;
   }
   function hourLabel(h) {
     var n = parseInt(h, 10);
@@ -140,16 +163,21 @@
       /* --- المناسبات --- */
       '<div class="cn-box">' +
         '<h3>تحيات المناسبات</h3>' +
-        '<p class="cn-hint">كل مناسبة ليها يوم واحد، بتتبعت مرة واحدة في اليوم ده لكل الناس. {name} بيتحوّل لاسم الشخص.</p>' +
+        '<p class="cn-hint">اختار المناسبة من اللستة، حدّد اليوم، والنص جاهز — وتقدر تعدّله. كل مناسبة ليها يوم واحد، بتتبعت مرة واحدة في اليوم ده لكل الناس. {name} بيتحوّل لاسم الشخص.</p>' +
         '<div id="gtOccList"></div>' +
         '<div class="gt-form">' +
           '<h4 id="gtOccFormTitle">إضافة مناسبة</h4>' +
           '<div class="gt-two">' +
-            '<div><label for="gtOccTitle">اسم المناسبة</label><input type="text" id="gtOccTitle" maxlength="60" placeholder="رمضان، عيد الفطر…"></div>' +
+            '<div><label for="gtOccPreset">المناسبة</label><select id="gtOccPreset" class="nt-sel">' + presetOptions() + '</select></div>' +
             '<div><label for="gtOccDate">يوم الإرسال</label><input type="date" id="gtOccDate"></div>' +
+          '</div>' +
+          '<div id="gtOccTitleWrap" style="display:none">' +
+            '<label for="gtOccTitle">اسم المناسبة</label>' +
+            '<input type="text" id="gtOccTitle" maxlength="60" placeholder="اكتب اسم المناسبة">' +
           '</div>' +
           '<label for="gtOccMsg">نص التهنئة</label>' +
           '<input type="text" id="gtOccMsg" maxlength="140" placeholder="رمضان كريم يا {name}">' +
+          '<div class="gt-phone" id="gtOccPrev"></div>' +
           '<label class="gt-row"><input type="checkbox" id="gtOccOn" checked> شغّالة</label>' +
           '<div class="gt-btns">' +
             '<button type="button" class="cn-save" id="gtOccSave">إضافة</button>' +
@@ -189,6 +217,13 @@
       var txt = String(el('gtGreetText').value || '').split('{name}').join(SAMPLE);
       g.innerHTML = previewHTML('REPAIR', txt);
     }
+  }
+
+  function paintOccPreview() {
+    var box = el('gtOccPrev');
+    if (!box) return;
+    var txt = String(el('gtOccMsg').value || '').split('{name}').join(SAMPLE);
+    box.innerHTML = previewHTML('REPAIR', txt);
   }
 
   function paintDays(selected) {
@@ -327,11 +362,34 @@
   }
 
   /* ---------------- المناسبات ---------------- */
+  function onPresetChange() {
+    var k = el('gtOccPreset').value;
+    var p = presetByKey(k);
+    if (k === 'other') {
+      el('gtOccTitleWrap').style.display = '';
+      el('gtOccTitle').value = '';
+      el('gtOccMsg').value = '';
+    } else if (p) {
+      el('gtOccTitleWrap').style.display = 'none';
+      el('gtOccTitle').value = p.t;
+      el('gtOccMsg').value = p.m;
+    } else {
+      el('gtOccTitleWrap').style.display = 'none';
+      el('gtOccTitle').value = '';
+      el('gtOccMsg').value = '';
+    }
+    paintOccPreview();
+  }
+
   function startEdit(o) {
     state.editing = o.id;
     el('gtOccFormTitle').textContent = 'تعديل مناسبة';
+    var pp = presetByTitle(o.title);
+    el('gtOccPreset').value = pp ? pp.k : 'other';
+    el('gtOccTitleWrap').style.display = pp ? 'none' : '';
     el('gtOccTitle').value = o.title || '';
     el('gtOccMsg').value = o.message || '';
+    paintOccPreview();
     el('gtOccDate').value = o.on_date || '';
     el('gtOccOn').checked = o.enabled !== false;
     el('gtOccSave').textContent = 'حفظ التعديل';
@@ -342,25 +400,32 @@
   function resetOccForm() {
     state.editing = null;
     el('gtOccFormTitle').textContent = 'إضافة مناسبة';
+    el('gtOccPreset').value = '';
+    el('gtOccTitleWrap').style.display = 'none';
     el('gtOccTitle').value = '';
     el('gtOccMsg').value = '';
     el('gtOccDate').value = '';
     el('gtOccOn').checked = true;
     el('gtOccSave').textContent = 'إضافة';
     el('gtOccCancel').style.display = 'none';
+    paintOccPreview();
   }
 
   function saveOccasion() {
     var c = sb();
     if (!c) return;
+    var pk = el('gtOccPreset').value;
+    var pp = presetByKey(pk);
+
     var payload = {
-      title: el('gtOccTitle').value.trim(),
+      title: pp ? pp.t : el('gtOccTitle').value.trim(),
       message: el('gtOccMsg').value.trim(),
       on_date: el('gtOccDate').value,
       enabled: el('gtOccOn').checked
     };
     if (state.editing) payload.id = state.editing;
 
+    if (!pk) { say('gtOccMsg2', 'اختار المناسبة الأول.', true); return; }
     if (!payload.title) { say('gtOccMsg2', 'اكتب اسم المناسبة.', true); return; }
     if (!payload.message) { say('gtOccMsg2', 'اكتب نص التهنئة.', true); return; }
     if (!payload.on_date) { say('gtOccMsg2', 'اختار يوم الإرسال.', true); return; }
@@ -439,6 +504,9 @@
       }).catch(function () { say('gtMyNameMsg', 'مش اتحفظ — جرّب تاني.', true); });
     });
 
+    el('gtOccPreset').addEventListener('change', onPresetChange);
+    el('gtOccMsg').addEventListener('input', paintOccPreview);
+
     el('gtOccSave').addEventListener('click', saveOccasion);
     el('gtOccCancel').addEventListener('click', resetOccForm);
 
@@ -447,6 +515,7 @@
     el('gtTestReq').addEventListener('click', function () { testSend('request', this); });
 
     paintPreview();
+    paintOccPreview();
     if (el('gtOccDate') && !el('gtOccDate').value) el('gtOccDate').value = todayISO();
     load();
   }
