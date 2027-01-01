@@ -347,7 +347,7 @@
     var rows = [];
     try {
       var r = await c.from(TABLE)
-        .select('id,type,title,body,link,is_read,created_at')
+        .select('*')
         .eq('user_id', uid)
         .order('created_at', { ascending: false })
         .limit(LIMIT);
@@ -364,6 +364,12 @@
         title: x.title || 'إشعار',
         body: x.body || '',
         link: x.link || '',
+        /* أرقام الحاجة اللي الإشعار عنها — لو الجدول فيه أعمدة زيادة بنستخدمها */
+        post_id: x.post_id || x.post || x.ref_post_id || '',
+        comment_id: x.comment_id || x.ref_comment_id || '',
+        request_id: x.request_id || x.req_id || x.ref_request_id || '',
+        offer_id: x.offer_id || x.ref_offer_id || '',
+        thread_id: x.thread_id || '',
         at: x.created_at,
         unread: x.is_read !== true,
       });
@@ -583,13 +589,71 @@
       window.location.href = 'admin.html?thread=' + encodeURIComponent(rid);
       return;
     }
-    var dest = safeLink(link, o.type);
-    /* إشعار جاي من بوست: لازم يفتح البوست نفسه — حتى لو اللينك القديم مفيهوش رقمه */
-    if (/^(like|comment|reply)$/.test(String(o.type || '')) && !paramOf(qsOf(dest), 'post')) {
-      var pid = await findPostId(o.body, o.type, o.at);
-      if (pid) dest = 'profile-posts.html?post=' + encodeURIComponent(pid);
-    }
+    var dest = targetOf(o);
     window.location.href = dest;
+  }
+
+  /* ============ وجهة كل إشعار =======================================
+     الوجهة بتتحدد من بيانات الإشعار نفسه: النوع + رقم المنشور/التعليق/
+     الطلب/العرض. مفيش أي «صفحة عامة» إلا لو مفيش أي رقم خالص. */
+  async function targetOf(o) {
+    var t = String(o && o.type || '').toLowerCase();
+    var link = String(o && o.link || '');
+    var q = qsOf(link);
+
+    /* أرقام جاهزة جوه الإشعار */
+    var pid = String(o.post_id || '') || paramOf(q, 'post') || paramOf(q, 'pid') || '';
+    var cid = String(o.comment_id || '') || paramOf(q, 'c') || '';
+    var rid = String(o.request_id || '') || paramOf(q, 'request') || '';
+    var oid = String(o.offer_id || '') || paramOf(q, 'offer') || '';
+    var tid = String(o.thread_id || '') || paramOf(q, 'thread') || '';
+    var m1 = /^post:([0-9a-f-]{8,})$/i.exec(link);
+    if (!pid && m1) pid = m1[1];
+
+    /* لايك / تعليق / رد: المنشور نفسه */
+    if (/^(like|comment|reply|post_like|post_comment|post_reply)$/.test(t)) {
+      if (!pid) pid = await findPostId(o.body, t.indexOf('like') >= 0 ? 'like' : 'comment', o.at);
+      if (pid) {
+        return 'news.html?post=' + encodeURIComponent(pid) + (cid ? '&c=' + encodeURIComponent(cid) : '');
+      }
+      /* آخر حل: بروفايل صاحب الإشعار (أنا) */
+      return 'profile-posts.html' + (uid ? '?id=' + encodeURIComponent(uid) : '');
+    }
+
+    /* طلبات مراسلة / محادثات */
+    if (t === 'chat' || t === 'chat_admin' || t.indexOf('message') === 0 || t.indexOf('msg') === 0) {
+      if (t === 'chat_admin' && tid) return 'admin.html?thread=' + encodeURIComponent(tid);
+      if (tid) return 'messages.html?thread=' + encodeURIComponent(tid);
+      var from = paramOf(q, 'c') || paramOf(q, 'from') || '';
+      if (/request/.test(link) || t.indexOf('request') >= 0) {
+        return 'messages.html?tab=requests' + (from ? '&req=' + encodeURIComponent(from) : '');
+      }
+      return 'messages.html' + (from ? '?c=' + encodeURIComponent(from) : '');
+    }
+    if (t === 'message_request' || t === 'msg_request') {
+      var f = paramOf(q, 'c') || paramOf(q, 'from') || '';
+      return 'messages.html?tab=requests' + (f ? '&req=' + encodeURIComponent(f) : '');
+    }
+
+    /* الطلبات */
+    if (t === 'request_new' || t === 'request_status' || t.indexOf('request') === 0) {
+      if (rid) return 'saha.html?request=' + encodeURIComponent(rid);
+      return 'saha.html';
+    }
+
+    /* العروض */
+    if (t.indexOf('offer') === 0) {
+      if (oid) return 'offers.html#o' + encodeURIComponent(oid);
+      return 'offers.html';
+    }
+
+    /* باقي الأنواع: اللينك المخزّن لو صفحة حقيقية */
+    var dest = safeLink(link, o.type);
+    if (/^(like|comment|reply)$/.test(t) && !paramOf(qsOf(dest), 'post')) {
+      var pid2 = await findPostId(o.body, o.type, o.at);
+      if (pid2) dest = 'news.html?post=' + encodeURIComponent(pid2);
+    }
+    return dest;
   }
 
   async function markAll() {
@@ -672,7 +736,7 @@
     /* بوست (+ تعليق جواه) */
     if (post) {
       waitFor(function () {
-        return document.querySelector('[data-pid="' + escSel(post) + '"]');
+        return document.querySelector('[data-pid="' + escSel(post) + '"], [data-post-id="' + escSel(post) + '"]');
       }, function (pEl) {
         markTarget(pEl);
         if (!cid) return;

@@ -8,7 +8,7 @@
    ينزّل نسخة جديدة بدل القديمة.
    ============================================================ */
 
-const VERSION = 'repair-2027-01-01-2';   /* خلي الاسم بيبدأ بـ repair- */
+const VERSION = 'repair-2027-01-01-3';   /* خلي الاسم بيبدأ بـ repair- */
 const CACHE_NAME = VERSION;
 
 /* مفتاح البوش العام (نفس اللي في push.js) — بيتحط بعد ما تعمل المفاتيح */
@@ -233,7 +233,20 @@ self.addEventListener('push', function (event) {
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
 
-  const target = (event.notification.data && event.notification.data.url) || './';
+  const d = event.notification.data || {};
+  let target = d.url || './';
+  /* لو الإشعار جاي بأرقام (منشور/طلب) بنبني الوجهة منها — أنضمن من اللينك العام */
+  try {
+    const t = String(d.type || '').toLowerCase();
+    const pid = d.post_id || d.post || d.pid || '';
+    const rid = d.request_id || d.request || '';
+    const oid = d.offer_id || d.offer || '';
+    const tid = d.thread_id || d.thread || '';
+    if (pid && /(like|comment|reply)/.test(t)) target = './news.html?post=' + encodeURIComponent(pid);
+    else if (rid && /request/.test(t)) target = './saha.html?request=' + encodeURIComponent(rid);
+    else if (oid && /offer/.test(t)) target = './offers.html#o' + encodeURIComponent(oid);
+    else if (tid && /(chat|message|msg)/.test(t)) target = './messages.html?thread=' + encodeURIComponent(tid);
+  } catch (e) {}
   let url;
   try { url = new URL(target, self.registration.scope).href; } catch (e) { url = self.registration.scope; }
 

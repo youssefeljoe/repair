@@ -231,6 +231,13 @@
   function card(it) {
     var b = document.createElement('div');
     b.className = 'news-card' + (it.kind === 'offer' ? ' is-offer' : '');
+    /* رقم المنشور على الكارت — الإشعارات بتنزل عليه بالظبط */
+    try {
+      if (it.postId) {
+        b.setAttribute('data-post-id', String(it.postId));
+        b.setAttribute('data-pid', String(it.postId));   /* توافق مع ديب لينك الإشعارات */
+      }
+    } catch (e) {}
     var name = it.name || 'مستخدم';
     var role = ROLE[String(it.role || '')] || '';
     var img = it.image || '';
@@ -789,6 +796,66 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMe);
   else initMe();
+})();
+</script>
+
+<style id="nwTargetCss">
+.news-card.is-target{outline:3px solid #6D28D9;outline-offset:3px;box-shadow:0 0 0 6px rgba(109,40,217,.12);border-radius:16px;animation:nwFlash 1.4s ease 2}
+@keyframes nwFlash{0%,100%{outline-color:#6D28D9}50%{outline-color:#FBBF24}}
+</style>
+<script>
+/* ===== فتح المنشور اللي جاي من إشعار (?post=<id>) =====
+   بنستنى الفيد يحمّل، وبننزل على الكارت ونوّضحه.
+   لو المنشور مش في الفيد (اتفلتر أو لسه مش محمّل) بنجيبه لوحده ونحطه فوق. */
+(function () {
+  var q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  var pid = q.get('post') || q.get('pid') || '';
+  if (!pid) return;
+
+  function find() { return document.querySelector('.news-card[data-post-id="' + pid + '"]'); }
+  function light(el) {
+    if (!el) return;
+    el.classList.add('is-target');
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); }
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries++;
+    var el = find();
+    if (el) { clearInterval(timer); light(el); return; }
+    if (tries > 40) { clearInterval(timer); fallback(); }
+  }, 300);
+
+  /* مش لاقيه في الفيد: بنجيب المنشور ونرسمه فوق بلون التوهيج */
+  function fallback() {
+    if (find()) { light(find()); return; }
+    var c = null;
+    try { c = supabaseClient; } catch (e) { c = null; }
+    if (!c) return;
+    c.from('public_profile_posts')
+      .select('id,author_id,author_name,author_role,author_avatar,author_verified,body,media,likes_count,comments_count,created_at,offer_id,profile_id')
+      .eq('id', pid).maybeSingle()
+      .then(function (r) {
+        var p = r && !r.error ? r.data : null;
+        if (!p) return;
+        var feed = document.getElementById('feed');
+        if (!feed) return;
+        var holder = document.createElement('div');
+        holder.className = 'news-card';
+        holder.setAttribute('data-post-id', String(p.id));
+        var body = String(p.body || '');
+        var who = String(p.author_name || 'مستخدم');
+        holder.innerHTML = '<div style="padding:14px"><div style="font-weight:800;color:#3F1676;margin-bottom:8px">' +
+          who.replace(/[&<>"]/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]; }) +
+          '</div><div style="white-space:pre-wrap;line-height:1.9">' +
+          body.replace(/[&<>"]/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]; }) +
+          '</div><a href="profile-posts.html?post=' + encodeURIComponent(p.id) + '" style="display:inline-block;margin-top:10px;font-weight:800;color:#6D28D9;text-decoration:none">شوف المنشور كامل</a></div>';
+        feed.insertBefore(holder, feed.firstChild);
+        light(holder);
+      }, function () {});
+  }
 })();
 </script>
 </body>

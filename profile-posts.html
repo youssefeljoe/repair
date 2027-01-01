@@ -548,7 +548,7 @@ function devErr(e) {
     likeTimer = setTimeout(paintMyLikes, 120);
   }
   var S = {
-    host: null, owner: '', centerId: '', offersOnly: false,
+    host: null, owner: '', centerId: '', offersOnly: false, canOffer: true,
     allowDelete: false, showPending: false, empty: 'مفيش بوستات لسه.'
   };
 
@@ -1003,6 +1003,7 @@ function devErr(e) {
   function postEl(p) {
     var d = txt('div', 'post');
     d.setAttribute('data-pid', String(p.id));
+    d.setAttribute('data-post-id', String(p.id));   /* للديب لينك من الإشعارات */
 
     var head = txt('div', 'p-head');
     var a = txt('div', 'p-av');
@@ -1335,7 +1336,8 @@ function devErr(e) {
         posts = posts || [];
         var keep = {};
         posts.forEach(function (p) { if (p && p.offer_id) keep[String(p.offer_id)] = 1; });
-        return loadOffers(keep).then(function (offers) {
+        var offersP = S.canOffer ? loadOffers(keep) : Promise.resolve([]);
+        return offersP.then(function (offers) {
           var offById = {};
           (offers || []).forEach(function (o) { offById[String(o.id)] = o; });
           var mirrored = {};
@@ -1365,24 +1367,28 @@ function devErr(e) {
 
           host.innerHTML = '';
           if (!items.length) {
-            /* مفيش حاجة خالص: بنعرض القسمين بسطر قصير بدل ما القسم يبقى فاضي */
-            host.appendChild(txt('h3', 'tb-sec-h', 'العروض'));
-            host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
+            /* مفيش حاجة خالص — قسم العروض بيظهر للفني/المركز بس */
+            if (S.canOffer) {
+              host.appendChild(txt('h3', 'tb-sec-h', 'العروض'));
+              host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
+            }
             host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
             host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
             return;
           }
           /* العروض: شريط أفقي · الأعمال: شريط أفقي · المنشورات: لستة فوق-تحت */
-          var offs = items.filter(function (it) { return !!it.o; });
+          var offs = S.canOffer ? items.filter(function (it) { return !!it.o; }) : [];
           var psts = items.filter(function (it) { return !it.o; });
-          /* ===== العروض فوق ===== */
-          if (offs.length) {
-            strip(host, 'العروض', offs, function (it) { return offerEl(it.o, it.p || null); });
-          } else {
-            var eo = txt('div', 'tb-strip-sec');
-            eo.appendChild(txt('h3', 'tb-strip-h', 'العروض'));
-            eo.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
-            host.appendChild(eo);
+          /* ===== العروض فوق (للفني/المركز بس — العميل مالوش عروض) ===== */
+          if (S.canOffer) {
+            if (offs.length) {
+              strip(host, 'العروض', offs, function (it) { return offerEl(it.o, it.p || null); });
+            } else {
+              var eo = txt('div', 'tb-strip-sec');
+              eo.appendChild(txt('h3', 'tb-strip-h', 'العروض'));
+              eo.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
+              host.appendChild(eo);
+            }
           }
           /* ===== الأعمال (شريط أفقي) ===== */
           var works = [], plain = [];
@@ -1411,6 +1417,7 @@ function devErr(e) {
     if (opts.owner != null) S.owner = String(opts.owner || '');
     if (opts.centerId != null) S.centerId = String(opts.centerId || '');
     if (opts.offersOnly != null) S.offersOnly = !!opts.offersOnly;
+    if (opts.canOffer != null) S.canOffer = !!opts.canOffer;
     if (opts.allowDelete != null) S.allowDelete = !!opts.allowDelete;
     if (opts.showPending != null) S.showPending = !!opts.showPending;
     if (opts.empty) S.empty = String(opts.empty);
@@ -1787,6 +1794,7 @@ function devErr(e) {
   document.getElementById('postBtn').addEventListener('click', async function () {
     if (!me) return;
     var btn = this;
+    if (kind === 'offer' && !OFFER_OK) { note('العروض للفنيين والمراكز بس.', true); return; }
     if (kind === 'offer') {
       await submitOffer(btn, (document.getElementById('ofBody').value || '').trim());
       return;
@@ -1886,15 +1894,37 @@ function devErr(e) {
     } catch (e) {}
     return role || 'customer';
   }
+  /* صاحب البروفايل فني/مركز؟ العروض بتظهرله بس — العميل مالهاش */
+  async function ownerCanOffer(uid) {
+    uid = String(uid || '');
+    if (!uid) return true;
+    try {
+      var t = await sb.from('public_techs').select('user_id').eq('user_id', uid).limit(1);
+      if (t && !t.error && t.data && t.data.length) return true;
+    } catch (e) {}
+    try {
+      var t2 = await sb.from('technicians').select('id').eq('user_id', uid).maybeSingle();
+      if (t2 && !t2.error && t2.data) return true;
+    } catch (e) {}
+    try {
+      var c2 = await sb.from('centers').select('id').eq('user_id', uid).maybeSingle();
+      if (c2 && !c2.error && c2.data) return true;
+    } catch (e) {}
+    return false;
+  }
+
   (async function () {
     if (!sb) { document.getElementById('feed').innerHTML = '<div class="empty">محتاج نت… جرّب تحديث الصفحة.</div>'; return; }
     await loadMe();
+    var oid = profileOwnerId();
+    var offersOk = await ownerCanOffer(oid);
     if (window.TBFeed) {
       window.TBFeed.mount({
         host: document.getElementById('feed'),
-        owner: profileOwnerId(),
+        owner: oid,
         allowDelete: true,
         showPending: true,
+        canOffer: offersOk,
         empty: 'مفيش بوستات لسه — كن أول واحد ينشر.'
       });
     }
@@ -1902,9 +1932,7 @@ function devErr(e) {
     var role = me ? await myRole() : 'guest';
     var canOffer = role === 'tech' || role === 'center';
     OFFER_OK = canOffer;
-    /* العميل: مفيش أي اختيارات نوع خالص — يكتب نص أو صورة أو ملف وبس */
-    var kinds = document.getElementById('cmpKinds');
-    if (kinds && !canOffer) kinds.style.display = 'none';
+    /* العميل: «بوست» و«عمل» بس — اختيار «عرض» بيتشال */
     if (ob && !canOffer) ob.style.display = 'none';
   })();
 })();
@@ -1960,6 +1988,33 @@ function devErr(e) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   })();
+</script>
+
+<style id="ppTargetCss">
+.post.is-target{outline:3px solid #6D28D9;outline-offset:3px;box-shadow:0 0 0 6px rgba(109,40,217,.12);border-radius:16px;animation:ppFlash 1.4s ease 2}
+@keyframes ppFlash{0%,100%{outline-color:#6D28D9}50%{outline-color:#FBBF24}}
+</style>
+<script>
+/* ===== فتح المنشور اللي جاي من إشعار (?post=<id>) ===== */
+(function () {
+  var q;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  var pid = q.get('post') || q.get('pid') || '';
+  if (!pid) return;
+  function find() { return document.querySelector('[data-post-id="' + pid + '"]'); }
+  function light(el) {
+    if (!el) return;
+    el.classList.add('is-target');
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); }
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries++;
+    var el = find();
+    if (el) { clearInterval(timer); light(el); }
+    else if (tries > 40) { clearInterval(timer); }
+  }, 300);
+})();
 </script>
 </body>
 </html>
