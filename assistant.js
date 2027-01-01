@@ -425,12 +425,44 @@
   /* ------------------------------------------------------------------ */
   /*  ذاكرة المحادثة (24 ساعة)                                          */
   /* ------------------------------------------------------------------ */
+  function currentUid() {
+    try {
+      if (typeof me !== 'undefined' && me && me.id) return me.id;
+    } catch (e) {}
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('sb-') === 0 && k.indexOf('-auth-token') !== -1) {
+          var v = JSON.parse(localStorage.getItem(k));
+          var uid = (v && v.user && v.user.id) || (v && v.currentSession && v.currentSession.user && v.currentSession.user.id);
+          if (uid) return uid;
+        }
+      }
+    } catch (e) {}
+    return 'guest';
+  }
+
   function storeKey() {
-    var uid = (typeof me !== 'undefined' && me && me.id) ? me.id : 'guest';
-    return STORE_KEY + ':' + uid;
+    return STORE_KEY + ':' + currentUid();
+  }
+
+  /* لو الحساب اتغير على نفس الجهاز: نمسح شات الحساب القديم فورًا */
+  function guardAccountSwitch() {
+    try {
+      var uid = currentUid();
+      var last = localStorage.getItem('repair_ai_last_uid') || '';
+      if (last && last !== uid) {
+        localStorage.removeItem(STORE_KEY + ':' + last);
+        if (V && V.body) V.body.innerHTML = '';
+      }
+      localStorage.setItem('repair_ai_last_uid', uid);
+      /* امسح المفتاح القديم المشترك لو موجود من نسخة سابقة */
+      localStorage.removeItem(STORE_KEY);
+    } catch (e) {}
   }
 
   function loadStore() {
+    guardAccountSwitch();
     var arr = [];
     try {
       var raw = localStorage.getItem(storeKey());

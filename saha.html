@@ -608,22 +608,69 @@ body.ofm-lock { overflow:hidden; }
   }
 
   /* لو الصفحة اتفتحت من إشعار: ?request=<رقم> → نفتح الطلب ده على طول.
-     لو الطلب مش موجود (اتاخد أو اتقفل) مفيش أي حاجة بتحصل — مفيش صفحة خطأ. */
+     لو الطلب مش في القايمة (اتاخد، اتقفل، أو مستبعد بالفلتر) بنجيبه لوحده. */
   var DEEP_DONE = false;
+  var LOADED = false;
+
+  /* شبكة أمان: لو القايمة ماوصلتش لأي سبب، نجرّب نجيب الطلب بالرقم بعد 8 ثواني */
+  setTimeout(function () {
+    if (DEEP_DONE) return;
+    var w = '';
+    try { w = new URLSearchParams(location.search).get('request') || ''; } catch (e) { w = ''; }
+    if (!w) return;
+    LOADED = true;
+    try { deepLinkOnce(rows); } catch (e) {}
+  }, 8000);
+
+  function openSoon(row) {
+    setTimeout(function () { try { openModal(row); } catch (e) {} }, 80);
+  }
+
+  /* طلب واحد بالرقم — من أول مصدر متاح */
+  function fetchOneRequest(id) {
+    var c = null;
+    try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient; } catch (e) { c = null; }
+    if (!c) return Promise.resolve(null);
+    /* الأول: دالة بترجّع الطلب بالرقم مهما كانت حالته (لو متسطّبة) */
+    var viaRpc = Promise.resolve(null);
+    try {
+      viaRpc = c.rpc('saha_request_by_id', { p_id: id }).then(function (r) {
+        return (r && !r.error && r.data) ? r.data : null;
+      }).catch(function () { return null; });
+    } catch (e) { viaRpc = Promise.resolve(null); }
+    var srcs = ['public_saha_orders', 'public_orders', 'repair_requests'];
+    var i = 0;
+    function next() {
+      if (i >= srcs.length) return Promise.resolve(null);
+      var src = srcs[i++];
+      return c.from(src).select('*').eq('id', id).maybeSingle().then(function (r) {
+        if (r && !r.error && r.data) return r.data;
+        return next();
+      }).catch(function () { return next(); });
+    }
+    return viaRpc.then(function (row) { return row || next(); });
+  }
+
   function deepLinkOnce(view) {
     if (DEEP_DONE) return;
     var want = '';
     try { want = new URLSearchParams(location.search).get('request') || ''; } catch (e) { want = ''; }
     if (!want) { DEEP_DONE = true; return; }
+
     for (var i = 0; i < view.length; i++) {
       if (String(view[i].id) === String(want)) {
         DEEP_DONE = true;
-        var hit = view[i];
-        setTimeout(function () { try { openModal(hit); } catch (e) {} }, 80);
+        openSoon(view[i]);
         return;
       }
     }
-    if (rows.length) DEEP_DONE = true;   /* مش في القايمة — بنسيبها */
+
+    if (!LOADED) return;    /* لسه ما حمّلناش حاجة — نستنى الرندر اللي بعده */
+    DEEP_DONE = true;
+    fetchOneRequest(want).then(function (row) {
+      if (row) { openSoon(row); return; }
+      try { toast('مش لاقيين الطلب ده — يمكن اتشال.'); } catch (e) {}
+    }).catch(function () {});
   }
 
   function render() {
@@ -991,8 +1038,9 @@ body.ofm-lock { overflow:hidden; }
       /* طلبات العروض: بتتضاف لنفس القايمة (وبتظهر معلّمة) */
       var offerRows = await loadOffers();
       if (offerRows.length) merge(offerRows);
+      LOADED = true;
       render();
-    } catch (e) {}
+    } catch (e) { LOADED = true; }
   }
 
   function addLive(r) {
@@ -1173,12 +1221,18 @@ body.ofm-lock { overflow:hidden; }
     }
     var area = (info && (info.address || info.area)) ? (info.address || info.area)
       : ([r.governorate, r.city].filter(Boolean).join(' - ') || '—');
+    var st = String(r.status || 'new').toLowerCase();
+    var stLabel = (st === 'accepted') ? 'مقبول — جاري التنفيذ'
+                : (st === 'done') ? 'خلص'
+                : (st === 'cancelled') ? 'ملغي'
+                : 'مفتوح ومستني فني';
+    var reqOpen = (st === 'new') && !r.technician_id;
     var lines = [
       ['الجهاز', r.device_type || '—'],
       ['المشكلة', r.problem || r.problem_description || '—'],
       ['المكان', area],
       ['وقت الطلب', ago(r.created_at) || '—'],
-      ['الحالة', 'مفتوح ومستني فني']
+      ['الحالة', stLabel]
     ];
     var om = OFFER_META[String(r.id)];
     if (om) {
@@ -1194,7 +1248,11 @@ body.ofm-lock { overflow:hidden; }
     } else if (ME) {
       var dash = '<a class="a2" href="technician.html">لوحة طلباتي</a>';
       var acceptBtn = '<button type="button" class="a1" id="ofmAccept">قبول الطلب</button>';
-      if (!om) {
+      if (!reqOpen) {
+        /* الطلب مش مفتوح (اتاخد أو اتقفل) — بنوريه بحالته من غير زرار قبول */
+        html += '<div class="ofm-note">الطلب ده مش مفتوح خلاص — حالته: ' + esc(stLabel) + '.</div>';
+        html += '<div class="ofm-cta">' + dash + '</div>';
+      } else if (!om) {
         html += '<div class="ofm-cta">' + acceptBtn + dash + '</div>';
       } else if (om.route === 'claim' && om.my_claim_status === 'pending') {
         html += '<div class="ofm-note">انت طلبت الطلب ده من صاحب العرض ومستني موافقته. لو وافق هيجيلك إشعار وهتلاقيه في «طلباتي».</div>';
