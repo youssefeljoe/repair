@@ -293,10 +293,24 @@
     rows.forEach(function (x) { sum += Number(x.stars || 0); });
     var avg = rows.length ? sum / rows.length : 0;
 
-    var done = 0;
+    /* الأرقام من العدّاد الثابت — مش بتقل لما الطلبات القديمة تتمسح.
+       لو الجدول لسه مش موجود (قبل تشغيل sql-order-counters) بنرجع للعدّ المباشر. */
+    var done = 0, held = 0;
     try {
-      var d = await supabaseClient.from('repair_requests').select('id').eq('technician_id', t.user_id).eq('status', 'done');
-      if (!d.error && d.data) done = d.data.length;
+      var cnt = await supabaseClient.from('order_counters')
+        .select('tech_done, tech_active').eq('user_id', t.user_id).maybeSingle();
+      if (cnt && !cnt.error && cnt.data) {
+        done = Number(cnt.data.tech_done || 0);
+        held = Number(cnt.data.tech_active || 0);
+      } else {
+        var d = await supabaseClient.from('repair_requests').select('id, status').eq('technician_id', t.user_id);
+        if (!d.error && d.data) {
+          d.data.forEach(function (x) {
+            if (String(x.status || '') === 'done') done++;
+            else if (['accepted', 'in_progress'].indexOf(String(x.status || '')) !== -1) held++;
+          });
+        }
+      }
     } catch (e) {}
 
     var isAdmin = false;
@@ -389,7 +403,8 @@
     html += '<div class="bio' + (bioTxt ? '' : ' empty') + '">' + esc(bioTxt) + '</div>';
 
     html += '<div class="stats">';
-    html += '<div class="stat"><b>' + (done || '—') + '</b><span>طلب خلصه</span></div>';
+    html += '<div class="stat"><b>' + done + '</b><span>طلب خلّصه</span></div>';
+    html += '<div class="stat"><b>' + held + '</b><span>طلب معاه</span></div>';
     html += '<div class="stat"><b>' + (rows.length || '—') + '</b><span>تقييم</span></div>';
     html += '<div class="stat"><b>' + (rows.length ? avg.toFixed(1) : '—') + '</b><span>متوسط التقييم</span></div>';
     if (maxY) html += '<div class="stat"><b>' + maxY + '</b><span>سنين خبرة</span></div>';
@@ -407,7 +422,7 @@
       html += '</div>';
       html += '<p class="note">الحساب ده تابع لإدارة الموقع.</p>';
     } else {
-      html += '<button type="button" class="btn main" id="askBtn">اطلب الفني ده</button>';
+      html += '<button type="button" class="btn main" id="askBtn">طلب</button>';
       html += '<a class="btn line" href="technicians.html">فنيين تانيين</a>';
       html += '</div>';
       html += '<p class="note">لما تطلب، بنبعتلك أقرب فني متاح — والفني ده هيتحط في أول الاختيارات.</p>';
@@ -419,9 +434,8 @@
     try {
       var h1 = view.querySelector('.card .who h1') || view.querySelector('.who h1');
       if (h1) {
-        var vnode = h1.querySelector('.vrf');
-        if (!vnode) { vnode = document.createElement('span'); h1.appendChild(vnode); }
-        if (window.vrfBadgePaint) window.vrfBadgePaint(vnode, t.user_id, tBase);
+        /* البادج مرة واحدة: vrfBadgePaint على العنوان نفسه (بيشيل القديم ويرسم واحد) */
+        if (window.vrfBadgePaint) window.vrfBadgePaint(h1, t.user_id, tBase);
       }
     } catch (e) {}
     if (byUid) {
@@ -1029,7 +1043,7 @@
 .tb-feed .tb-posts-empty { color: #8A83A3; font-size: 13px; padding: 6px 2px; text-align: center; }
 #tbPostsFeed .tb-sec-h{font-size:16px;font-weight:800;color:#2E115E;margin:18px 0 8px;padding:0 2px}
 #tbPostsFeed .tb-sec-empty{font-size:13px;color:#8A83A3;padding:10px 12px;background:#fff;border:1px dashed #E4DBF7;border-radius:12px;margin:0 0 6px;text-align:center}
-#tbPostsSec > .tb-posts-h{display:none}
+#tbPostsSec > h2.tb-posts-h{display:none!important}
 .p-odetails[hidden]{display:none}
 .p-omore{margin:2px 0 6px}
 </style>
@@ -2125,35 +2139,50 @@
       '.tb-profbar .pb-msg{background:#F3EDFF;color:#3F1676;border:1px solid #E4D8FB}';
     (document.head || document.documentElement).appendChild(css);
 
+    /* صف أزرار مرتب تحت الهيدر: طلب · مراسلة */
     var bar = document.createElement('div');
-    bar.id = 'tbProfBar'; bar.className = 'tb-profbar';
-    if (!isCustomerPage) {
-      var b1 = document.createElement('button');
-      b1.type = 'button'; b1.className = 'pb-order'; b1.textContent = 'طلب';
-      b1.addEventListener('click', function () {
-        var nm = '';
-        try { var h = document.querySelector('h1, .tp-name, .pr-name'); if (h) nm = h.textContent.trim(); } catch (e) {}
-        try {
-          localStorage.setItem('repair_pref_tech_id', uid);
-          localStorage.setItem('repair_pref_tech', nm || '');
-          localStorage.removeItem('repair_offer_ctx');
-          localStorage.removeItem('repair_draft_order');
-        } catch (e) {}
-        location.href = 'order.html';
-      });
-      bar.appendChild(b1);
-    }
+    bar.id = 'tbProfBar';
+    bar.className = 'tb-prof-actions';
+    bar.style.cssText = 'display:none;gap:10px;margin:14px 0 4px';
+    var b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.textContent = 'طلب';
+    b1.style.cssText = 'flex:1;border:none;border-radius:14px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;background:#3F1676;color:#fff;cursor:pointer';
+    b1.addEventListener('click', function () {
+      var nm = '';
+      try { var h = document.querySelector('h1'); if (h) nm = h.textContent.trim(); } catch (e) {}
+      try {
+        localStorage.setItem('repair_pref_tech_id', uid);
+        localStorage.setItem('repair_pref_tech', nm || '');
+        localStorage.removeItem('repair_offer_ctx');
+        localStorage.removeItem('repair_draft_order');
+      } catch (e) {}
+      location.href = 'order.html';
+    });
     var b2 = document.createElement('button');
-    b2.type = 'button'; b2.className = 'pb-msg'; b2.textContent = 'مراسلة';
+    b2.type = 'button';
+    b2.textContent = 'مراسلة';
+    b2.style.cssText = 'flex:1;border:1px solid #E4D8FB;border-radius:14px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;background:#F3EDFF;color:#3F1676;cursor:pointer';
     b2.addEventListener('click', function () { location.href = 'messages.html?c=' + encodeURIComponent(uid); });
-    bar.appendChild(b2);
-    document.body.appendChild(bar);
+    bar.appendChild(b1);   /* الفني/المركز: زرار «طلب» — والكلام معاه بيفتح شات بعد الطلب */
+    /* نحطها تحت كارت الهوية (الصورة والاسم والبادج) — بنستنى الكارت يترسم */
+    (function place(n) {
+      try {
+        var card = document.querySelector('main .card') || document.querySelector('.card');
+        var h1 = document.querySelector('h1');
+        if (card && card.parentNode) { card.parentNode.insertBefore(bar, card.nextSibling); return; }
+        if (h1 && h1.parentNode) { h1.parentNode.insertBefore(bar, h1.nextSibling); return; }
+      } catch (e) {}
+      if (n < 40) setTimeout(function () { place(n + 1); }, 250);
+      else { try { document.body.appendChild(bar); } catch (e) {} }
+    })(0);
 
     sb.auth.getSession().then(function (r) {
       var ses = r && r.data ? r.data.session : null;
       if (!ses) return;                        /* الزائر: مفيش شريط */
       if (String(ses.user.id) === uid) return;  /* صاحب البروفايل: مفيش شريط */
-      bar.classList.add('on');
+      bar.style.display = 'flex';
+
     }, function () {});
   }
 })();

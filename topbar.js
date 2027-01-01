@@ -2390,6 +2390,8 @@
     var KEY = 'repair_swipe_hint_n', SEEN = 'repair_swipe_hint_seen';
     var path = (location.pathname.split('/').pop() || '').toLowerCase();
     if (!path || path === 'index.html') return;                 /* الرئيسية مالهاش رجوع */
+    /* على الموبايل مفيش «اسحب من هنا» — الرجوع بالسحب من حرف الشاشة أصلاً */
+    try { if (window.matchMedia && window.matchMedia('(hover: none)').matches) return; } catch (e) {}
     var n = parseInt(localStorage.getItem(KEY) || '0', 10) || 0;
     if (n >= 3) return;                                        /* خلصت التلاتة */
     if (sessionStorage.getItem(SEEN)) return;                  /* مرة واحدة في الزيارة */

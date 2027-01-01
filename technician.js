@@ -291,10 +291,26 @@ function buildCard(req, withAccept, userId) {
   }
 
   card.appendChild(row('رقم الطلب', req.order_no ? ('#' + req.order_no) : ''));
-  card.appendChild(row('الهاتف', req.customer_phone));
+  /* الموبايل والعنوان بعد قبول الطلب بس (قاعدة يوسف ١ يناير).
+     الرقم نفسه ما بيظهرش كأرقام أبدًا — بداله زرارين واتساب/مكالمة. */
+  var okNow = window.OP ? OP.accepted(req.status) : false;
+  if (okNow && req.customer_phone && window.OP) {
+    var phRow = document.createElement('div');
+    phRow.className = 'card-row';
+    var phK = document.createElement('span'); phK.className = 'k'; phK.textContent = 'الهاتف';
+    var phV = document.createElement('span'); phV.className = 'v op-phone-row';
+    var intl = OP.intl(req.customer_phone);
+    phV.innerHTML = '<span class="op-acts">' +
+      '<span class="op-act op-wa" role="button" tabindex="0" data-href="https://wa.me/' + intl + '" data-new="1">واتساب</span>' +
+      '<span class="op-act op-call" role="button" tabindex="0" data-href="tel:+' + intl + '">مكالمة</span>' +
+      '</span>';
+    phRow.appendChild(phK); phRow.appendChild(phV); card.appendChild(phRow);
+  } else {
+    card.appendChild(row('الهاتف', okNow ? '' : 'بيظهر بعد قبول الطلب'));
+  }
   card.appendChild(row('الجهاز', req.device_type));
-  card.appendChild(row('العطل', cleanProblem(req)));
-  card.appendChild(row('العنوان', req.customer_address));
+  card.appendChild(row('العطل', window.OP ? OP.plain(cleanProblem(req)) : cleanProblem(req)));
+  card.appendChild(row('العنوان', okNow ? (req.customer_address || '') : 'بيظهر بعد قبول الطلب'));
 
   const ph = photoEl(req.image_url);
   if (ph) card.appendChild(ph);
@@ -357,10 +373,11 @@ function buildCard(req, withAccept, userId) {
     }));
   }
 
-  if (req.customer_phone) {
+  /* زرار الاتصال ما يظهرش غير بعد القبول — والرقم نفسه مش مكتوب في الصفحة */
+  if (req.customer_phone && okNow) {
     const call = document.createElement('a');
     call.className = 'call-btn';
-    call.href = 'tel:' + req.customer_phone;
+    call.href = 'tel:+' + (window.OP ? OP.intl(req.customer_phone) : String(req.customer_phone).replace(/\D/g, ''));
     call.textContent = 'اتصل بالعميل';
     actions.appendChild(call);
   }
@@ -902,7 +919,8 @@ function openChat(req, uid) {
   const ov = buildChatShell();
   const chatTitleEl = document.getElementById('chatTitle');
   chatTitleEl.firstChild.nodeValue = (req.customer_name || 'العميل');
-  document.getElementById('chatSub').textContent = (req.device_type || '') + ' — ' + (req.customer_phone || '');
+  document.getElementById('chatSub').textContent = (req.device_type || '') +
+    (req.customer_phone && window.OP && OP.accepted(req.status) ? ' — ' + OP.plain(req.customer_phone) : '');
   // علامة التوثيق للعميل: بنقرا verified من جدول customers برقم تليفونه
   if (window.vrfPaint) {
     window.vrfPaint(chatTitleEl, '', 'sm', true);   // هيدر الشات غامق

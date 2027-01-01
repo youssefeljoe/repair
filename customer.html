@@ -548,7 +548,7 @@ async function boot() {
       let tail = '';
       if (st === 'done') tail = ' خلّص الطلب.';
       else if (st === 'in_progress') tail = ' شغال على طلبك دلوقتي.';
-      else tail = ' قبل طلبك وهيتواصل معاك على ' + (r.customer_phone || 'رقمك') + '.';
+      else tail = ' قبل طلبك وهيتواصل معاك على رقمك المسجل.';
       note.appendChild(document.createTextNode('الفني '));
       note.appendChild(nmEl);
       note.appendChild(document.createTextNode(tail));

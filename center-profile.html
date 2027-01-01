@@ -746,7 +746,7 @@
     html += '</div>';
 
     html += '<div class="acts">';
-    html += '<a class="btn main" href="index.html#contact">اطلب الخدمة</a>';
+    html += '<a class="btn main" href="index.html#contact">طلب</a>';
     html += '<a class="btn line" href="technicians.html">كل الشركاء</a>';
     html += '</div>';
     html += '<div class="note">المركز بيشتغل بفريق فنيين. اختار الخدمة اللي محتاجها وهنوصلك بأقرب فني.</div>';
@@ -785,7 +785,7 @@
 
     try { await initComments(); } catch (e) {}
 
-    /* ===== عروض المركز (بتظهر كبوستات فيها لايك وتعليق) ===== */
+    /* ===== عروض ومنشورات المركز (لايك + تعليقات) — عنوان واحد لكل قسم جوه الفيد ===== */
     try {
       if (CENTER && CENTER.user_id == null) {
         try {
@@ -795,22 +795,19 @@
       }
       var box = document.createElement('div');
       box.className = 'card';
-      var head = document.createElement('div');
-      head.style.cssText = 'font-size:15px;font-weight:900;color:#3F1676;margin-bottom:10px';
-      head.textContent = 'عروض المركز';
       var host = document.createElement('div');
-      box.appendChild(head); box.appendChild(host);
+      box.appendChild(host);
       view.parentNode.insertBefore(box, view.nextSibling);
       if (window.TBFeed) {
         window.TBFeed.mount({
           host: host,
           owner: CENTER.user_id || '',
           centerId: CENTER.id,
-          offersOnly: true,
-          empty: 'مفيش عروض للمركز ده دلوقتي.'
+          empty: 'مفيش حاجة للمركز ده دلوقتي.'
         });
       }
     } catch (e) {}
+
   }
 
   boot().catch(function () {
@@ -883,7 +880,7 @@
 .tb-feed .tb-posts-empty { color: #8A83A3; font-size: 13px; padding: 6px 2px; text-align: center; }
 #tbPostsFeed .tb-sec-h{font-size:16px;font-weight:800;color:#2E115E;margin:18px 0 8px;padding:0 2px}
 #tbPostsFeed .tb-sec-empty{font-size:13px;color:#8A83A3;padding:10px 12px;background:#fff;border:1px dashed #E4DBF7;border-radius:12px;margin:0 0 6px;text-align:center}
-#tbPostsSec > .tb-posts-h{display:none}
+#tbPostsSec > h2.tb-posts-h{display:none!important}
 .p-odetails[hidden]{display:none}
 .p-omore{margin:2px 0 6px}
 </style>
@@ -1961,35 +1958,50 @@
       '.tb-profbar .pb-msg{background:#F3EDFF;color:#3F1676;border:1px solid #E4D8FB}';
     (document.head || document.documentElement).appendChild(css);
 
+    /* صف أزرار مرتب تحت الهيدر: طلب · مراسلة */
     var bar = document.createElement('div');
-    bar.id = 'tbProfBar'; bar.className = 'tb-profbar';
-    if (!isCustomerPage) {
-      var b1 = document.createElement('button');
-      b1.type = 'button'; b1.className = 'pb-order'; b1.textContent = 'طلب';
-      b1.addEventListener('click', function () {
-        var nm = '';
-        try { var h = document.querySelector('h1, .tp-name, .pr-name'); if (h) nm = h.textContent.trim(); } catch (e) {}
-        try {
-          localStorage.setItem('repair_pref_tech_id', uid);
-          localStorage.setItem('repair_pref_tech', nm || '');
-          localStorage.removeItem('repair_offer_ctx');
-          localStorage.removeItem('repair_draft_order');
-        } catch (e) {}
-        location.href = 'order.html';
-      });
-      bar.appendChild(b1);
-    }
+    bar.id = 'tbProfBar';
+    bar.className = 'tb-prof-actions';
+    bar.style.cssText = 'display:none;gap:10px;margin:14px 0 4px';
+    var b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.textContent = 'طلب';
+    b1.style.cssText = 'flex:1;border:none;border-radius:14px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;background:#3F1676;color:#fff;cursor:pointer';
+    b1.addEventListener('click', function () {
+      var nm = '';
+      try { var h = document.querySelector('h1'); if (h) nm = h.textContent.trim(); } catch (e) {}
+      try {
+        localStorage.setItem('repair_pref_tech_id', uid);
+        localStorage.setItem('repair_pref_tech', nm || '');
+        localStorage.removeItem('repair_offer_ctx');
+        localStorage.removeItem('repair_draft_order');
+      } catch (e) {}
+      location.href = 'order.html';
+    });
     var b2 = document.createElement('button');
-    b2.type = 'button'; b2.className = 'pb-msg'; b2.textContent = 'مراسلة';
+    b2.type = 'button';
+    b2.textContent = 'مراسلة';
+    b2.style.cssText = 'flex:1;border:1px solid #E4D8FB;border-radius:14px;padding:13px;font-family:inherit;font-size:15px;font-weight:800;background:#F3EDFF;color:#3F1676;cursor:pointer';
     b2.addEventListener('click', function () { location.href = 'messages.html?c=' + encodeURIComponent(uid); });
-    bar.appendChild(b2);
-    document.body.appendChild(bar);
+    bar.appendChild(b1);   /* الفني/المركز: زرار «طلب» — والكلام معاه بيفتح شات بعد الطلب */
+    /* نحطها تحت كارت الهوية (الصورة والاسم والبادج) — بنستنى الكارت يترسم */
+    (function place(n) {
+      try {
+        var card = document.querySelector('main .card') || document.querySelector('.card');
+        var h1 = document.querySelector('h1');
+        if (card && card.parentNode) { card.parentNode.insertBefore(bar, card.nextSibling); return; }
+        if (h1 && h1.parentNode) { h1.parentNode.insertBefore(bar, h1.nextSibling); return; }
+      } catch (e) {}
+      if (n < 40) setTimeout(function () { place(n + 1); }, 250);
+      else { try { document.body.appendChild(bar); } catch (e) {} }
+    })(0);
 
     sb.auth.getSession().then(function (r) {
       var ses = r && r.data ? r.data.session : null;
       if (!ses) return;                        /* الزائر: مفيش شريط */
       if (String(ses.user.id) === uid) return;  /* صاحب البروفايل: مفيش شريط */
-      bar.classList.add('on');
+      bar.style.display = 'flex';
+
     }, function () {});
   }
 })();

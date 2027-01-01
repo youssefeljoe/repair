@@ -254,6 +254,7 @@ body.ofm-lock { overflow:hidden; }
 
 <script src="supabase-js.min.js"></script>
 <script src="supabase-config.js"></script>
+<script src="order-privacy.js"></script>
 <script src="verify-badge.js"></script>
 <script src="gov-picker.js" defer></script>
 <script src="topbar.js" defer></script>
@@ -538,7 +539,7 @@ body.ofm-lock { overflow:hidden; }
 
     var sub = document.createElement('div');
     sub.className = 'of-sub2';
-    sub.textContent = r.problem ? String(r.problem) : '';
+    sub.textContent = r.problem ? (window.OP ? OP.plain(String(r.problem)) : String(r.problem)) : '';
     body.appendChild(sub);
 
     var metaBits = [];
@@ -1154,7 +1155,7 @@ body.ofm-lock { overflow:hidden; }
       : ([r.governorate, r.city].filter(Boolean).join(' - ') || '—');
     var lines = [
       ['الجهاز', r.device_type || '—'],
-      ['المشكلة', r.problem || r.problem_description || '—'],
+      ['المشكلة', (window.OP ? OP.mask(r.problem || r.problem_description || '—') : esc(r.problem || r.problem_description || '—')), 'raw'],
       ['المكان', area],
       ['وقت الطلب', ago(r.created_at) || '—'],
       ['الحالة', 'مفتوح ومستني فني']
@@ -1165,7 +1166,8 @@ body.ofm-lock { overflow:hidden; }
     }
     var html = '';
     lines.forEach(function (l) {
-      html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + esc(l[1]) + '</b></div>';
+      var val = (l[2] === 'raw') ? l[1] : esc(l[1]);
+      html += '<div class="ofm-line"><span>' + esc(l[0]) + '</span><b>' + val + '</b></div>';
     });
     if (isMine(r)) {
       /* صاحب الطلب: مفيش زرار قبول على طلبه — يتابعه من «طلباتي» */

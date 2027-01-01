@@ -65,6 +65,11 @@
   .req .rp { font-size:12.5px; color:#6B6480; margin-top:4px; line-height:1.7; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .req .ra { font-size:11px; color:#A29BB5; margin-top:4px; }
 
+  .pcta { margin-top:14px; }
+  .pcta-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:13px 18px;
+    border-radius:14px; background:#3F1676; color:#fff; font-weight:800; font-size:15px; text-decoration:none; border:0; }
+  .pcta-btn:active { transform:translateY(1px); }
+  .pcta-btn svg { width:18px; height:18px; }
   .state { text-align:center; color:#6B6480; padding:46px 16px; font-size:14.5px; line-height:2; }
   .state a { color:#3F1676; font-weight:800; text-decoration:none; }
   .state .btn { display:inline-block; margin-top:14px; background:#3F1676; color:#fff; padding:12px 22px; border-radius:12px; font-weight:800; font-size:14px; }
@@ -208,21 +213,27 @@
     var uid = c.user_id;
     try { window.__tbProfileUid = uid; } catch (e) {}
 
-    // طلباته من العرض العام
-    var orders = [];
+    /* أرقام الطلبات من العدّاد الثابت — مش بتقل لما الطلبات القديمة تتمسح.
+       مفيش أي تفاصيل طلبات بتتقرا هنا: أرقام بس. */
+    var total = 0, doneCount = 0, orders = [];
     try {
-      var o = await supabaseClient.from('public_orders')
-        .select('id, device_type, problem, governorate, status, created_at')
-        .eq('customer_id', uid)
-        .order('created_at', { ascending: false })
-        .limit(60);
-      if (o && !o.error && o.data) orders = o.data;
+      var cnt = await supabaseClient.from('order_counters')
+        .select('customer_total, customer_done').eq('user_id', uid).maybeSingle();
+      if (cnt && !cnt.error && cnt.data) {
+        total = Number(cnt.data.customer_total || 0);
+        doneCount = Number(cnt.data.customer_done || 0);
+      } else {
+        var o = await supabaseClient.from('public_orders').select('id, status').eq('customer_id', uid).limit(500);
+        if (o && !o.error && o.data) {
+          orders = o.data;
+          total = orders.length;
+          doneCount = orders.filter(function (r) { return r.status === 'done'; }).length;
+        }
+      }
     } catch (e) {}
 
-    var openCount = orders.filter(function (r) { return !r.status || r.status === 'new'; }).length;
-    var doneCount = orders.filter(function (r) { return r.status === 'done'; }).length;
-
-    var gov = (orders[0] && orders[0].governorate) || c.area_hint || govOf(c.address);
+    var isMe = String((session.user && session.user.id) || '') === String(uid);
+    var gov = c.area_hint || govOf(c.address);
     var since = monthYear(c.created_at);
 
     var html = '<div class="pcard">' +
@@ -239,23 +250,13 @@
       '</div>' +
       '<div class="psec"><h3>نبذة</h3><div class="bio' + (c.bio ? '' : ' empty') + '">' + (c.bio ? esc(c.bio) : 'لسه مكتبش نبذة عن نفسه.') + '</div></div>' +
       '<div class="stats">' +
-        '<div class="stat"><b>' + orders.length + '</b><span>طلب</span></div>' +
-        '<div class="stat"><b>' + openCount + '</b><span>مفتوح</span></div>' +
+        '<div class="stat"><b>' + total + '</b><span>طلب</span></div>' +
         '<div class="stat"><b>' + doneCount + '</b><span>خلص</span></div>' +
-      '</div>';
-
-    var open = orders.filter(function (r) { return !r.status || r.status === 'new'; }).slice(0, 6);
-    if (open.length) {
-      html += '<div class="psec"><h3>طلباته المفتوحة</h3><div class="reqs">';
-      open.forEach(function (r) {
-        html += '<div class="req">' +
-          '<div class="rt"><span class="rb">مفتوح</span>' + esc(r.device_type || 'طلب') + '</div>' +
-          '<div class="rp">' + esc(r.problem || '') + '</div>' +
-          '<div class="ra">' + (r.governorate ? esc(r.governorate) + ' · ' : '') + esc(ago(r.created_at)) + '</div>' +
-        '</div>';
-      });
-      html += '</div></div>';
-    }
+      '</div>' +
+      (isMe ? '' :
+        '<div class="pcta"><a class="pcta-btn" href="messages.html?c=' + encodeURIComponent(uid) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.3-.7L3 21l1.8-5a8.4 8.4 0 0 1-.8-3.5 8.4 8.4 0 0 1 8.5-8.4 8.4 8.4 0 0 1 8.5 8.4z"/></svg>' +
+        'مراسلة</a></div>');
 
     html += '</div>';   // pcard
     view.innerHTML = html;
@@ -386,7 +387,7 @@
 .tb-feed .tb-posts-empty { color: #8A83A3; font-size: 13px; padding: 6px 2px; text-align: center; }
 #tbPostsFeed .tb-sec-h{font-size:16px;font-weight:800;color:#2E115E;margin:18px 0 8px;padding:0 2px}
 #tbPostsFeed .tb-sec-empty{font-size:13px;color:#8A83A3;padding:10px 12px;background:#fff;border:1px dashed #E4DBF7;border-radius:12px;margin:0 0 6px;text-align:center}
-#tbPostsSec > .tb-posts-h{display:none}
+#tbPostsSec > h2.tb-posts-h{display:none!important}
 .p-odetails[hidden]{display:none}
 .p-omore{margin:2px 0 6px}
 </style>
@@ -1320,25 +1321,15 @@
 
           host.innerHTML = '';
           if (!items.length) {
-            /* مفيش حاجة خالص: بنعرض القسمين بسطر قصير بدل ما القسم يبقى فاضي */
-            host.appendChild(txt('h3', 'tb-sec-h', 'العروض'));
-            host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
+            /* بروفايل العميل مالوش قسم عروض — المنشورات بس */
             host.appendChild(txt('h3', 'tb-sec-h', 'المنشورات'));
             host.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش منشورات'));
             return;
           }
           /* العروض: شريط أفقي بيتقلب · المنشورات: لستة عادية فوق-تحت */
-          var offs = items.filter(function (it) { return !!it.o; });
           var psts = items.filter(function (it) { return !it.o; });
-          /* ===== العروض فوق ===== */
-          if (offs.length) {
-            strip(host, 'العروض', offs, function (it) { return offerEl(it.o, it.p || null); });
-          } else {
-            var eo = txt('div', 'tb-strip-sec');
-            eo.appendChild(txt('h3', 'tb-strip-h', 'العروض'));
-            eo.appendChild(txt('div', 'tb-sec-empty', 'لسه مفيش عروض'));
-            host.appendChild(eo);
-          }
+          /* العميل مالوش عروض — القسم مش بيظهر خالص */
+          var offs = [];
           /* ===== الأعمال (شريط أفقي) ===== */
           var works = [], plain = [];
           kindsP.then(function (kinds) {
