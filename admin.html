@@ -371,6 +371,13 @@ window.admNum = function (v) {
     </div>
   </div>
 
+  <div class="pm-sheet" id="siSheet">
+    <div class="pm-sheet-box" style="max-width:520px">
+      <div class="pm-sheet-h"><b id="siTitle">بيانات العضو</b><button type="button" class="pm-x" id="siClose" aria-label="إغلاق">×</button></div>
+      <div id="siBody"></div>
+    </div>
+  </div>
+
   <main class="adm-main">
 
     <!-- ===== بحث عام ===== -->
@@ -2132,20 +2139,48 @@ window.__codeLine = function (v, extraCss) {
     listEl.innerHTML = '';
     if (!rows.length) { listEl.appendChild(el('p', 'cn-hint', 'مفيش مشرفين لسه.')); return; }
 
+    /* الاسم والإيميل الحقيقي من جدول الحسابات — بيتحدّث لو الشخص غيّر اسمه */
+    var INFO = {};
+    try {
+      var ids = rows.map(function (x) { return x.user_id; }).filter(Boolean);
+      if (ids.length) {
+        var ar = await supabaseClient.from('accounts')
+          .select('id,email,full_name,role,status,created_at').in('id', ids.slice(0, 200));
+        ((ar && !ar.error && ar.data) || []).forEach(function (a) { INFO[String(a.id)] = a; });
+      }
+    } catch (e) {}
+
     rows.forEach(function (r) {
-      var row = el('div', 'acc-row');
-      var who = el('span', 'who', r.email || '—');
-      who.style.direction = 'ltr';
-      row.appendChild(who);
+      var info = INFO[String(r.user_id)] || {};
+      var nm = String(info.full_name || r.full_name || '').trim();
+      var mail = String(info.email || r.email || '').trim();
       var owner = r.role === 'owner';
+
+      var row = el('div', 'acc-row');
+      row.style.cssText = 'align-items:flex-start;flex-wrap:wrap;gap:6px 10px;cursor:pointer';
+
+      var box = el('span', 'who');
+      box.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 200px';
+      var nameEl = el('b', '', nm || (mail ? mail.split('@')[0] : 'مستخدم'));
+      nameEl.style.cssText = 'font-size:14px;color:#22153D;font-weight:800';
+      var mailEl = el('a', '', mail || '—');
+      mailEl.href = '#';
+      mailEl.style.cssText = 'direction:ltr;text-align:left;font-size:12.5px;color:#6D28D9;text-decoration:underline dotted;word-break:break-all';
+      mailEl.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (window.openStaffInfo) window.openStaffInfo(r, info); });
+      box.appendChild(nameEl);
+      box.appendChild(mailEl);
+      row.appendChild(box);
+      row.addEventListener('click', function () { if (window.openStaffInfo) window.openStaffInfo(r, info); });
+
       row.appendChild(el('span', 'st ' + (owner ? 'approved' : 'pending'), owner ? 'مالك' : 'مشرف'));
-      row.appendChild(el('span', 'date', when(r.created_at)));
+      row.appendChild(el('span', 'date', when(info.created_at || r.created_at)));
       if (!owner) {
         var acts = el('span', 'date');
         acts.style.cssText = 'display:flex;gap:6px;margin-right:auto';
         var pmB = el('button', 'cn-mini', 'الصلاحيات');
         pmB.type = 'button';
-        pmB.addEventListener('click', function () {
+        pmB.addEventListener('click', function (ev) {
+          if (ev) ev.stopPropagation();
           if (window.admPermSheet) {
             window.admPermSheet(r.email || '', r.perms || {}, !!r.is_all);
           }
@@ -2154,8 +2189,9 @@ window.__codeLine = function (v, extraCss) {
         var rm = el('button', 'cn-mini', 'إزالة');
         rm.type = 'button';
         rm.style.color = '#B91C1C';
-        rm.addEventListener('click', async function () {
-          if (!confirm('تشيل صلاحية المشرف من ' + (r.email || '') + '؟')) return;
+        rm.addEventListener('click', async function (ev) {
+          if (ev) ev.stopPropagation();
+          if (!confirm('تشيل صلاحية المشرف من ' + (mail || nm || '') + '؟')) return;
           rm.disabled = true;
           var out2 = await supabaseClient.rpc('staff_remove_moderator', { p_user_id: r.user_id });
           var ok2 = (out2 && !out2.error && out2.data && out2.data.ok === true);
@@ -3400,6 +3436,65 @@ window.__codeLine = function (v, extraCss) {
   var xb = document.getElementById('pmClose');
   if (xb) xb.addEventListener('click', closeSheet);
   if (sheet) sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
+
+  /* ---------- شيت بيانات عضو من قايمة المشرفين ---------- */
+  var siSheet = document.getElementById('siSheet');
+  var siBody = document.getElementById('siBody');
+  function siClose() { if (siSheet) siSheet.classList.remove('on'); }
+  var siX = document.getElementById('siClose');
+  if (siX) siX.addEventListener('click', siClose);
+  if (siSheet) siSheet.addEventListener('click', function (e) { if (e.target === siSheet) siClose(); });
+
+  function row2(label, value, ltr) {
+    return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed #EFEAF9">' +
+      '<span style="font-size:12.5px;color:#8A83A3;font-weight:700">' + label + '</span>' +
+      '<b style="font-size:13.5px;color:#22153D;font-weight:800;' + (ltr ? 'direction:ltr;text-align:left;word-break:break-all' : '') + '">' + value + '</b></div>';
+  }
+
+  window.openStaffInfo = function (r, info) {
+    if (!siSheet || !siBody) return;
+    r = r || {}; info = info || {};
+    var nm = String(info.full_name || r.full_name || '').trim() || '—';
+    var mail = String(info.email || r.email || '').trim() || '—';
+    var role = String(r.role || info.role || 'moderator').toLowerCase();
+    var stt = String(info.status || '').toLowerCase();
+    var stTxt = stt === 'approved' ? 'مقبول' : stt === 'pending' ? 'مستني موافقة' : stt === 'rejected' ? 'مرفوض' : (stt || '—');
+    var joined = '';
+    try { joined = new Date(info.created_at || r.created_at).toLocaleDateString('ar-EG'); } catch (e) {}
+
+    var keys = [];
+    if (r.is_all) keys.push('كل الصلاحيات');
+    else {
+      var p = r.perms || {};
+      Object.keys(p).forEach(function (k) { if (p[k] === true) keys.push(k); });
+    }
+    var permTxt = keys.length ? (r.is_all ? 'كل الصلاحيات (زي الأدمن)' : (keys.length + ' صلاحية مفعّلة')) : 'مفيش صلاحيات';
+
+    var prof = 'user-profile.html?id=' + encodeURIComponent(r.user_id || '');
+    if (role === 'technician' || role === 'tech') prof = 'tech-profile.html?id=' + encodeURIComponent(r.user_id || '');
+
+    siBody.innerHTML =
+      '<div style="display:flex;align-items:center;gap:12px;margin:6px 0 12px">' +
+        '<div style="width:48px;height:48px;border-radius:50%;background:#F3EDFF;color:#3F1676;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">' +
+          String(nm).trim().charAt(0) + '</div>' +
+        '<div><div style="font-weight:800;color:#22153D;font-size:15px">' + nm + '</div>' +
+        '<div style="font-size:12px;color:#8A83A3;font-weight:700">' + (role === 'owner' ? 'مالك الموقع' : 'مشرف') + '</div></div>' +
+      '</div>' +
+      row2('الإيميل', mail, true) +
+      row2('حالة الحساب', stTxt) +
+      (joined ? row2('مسجل من', joined) : '') +
+      row2('الصلاحيات', permTxt) +
+      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
+        '<a href="' + prof + '" style="flex:1;text-align:center;padding:11px;border-radius:11px;background:#3F1676;color:#fff;text-decoration:none;font-weight:800;font-size:13.5px">افتح بروفايله</a>' +
+        (role === 'owner' ? '' : '<button type="button" id="siPerms" style="flex:1;padding:11px;border-radius:11px;border:1px solid #D8D0EA;background:#fff;color:#3F1676;font-family:inherit;font-weight:800;font-size:13.5px;cursor:pointer">صلاحياته</button>') +
+      '</div>';
+    siSheet.classList.add('on');
+    var pb = document.getElementById('siPerms');
+    if (pb) pb.addEventListener('click', function () {
+      siClose();
+      if (window.admPermSheet) window.admPermSheet(mail, r.perms || {}, !!r.is_all);
+    });
+  };
 
   var saveB = document.getElementById('pmSave');
   if (saveB) {
