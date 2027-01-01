@@ -8,7 +8,7 @@
    ينزّل نسخة جديدة بدل القديمة.
    ============================================================ */
 
-const VERSION = 'repair-2027-01-01-14';   /* خلي الاسم بيبدأ بـ repair- */
+const VERSION = 'repair-2027-01-01-15';   /* خلي الاسم بيبدأ بـ repair- */
 const CACHE_NAME = VERSION;
 
 /* مفتاح البوش العام (نفس اللي في push.js) — بيتحط بعد ما تعمل المفاتيح */
@@ -335,37 +335,59 @@ self.addEventListener('push', function (event) {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+/* اللينك اللي هنفتحه: لازم يبقى صفحة حقيقية جوه الموقع، وإلا منفتحش حاجة خالص.
+   ده اللي بيمنع صفحة الخطأ لما اللينك ييجي ناقص أو شكله غلط. */
+function pushTarget(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  if (!s || s === '#' || s === 'null' || s === 'undefined' || s === 'none') return '';
+
+  var scopeUrl;
+  try { scopeUrl = new URL(self.registration.scope); } catch (e) { return ''; }
+
+  var base = scopeUrl.pathname;                 /* /repair/ */
+  var u;
+  try { u = new URL(s, self.registration.scope); } catch (e) { return ''; }
+
+  if (u.origin !== scopeUrl.origin) return '';
+
+  /* لينك جاي من غير مسار الموقع (مثال: /saha.html بدل /repair/saha.html) — بنصلّحه */
+  if (u.pathname.indexOf(base) !== 0) {
+    var rest = u.pathname.replace(/^\/+/, '');
+    u = new URL(base + rest + u.search + u.hash, scopeUrl.origin);
+  }
+
+  /* لازم ينتهي بصفحة HTML، وإلا منفتحش */
+  if (!/\.html?$/i.test(u.pathname) && u.pathname !== base) return '';
+
+  return u.href;
+}
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
 
-  const d = event.notification.data || {};
-  let target = d.url || './';
-  /* لو الإشعار جاي بأرقام (منشور/طلب) بنبني الوجهة منها — أنضمن من اللينك العام */
-  try {
-    const t = String(d.type || '').toLowerCase();
-    const pid = d.post_id || d.post || d.pid || '';
-    const rid = d.request_id || d.request || '';
-    const oid = d.offer_id || d.offer || '';
-    const tid = d.thread_id || d.thread || '';
-    if (pid && /(like|comment|reply)/.test(t)) target = './news.html?post=' + encodeURIComponent(pid);
-    else if (rid && /request/.test(t)) target = './saha.html?request=' + encodeURIComponent(rid);
-    else if (oid && /offer/.test(t)) target = './offers.html#o' + encodeURIComponent(oid);
-    else if (tid && /(chat|message|msg)/.test(t)) target = './messages.html?thread=' + encodeURIComponent(tid);
-  } catch (e) {}
-  let url;
-  try { url = new URL(target, self.registration.scope).href; } catch (e) { url = self.registration.scope; }
+  var data = event.notification.data || {};
+  var url = pushTarget(data.url);
 
   event.waitUntil((async function () {
-    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    var all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 
-    for (let i = 0; i < all.length; i++) {
-      if (all[i].url === url && 'focus' in all[i]) return all[i].focus();
+    /* إشعار من غير لينك (تحية أو مناسبة): مفيش تنقّل خالص.
+       لو التطبيق مفتوح أصلًا بنجيبه لمقدمة الشاشة، ولو مقفول الإشعار بيتقفل وخلاص. */
+    if (!url) {
+      for (var i = 0; i < all.length; i++) {
+        if ('focus' in all[i]) { try { return all[i].focus(); } catch (e) {} }
+      }
+      return null;
     }
-    for (let i = 0; i < all.length; i++) {
-      const c = all[i];
+
+    for (var j = 0; j < all.length; j++) {
+      if (all[j].url === url && 'focus' in all[j]) return all[j].focus();
+    }
+    for (var k = 0; k < all.length; k++) {
+      var c = all[k];
       if (c.url.indexOf(self.registration.scope) === 0 && 'navigate' in c) {
         try {
-          const opened = await c.navigate(url);
+          var opened = await c.navigate(url);
           if (opened && 'focus' in opened) return opened.focus();
         } catch (e) { /* نجرب اللي بعده */ }
       }

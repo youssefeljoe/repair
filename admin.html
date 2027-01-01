@@ -351,6 +351,7 @@ window.admNum = function (v) {
     <button type="button" class="adm-tab" data-panel="centers">المراكز</button>
     <button type="button" class="adm-tab" data-panel="notices">التنبيهات</button>
     <button type="button" class="adm-tab" data-panel="greet" data-owner="1">التحيات</button>
+    <button type="button" class="adm-tab" data-panel="issues">مشاكل الموقع <span class="acc-badge" id="issBadge"></span></button>
     <button type="button" class="adm-tab" data-panel="brand" data-owner="1">الهوية</button>
     <button type="button" class="adm-tab" data-panel="offers">العروض</button>
     <button type="button" class="adm-tab" data-panel="nav" data-owner="1">القائمة</button>
@@ -803,6 +804,12 @@ window.admNum = function (v) {
       </div>
     </section>
 
+    <section class="adm-panel" id="panel-issues">
+      <h2 class="adm-h">مشاكل الموقع</h2>
+      <p style="font-size:13px;color:#6B6480;margin:0 0 12px">اللي المستخدمين قالوه للمساعد عن الموقع نفسه — مش أعطال أجهزة.</p>
+      <div id="issList"></div>
+    </section>
+
   </main>
 </div>
 
@@ -832,7 +839,7 @@ window.admNum = function (v) {
   });
 
   var start = (location.hash || '').replace('#', '');
-  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'greet', 'brand', 'offers', 'nav', 'compare', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
+  show(['requests', 'accounts', 'verify', 'centers', 'notices', 'greet', 'issues', 'brand', 'offers', 'nav', 'compare', 'technicians', 'customers', 'content', 'account'].indexOf(start) !== -1 ? start : 'requests');
 
   var out = document.getElementById('adminLogout');
   if (out) {
@@ -3672,5 +3679,58 @@ window.__codeLine = function (v, extraCss) {
   load();
 })();
 </script>
+<script>
+/* ===== تاب «مشاكل الموقع» ===== */
+(function(){
+  /* admin.html بيستخدم supabaseClient — مفيش sb في الصفحة دي */
+  function sbx(){ try { return supabaseClient || window.supabaseClient || null; } catch(e) { return window.supabaseClient || null; } }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function txt(x){ return x.message || x.problem || x.text || ''; }
+  function roleOf(x){ return x.user_role || x.role || ''; }
+  function isSeen(x){ return x.seen === true || x.is_seen === true; }
+
+  function load(){
+    var c = sbx(); var box = document.getElementById('issList'); var badge = document.getElementById('issBadge');
+    if (!c || !box) return;
+    box.innerHTML = '<div style="padding:14px;color:#6B6480">بيحمّل…</div>';
+    c.from('site_issues').select('*').order('created_at', { ascending: false }).limit(100).then(function(r){
+      if (r.error) { box.innerHTML = '<div style="padding:14px;color:#B3261E">' + esc(r.error.message) + '</div>'; return; }
+      var rows = r.data || [];
+      var unseen = rows.filter(function(x){ return !isSeen(x); }).length;
+      if (badge) badge.textContent = unseen ? String(unseen) : '';
+      if (!rows.length) { box.innerHTML = '<div style="padding:14px;color:#6B6480">مفيش مشاكل متسجلة.</div>'; return; }
+      box.innerHTML = rows.map(function(x){
+        return '<div style="background:#fff;border:1px solid #EFEAF9;border-radius:12px;padding:12px;margin-bottom:10px">' +
+          '<div style="font-size:13px;line-height:1.9;color:#2B1B4D">' + esc(txt(x)) + '</div>' +
+          '<div style="font-size:11px;color:#8A82A0;margin-top:8px">' + esc(roleOf(x)) + (x.page ? ' · ' + esc(x.page) : '') + ' · ' + esc(String(x.created_at||'').slice(0,16).replace('T',' ')) + '</div>' +
+          (isSeen(x) ? '' : '<button type="button" data-seen="' + esc(x.id) + '" style="margin-top:8px;border:0;background:#3F1676;color:#fff;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:800">اتشافت</button>') +
+        '</div>';
+      }).join('');
+    });
+  }
+
+  function markSeen(id){
+    var c = sbx(); if (!c) return;
+    c.from('site_issues').update({ seen: true }).eq('id', id).then(function(r){
+      if (r && r.error) {
+        /* لو العمود اسمه is_seen */
+        c.from('site_issues').update({ is_seen: true }).eq('id', id).then(function(){ load(); });
+        return;
+      }
+      load();
+    });
+  }
+
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('adm-tab') && t.dataset.panel === 'issues') load();
+    var b = t && t.getAttribute ? t.closest('[data-seen]') : null;
+    if (b && b.getAttribute('data-seen')) markSeen(b.getAttribute('data-seen'));
+  });
+
+  if ((location.hash||'') === '#issues') load();
+})();
+</script>
+
 </body>
 </html>

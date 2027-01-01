@@ -607,6 +607,25 @@ body.ofm-lock { overflow:hidden; }
     el.textContent = (n === 1 ? 'طلب واحد' : (n === 2 ? 'طلبين' : (n <= 10 ? n + ' طلبات' : n + ' طلب')));
   }
 
+  /* لو الصفحة اتفتحت من إشعار: ?request=<رقم> → نفتح الطلب ده على طول.
+     لو الطلب مش موجود (اتاخد أو اتقفل) مفيش أي حاجة بتحصل — مفيش صفحة خطأ. */
+  var DEEP_DONE = false;
+  function deepLinkOnce(view) {
+    if (DEEP_DONE) return;
+    var want = '';
+    try { want = new URLSearchParams(location.search).get('request') || ''; } catch (e) { want = ''; }
+    if (!want) { DEEP_DONE = true; return; }
+    for (var i = 0; i < view.length; i++) {
+      if (String(view[i].id) === String(want)) {
+        DEEP_DONE = true;
+        var hit = view[i];
+        setTimeout(function () { try { openModal(hit); } catch (e) {} }, 80);
+        return;
+      }
+    }
+    if (rows.length) DEEP_DONE = true;   /* مش في القايمة — بنسيبها */
+  }
+
   function render() {
     var view = rows.filter(matchQ);
     paintCount(view.length);
@@ -620,6 +639,7 @@ body.ofm-lock { overflow:hidden; }
     list.innerHTML = '';
     view.forEach(function (r) { list.appendChild(rowEl(r)); });
     try { primeCustomers(view).then(paintRowNames); } catch (e) {}
+    deepLinkOnce(view);
   }
 
   /* تنبيه صغير فوق القايمة: عندك طلبات مفتوحة انت صاحبها — مش بتظهر هنا */
