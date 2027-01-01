@@ -21,3 +21,14 @@ const __sbFetch = function (input, init) {
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   global: { fetch: __sbFetch }
 });
+
+/* توكن الدخول بيتجدّد أوتوماتيك. لما الصفحة تكون في الخلفية وترجع،
+   أحيانًا التجديد بيفضل معلّق ويقفل الصفحة. بنوقفه وهو برّه ونشغّله لما يرجع. */
+try {
+  document.addEventListener('visibilitychange', function () {
+    try {
+      if (document.hidden) supabaseClient.auth.stopAutoRefresh();
+      else supabaseClient.auth.startAutoRefresh();
+    } catch (e) {}
+  });
+} catch (e) {}

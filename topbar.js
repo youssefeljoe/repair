@@ -113,22 +113,81 @@
   // «تواصل معنا»: لو الأدمن حاطط لينك تواصل في اللوحة (contact_links)، الدرج بياخده
   // بدل #contact. الأحدث id هو اللي بيفوز (نفس منطق index.html)، ولو مفيش ولا لينك فعّال بيفضل #contact.
   var CONTACT_URL = '';
+  var TB_ME = null;          // {name, role} — لرسالة واتساب
+  var TB_ME_TRIED = false;
+
+  /* رسالة «تواصل معنا» على واتساب */
+  function waMessage() {
+    var base = 'السلام عليكم، معاك ';
+    var nm = TB_ME && TB_ME.name ? String(TB_ME.name).trim() : '';
+    if (!nm) return base + 'زائر من موقع REPAIR. عندي استفسار بخصوص …';
+    var r = String(TB_ME.role || '').toLowerCase();
+    var who = (r.indexOf('tech') === 0 || r.indexOf('center') === 0) ? 'فني' : 'عميل';
+    return base + nm + ' (' + who + ') من موقع REPAIR. عندي استفسار بخصوص …';
+  }
+
+  function isWhatsApp(url) {
+    return /^(https?:\/\/(?:wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\/|whatsapp:)/i.test(String(url || ''));
+  }
+
+  /* لينك تواصل واتساب: بنضيف text بالرسالة. أي لينك تاني زي ما هو. */
+  function contactHref(url) {
+    var u = String(url || '');
+    if (!u || !isWhatsApp(u)) return u;
+    var msg = waMessage();
+    try {
+      var p = new URL(u);
+      p.searchParams.delete('text');
+      p.searchParams.set('text', msg);
+      return p.toString();
+    } catch (e) {
+      var clean = u.replace(/([?&])text=[^&]*/g, '').replace(/[?&]$/, '');
+      var sep = clean.indexOf('?') === -1 ? '?' : '&';
+      return clean + sep + 'text=' + encodeURIComponent(msg);
+    }
+  }
+
+  /* اسم المستخدم ودوره من الجلسة (مرة واحدة) */
+  function loadMe(cb) {
+    if (TB_ME_TRIED) { if (cb) cb(TB_ME); return; }
+    TB_ME_TRIED = true;
+    var c = null;
+    try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient; } catch (e) {}
+    if (!c || !c.auth) { if (cb) cb(null); return; }
+    try {
+      c.auth.getSession().then(function (r) {
+        var sess = r && r.data ? r.data.session : null;
+        if (sess && sess.user) {
+          var u = sess.user, md = u.user_metadata || {};
+          var nm = String(md.full_name || '').trim();
+          if (!nm && menu) {
+            var el2 = menu.querySelector('.tb-acc-name');
+            if (el2) nm = String(el2.textContent || '').trim();
+          }
+          TB_ME = { name: nm, role: String(md.role || '') };
+        }
+        if (cb) cb(TB_ME);
+      }, function () { if (cb) cb(null); });
+    } catch (e) { if (cb) cb(null); }
+  }
 
   function applyContactHref() {
     if (!CONTACT_URL || !menu) return;
+    var want = contactHref(CONTACT_URL);
     Array.prototype.slice.call(menu.querySelectorAll('a')).forEach(function (a) {
       var t = String(a.textContent || '').trim();
       var h = String(a.getAttribute('href') || '').trim();
-      var isContact = (t === 'تواصل معنا') || (h === '#contact') || (h === 'index.html#contact');
+      var isContact = (t === 'تواصل معنا') || (h === '#contact') || (h === 'index.html#contact') || h === CONTACT_URL || h === want;
       if (!isContact) return;
-      if (h === CONTACT_URL) return;
-      a.setAttribute('href', CONTACT_URL);
+      if (h === want) return;
+      a.setAttribute('href', want);
       a.setAttribute('target', '_blank');
       a.setAttribute('rel', 'noopener');
     });
   }
 
   function loadContactLink() {
+    loadMe(function () { try { applyContactHref(); } catch (e) {} });
     var c = null;
     try { c = (typeof supabaseClient !== 'undefined' && supabaseClient) ? supabaseClient : window.supabaseClient; } catch (e) {}
     if (!c || !c.from) return;
@@ -2133,7 +2192,9 @@
         }
         if (!found) {
           /* «تواصل معنا» ممكن يكون متظبط من لوحة الأدمن على لينك خارجي — بنحترمه */
-          if (label === 'تواصل معنا' && typeof CONTACT_URL !== 'undefined' && CONTACT_URL) href = CONTACT_URL;
+          if (label === 'تواصل معنا' && typeof CONTACT_URL !== 'undefined' && CONTACT_URL) {
+            try { href = contactHref(CONTACT_URL); } catch (e) { href = CONTACT_URL; }
+          }
           found = mk(label, href);
         }
         seq.push(found);
@@ -2457,11 +2518,13 @@
 })();
 
 /* ===== لو رجع من تطبيق تاني (تيك توك/فيسبوك) والصفحة علّقت =====
-   أندرويد بيجمّد الصفحة وهي في الخلفية، وأحيانًا الطلبات اللي كانت شغالة
-   بترجع معلّقة، فالصفحة تفضل واقفة على السكيلتون ومتتحركش.
-   هنا: لو غاب أكتر من دقيقة ورجع والصفحة لسه فاضية، نعمل ريفريش مرة واحدة. */
+   أندرويد بيجمّد الصفحة وهي في الخلفية. لما ترجع، الطلبات اللي كانت شغالة
+   ممكن تفضل معلّقة للأبد (قفل التوكن في supabase) فالصفحة تقف ومتتحركش.
+   الحل: لو غاب أكتر من ٤٥ ثانية، نعمل ريفريش للصفحة مرة واحدة — أسرع من
+   إنه يستنى صفحة ميتة. بنستثني حالة إنه بيكتب في خانة فيها كلام. */
 (function () {
   var hiddenAt = 0;
+
   function looksStuck() {
     try {
       if (document.querySelector('.hb-skel, .news-skel')) return true;
@@ -2472,16 +2535,41 @@
     } catch (e) {}
     return false;
   }
+
+  function isTyping() {
+    try {
+      var el = document.activeElement;
+      if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) {
+        if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'button') return false;
+        return true;
+      }
+      if (el && el.isContentEditable) return true;
+      var filled = document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]), textarea');
+      for (var i = 0; i < filled.length; i++) {
+        var v = filled[i].value;
+        if (v && String(v).trim().length > 1) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function reload() {
+    try { location.reload(); } catch (e) {}
+  }
+
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     if (!hiddenAt) return;
     var away = Date.now() - hiddenAt;
     hiddenAt = 0;
-    if (away < 60000) return;
+    if (away < 45000) return;
     try { if (window.repairBellRefresh) window.repairBellRefresh(); } catch (e) {}
-    setTimeout(function () { if (looksStuck()) location.reload(); }, 2500);
+    if (isTyping()) return;                  /* بنحترم اللي بيكتبه */
+    /* بنستنى لحظة بس لو الصفحة بتكمل تحميل، وبعدها ريفريش */
+    setTimeout(function () { reload(); }, 1200);
   });
+
   window.addEventListener('pageshow', function (e) {
-    if (e && e.persisted) location.reload();
+    if (e && e.persisted) reload();
   });
 })();
