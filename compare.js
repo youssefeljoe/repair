@@ -285,7 +285,8 @@
     panel.appendChild(card);
   }
 
-  function setCount(remaining) {
+  function setCount(remaining, unlimited) {
+    if (unlimited) { countEl.textContent = 'مرحلة تجريبية — الأسئلة مفتوحة'; return; }
     if (typeof remaining === 'number' && remaining >= 0) {
       countEl.textContent = remaining === 1
         ? 'فاضل لك سؤال واحد النهاردة'
@@ -300,7 +301,7 @@
       headers: { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': 'Bearer ' + (token || ANON) },
       body: JSON.stringify({ mode: 'quota' })
     }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d && d.ok) setCount(d.remaining);
+      if (d && d.ok) setCount(d.remaining, !!d.unlimited);
     }).catch(function () {});
   }
 
@@ -369,7 +370,7 @@
       clearTimeout(guard);
       busy = false; goBtn.disabled = false;
       if (!r.ok || !r.data || r.data.ok === false) { handleError(r.status, r.data); return; }
-      setCount(r.data.remaining);
+      setCount(r.data.remaining, !!r.data.unlimited);
       renderAnswer(r.data.answer || {}, { cached: !!r.data.cached });
     }).catch(function (err) {
       clearTimeout(guard);

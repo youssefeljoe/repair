@@ -773,6 +773,24 @@
       }catch(err){}
     }
 
+    /* صورة المساعد (لو الطلب جاي من الفقاعة) */
+    try{
+      if(window.__aiDraftImage){
+        var aiImg = window.__aiDraftImage;
+        window.__aiDraftImage = null;
+        var aiBlob = null;
+        try{ var rr = await fetch(aiImg); aiBlob = await rr.blob(); }catch(e){ aiBlob = null; }
+        if(aiBlob){
+          var aiPath = Date.now()+'-ai-'+Math.random().toString(36).slice(2,8)+'.jpg';
+          var aiUp = await sb.storage.from('request-images').upload(aiPath, aiBlob, {upsert:false, contentType:'image/jpeg'});
+          if(!aiUp.error){
+            var aiPub = sb.storage.from('request-images').getPublicUrl(aiPath);
+            if(aiPub && aiPub.data && aiPub.data.publicUrl) urls.push(aiPub.data.publicUrl);
+          }
+        }
+      }
+    }catch(err){}
+
     /* الحقول الخاصة + الصور بتتضاف على وصف المشكلة */
     var fullProblem = prob;
     var ex = extraText();
@@ -880,11 +898,58 @@
     if(dr.ts && (Date.now() - Number(dr.ts)) > 60*60*1000){ clearDrafts(); return; }
     if(dr.uid && sess && dr.uid !== sess.user.id){ clearDrafts(); return; }
 
-    if(dr.name)    document.getElementById('customerName').value = dr.name;
-    if(dr.phone)   document.getElementById('customerPhone').value = dr.phone;
+    /* لو المسودة جاية من مساعد REPAIR: نكمّل اللي ناقص من حساب العميل */
+    var md = (sess && sess.user && sess.user.user_metadata) ? sess.user.user_metadata : {};
+    var nm  = dr.name  || md.full_name || '';
+    var ph  = dr.phone || (md.phone ? String(md.phone).replace(/\D/g,'').slice(-11) : '');
+    var gv  = dr.gov   || md.governorate || '';
+    var ct  = dr.city  || md.city || '';
+    var ad  = dr.addr  || md.address || '';
+
+    if(nm) document.getElementById('customerName').value = nm;
+    if(ph) document.getElementById('customerPhone').value = ph;
     if(dr.problem) document.getElementById('problem').value = dr.problem;
-    if(dr.addr)    document.getElementById('customerAddress').value = dr.addr;
+    if(ad) document.getElementById('customerAddress').value = ad;
     if(dr.service && !qs) pickService(dr.service);
+
+    /* صورة المساعد: تتعلق بالطلب لما يتبعت */
+    if(dr.image) window.__aiDraftImage = dr.image;
+
+    /* المحافظة والمدينة: من نفس منتقي الموقع (gov-picker) — بنستنى الخيارات تتحمّل */
+    if(gv){
+      var tries = 0;
+      (function setGov(){
+        var g = document.getElementById('customerGov');
+        var c = document.getElementById('customerCity');
+        if(!g) return;
+        if(g.options.length < 2 && tries < 40){ tries++; setTimeout(setGov, 150); return; }
+        var has = false;
+        for(var i=0;i<g.options.length;i++){ if(g.options[i].value === gv){ has = true; break; } }
+        if(!has) return;
+        g.value = gv;
+        try{ g.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+        if(ct){
+          var t2 = 0;
+          (function setCity(){
+            if(!c) return;
+            if(c.options.length < 2 && t2 < 20){ t2++; setTimeout(setCity, 120); return; }
+            for(var j=0;j<c.options.length;j++){ if(c.options[j].value === ct){ c.value = ct; break; } }
+          })();
+        }
+      })();
+    }
+
+    /* بانر: الطلب جاي من المساعد */
+    if(dr.src === 'ai'){
+      try{
+        var frm = document.getElementById('orderForm');
+        var bn = document.createElement('div');
+        bn.setAttribute('data-ai-banner','1');
+        bn.style.cssText = 'background:#F3EDFF;border:1px solid #E4D8FB;color:#3F1676;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px;font-weight:800;line-height:1.8';
+        bn.textContent = 'المساعد جهّز الطلب ده من المحادثة — راجع التفاصيل، عدّل أي حاجة، وابعت.';
+        if(frm && frm.parentNode) frm.parentNode.insertBefore(bn, frm);
+      }catch(e){}
+    }
 
     /* اتنفذت خلاص — تتشال فورًا عشان متظهرش تاني في حساب تاني */
     try{ localStorage.removeItem('repair_draft_order'); }catch(e){}

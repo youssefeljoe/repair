@@ -2278,6 +2278,9 @@
   /* زرار الرجوع على اللابتوب/الديسكتوب بس (الموبايل بيسحب من الجنب) */
   function desktopBack() {
     try {
+      /* الرئيسية: مفيش سهم رجوع خالص — هو راجع للرئيسية أصلاً */
+      var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      if (here === '' || here === 'index.html' || here === 'index.htm') return;
       if (document.getElementById('tbBack')) return;
       var actions = document.querySelector('header .header-actions');
       if (!actions) return;
@@ -2297,8 +2300,18 @@
       b.setAttribute('aria-label', 'رجوع');
       b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>';
       b.addEventListener('click', function () {
+        /* الرجوع للصفحة اللي قبلها. لو مفيش صفحة قبلها (فتح مباشر للينك)
+           الصفحة مش هتتغيّر، فبنروح للرئيسية بعد لحظة. */
+        var left = false;
+        try { window.addEventListener('pagehide', function () { left = true; }, { once: true }); } catch (e) {}
         try {
-          if (history.length > 1) { history.back(); return; }
+          if (history.length > 1) {
+            history.back();
+            setTimeout(function () {
+              if (!left) { try { location.href = 'index.html'; } catch (e) {} }
+            }, 450);
+            return;
+          }
         } catch (e) {}
         location.href = 'index.html';
       });

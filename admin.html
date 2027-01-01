@@ -385,7 +385,7 @@ window.admNum = function (v) {
     <div class="adm-find" id="admFind">
       <div class="adm-find-box">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
-        <input type="search" id="findInput" placeholder="ابحث في اللوحة: اسم، إيميل، موبايل، خدمة، بند…" autocomplete="off" enterkeyhint="search" aria-label="بحث في اللوحة">
+        <input type="search" id="findInput" name="admin-q" placeholder="ابحث في اللوحة: اسم، إيميل، موبايل، خدمة، بند…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-autocomplete="none" enterkeyhint="search" aria-label="بحث في اللوحة">
         <button type="button" class="adm-find-clear" id="findClear" hidden aria-label="مسح البحث">×</button>
       </div>
       <div class="adm-find-panel" id="findPanel" hidden>
@@ -475,7 +475,7 @@ window.admNum = function (v) {
       </div>
 
       <div class="bar">
-        <input type="text" id="ctrSearch" placeholder="ابحث بالاسم أو التليفون أو المنطقة أو كود المركز">
+        <input type="search" id="ctrSearch" name="admin-q-centers" placeholder="ابحث بالاسم أو التليفون أو المنطقة أو كود المركز" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-autocomplete="none">
         <span class="count" id="ctrCount"></span>
       </div>
 
@@ -533,7 +533,7 @@ window.admNum = function (v) {
       <p class="adm-sub">كل العروض اللي رفعها المستخدمون — فنيين ومراكز وأي حد. <b>«موافقة» = يظهر في صفحة العروض بس.</b> <b>«رائج» = يظهر في الرئيسية كمان (قسم الرائج).</b> و«قائمة العروض بس» بيرجّعه لصفحة العروض من غير الرئيسية.</p>
       <p class="adm-sub">دوس «معاينة» على أي عرض تشوف كارت الرائج الحقيقي زي ما هيظهر في الرئيسية بالظبط قبل ما تقرر.</p>
       <div class="bar">
-        <input type="text" id="ofSearch" placeholder="ابحث بعنوان العرض أو اسم صاحبه">
+        <input type="search" id="ofSearch" name="admin-q-offers" placeholder="ابحث بعنوان العرض أو اسم صاحبه" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-autocomplete="none">
         <span class="count" id="ofCount"></span>
       </div>
       <div id="ofList"><p class="cn-hint">جاري التحميل...</p></div>
@@ -584,9 +584,12 @@ window.admNum = function (v) {
         <label class="cn-chk"><input type="checkbox" id="cmpOn" checked> الميزة شغالة (المقارنة + فقاعة المساعد)</label>
         <p class="cn-hint">لو وقفتها، صفحة المقارنة والفقاعة بيقولوا «الميزة متوقفة مؤقتًا» والفنكشن بيرفض أي طلب، حتى لو حد فتح الصفحة بلينك مباشر.</p>
 
+        <label class="cn-chk"><input type="checkbox" id="cmpTest" checked> وضع تجريبي — من غير حد خالص</label>
+        <p class="cn-hint">شغّال دلوقتي: مفيش رفض بسبب الحد، والعداد في الصفحة والفقاعة بيقول «مرحلة تجريبية — الأسئلة مفتوحة». لما تقفله، الحد المتكيّف بيرجع يشتغل تحت.</p>
+
         <label for="cmpCap">السقف اليومي الإجمالي (كل المستخدمين مع بعض)</label>
         <input type="number" id="cmpCap" min="30" max="200000" step="10" value="900" style="max-width:160px">
-        <p class="cn-hint">الفنكشن بيقسم السقف ده على عدد اللي استخدموا المساعد في آخر 24 ساعة، والحد الفردي بيطلع بين 3 و30 سؤال في اليوم. كل ما المستخدمين يزيدوا، الحد الفردي يقل لوحده. لو السقف خلص، المساعد بيقفل للكل لحد نص الليل.</p>
+        <p class="cn-hint">بيشتغل بس لما الوضع التجريبي مقفول. الفنكشن بيقسم السقف ده على عدد اللي استخدموا المساعد في آخر 24 ساعة، والحد الفردي بيطلع بين 3 و30 سؤال في اليوم. لو السقف خلص، المساعد بيقفل للكل لحد نص الليل.</p>
 
         <button type="button" class="cn-save" id="cmpSave">حفظ</button>
         <span class="cn-msg" id="cmpMsg"></span>
@@ -612,7 +615,7 @@ window.admNum = function (v) {
       <h2 class="adm-h">الفنيين</h2>
       <p class="adm-sub">كل فني وبياناته قدامك — تعدّل وتحفظ، أو توقف حسابه.</p>
       <div class="bar">
-        <input type="text" id="techSearch" placeholder="ابحث بالاسم أو الإيميل أو الموبايل أو المنطقة">
+        <input type="search" id="techSearch" name="admin-q-techs" placeholder="ابحث بالاسم أو الإيميل أو الموبايل أو المنطقة" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-autocomplete="none">
         <span class="count" id="techCount"></span>
       </div>
       <div class="grid" id="techList"></div>
@@ -623,7 +626,7 @@ window.admNum = function (v) {
       <h2 class="adm-h">العملاء</h2>
       <p class="adm-sub">كل عميل سجّل على الموقع بيظهر هنا أوتوماتيك.</p>
       <div class="bar">
-        <input type="text" id="custSearch" placeholder="ابحث بالاسم أو الإيميل أو الموبايل">
+        <input type="search" id="custSearch" name="admin-q-custs" placeholder="ابحث بالاسم أو الإيميل أو الموبايل" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-autocomplete="none">
         <span class="count" id="custCount"></span>
       </div>
       <div class="grid" id="custList"></div>
@@ -3575,6 +3578,7 @@ window.__codeLine = function (v, extraCss) {
   if (!onBox || !saveBtn) return;
 
   var capEl   = document.getElementById('cmpCap');
+  var testBox = document.getElementById('cmpTest');
   var menuBox = document.getElementById('cmpMenu');
   var menuSave= document.getElementById('cmpMenuSave');
   var menuMsg = document.getElementById('cmpMenuMsg');
@@ -3599,6 +3603,9 @@ window.__codeLine = function (v, extraCss) {
         r.data.forEach(function (x) { m[x.key] = x.value; });
         onBox.checked = String(m.ai_compare_on === undefined ? '1' : m.ai_compare_on) !== '0';
         if (capEl) capEl.value = num(m.ai_compare_daily_cap, 900);
+        /* الوضع التجريبي: مفتوح افتراضيًا لو المفتاح مش موجود */
+        if (testBox) testBox.checked = String(m.ai_compare_test_mode === undefined ? '1' : m.ai_compare_test_mode) !== '0';
+        syncCap();
       }
     } catch (e) {}
 
@@ -3615,11 +3622,21 @@ window.__codeLine = function (v, extraCss) {
     } catch (e) {}
   }
 
+  function syncCap() {
+    if (!capEl) return;
+    var test = !!(testBox && testBox.checked);
+    capEl.disabled = test;
+    capEl.style.opacity = test ? '.5' : '1';
+    capEl.title = test ? 'مقفول في الوضع التجريبي' : '';
+  }
+  if (testBox) testBox.addEventListener('change', syncCap);
+
   saveBtn.addEventListener('click', async function () {
     saveBtn.disabled = true;
     var rows = [
       { key: 'ai_compare_on', value: onBox.checked ? '1' : '0' },
-      { key: 'ai_compare_daily_cap', value: String(num(capEl && capEl.value, 900)) }
+      { key: 'ai_compare_daily_cap', value: String(num(capEl && capEl.value, 900)) },
+      { key: 'ai_compare_test_mode', value: (testBox && testBox.checked) ? '1' : '0' }
     ];
     var r = await supabaseClient.from('site_content').upsert(rows, { onConflict: 'key' });
     saveBtn.disabled = false;
