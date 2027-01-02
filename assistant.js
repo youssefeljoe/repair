@@ -91,20 +91,17 @@
     '.ai-chip{border:1px solid #E4D8FB;background:#fff;color:#4A2A86;border-radius:999px;padding:6px 11px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer}',
     '.ai-chip:hover{background:#F3EDFF}',
     '.ai-foot{flex:0 0 auto;border-top:1px solid #F1EBFC;background:#fff;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}',
-    '.ai-inrow{display:flex;gap:7px;align-items:flex-end}',
-    '.ai-in{flex:1;min-width:0;border:1.5px solid #E4DBF7;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;color:#241D36;background:#FBF9FF;resize:none;max-height:88px;line-height:1.6}',
-    '.ai-in:focus{outline:none;border-color:#3F1676;background:#fff}',
-    '.ai-send:disabled{opacity:.45}',
+    '.ai-inrow{display:flex;gap:7px;align-items:center}',
     '.ai-inrow .ai-pill{display:flex;align-items:center;gap:6px;flex:1;min-width:0;border:1.5px solid #E4DBF7;background:#FBF9FF;border-radius:24px;padding:4px 6px}',
     '.ai-inrow .ai-pill .ai-in{border:0;background:transparent;padding:9px 6px;flex:1;min-width:0;width:100%;max-height:88px}',
     '.ai-inrow .ai-pill .ai-in:focus{outline:none;border:0;background:transparent}',
-    '.ai-inrow .ai-mic,.ai-inrow .ai-cam{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#3F1676;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}',
+    '.ai-inrow .ai-mic{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#3F1676;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}',
     '.ai-inrow .ai-mic.on{background:#3F1676;color:#fff;animation:ai-pulse 1.1s ease-in-out infinite}',
-    '.ai-inrow .ai-send{position:static;transform:none;width:34px;height:34px;border-radius:50%;background:#3F1676;color:#fff;display:none}',
-    '.ai-inrow .ai-send.on{display:flex}',
-    '.ai-inrow .ai-mic.on{background:#3F1676;border-color:#3F1676;color:#fff;animation:ai-pulse 1.1s ease-in-out infinite}',
     '@keyframes ai-pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,22,118,.40)}50%{box-shadow:0 0 0 8px rgba(63,22,118,0)}}',
-    '.ai-send{flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:none;background:#3F1676;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '.ai-in{flex:1;min-width:0;border:1.5px solid #E4DBF7;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:13px;color:#241D36;background:#FBF9FF;resize:none;max-height:88px;line-height:1.6}',
+    '.ai-in:focus{outline:none;border-color:#3F1676;background:#fff}',
+    '.ai-inrow .ai-send{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:none;background:#3F1676;color:#fff;cursor:pointer;display:none;align-items:center;justify-content:center}',
+    '.ai-inrow .ai-send.on{display:flex}',
     '.ai-send:disabled{opacity:.5;cursor:default}',
     '.ai-send svg{width:18px;height:18px}',
     '.ai-inrow .ai-pill .ai-cam{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:#3F1676;cursor:pointer;display:flex;align-items:center;justify-content:center}',
@@ -206,9 +203,7 @@
     };
     root.querySelector('.ai-x').addEventListener('click', onClose);
     v.send.addEventListener('click', send);
-    v.input.addEventListener('input', function () {
-      try { v.send.classList.toggle('on', !!String(v.input.value || '').trim()); } catch (e) {}
-    });
+    v.input.addEventListener('input', function () { try { v.send.classList.toggle('on', !!String(v.input.value || '').trim()); } catch (e) {} });
     try { V = v; initVoice(); } catch (e) {}
     v.cam.addEventListener('click', pickImage);
     v.thumb.querySelector('button').addEventListener('click', clearImage);
@@ -431,26 +426,8 @@
   /* ------------------------------------------------------------------ */
   /*  ذاكرة المحادثة (24 ساعة)                                          */
   /* ------------------------------------------------------------------ */
-  function firstName() {
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        if (k && k.indexOf('sb-') === 0 && k.indexOf('-auth-token') !== -1) {
-          var v = JSON.parse(localStorage.getItem(k));
-          var u = (v && v.user) || (v && v.currentSession && v.currentSession.user) || {};
-          var md = u.user_metadata || {};
-          var n = String(md.full_name || md.name || md.display_name || '').trim();
-          if (n) return n.split(/\s+/)[0].slice(0, 24);
-        }
-      }
-    } catch (e) {}
-    return '';
-  }
-
   function currentUid() {
-    try {
-      if (typeof me !== 'undefined' && me && me.id) return me.id;
-    } catch (e) {}
+    try { if (typeof me !== 'undefined' && me && me.id) return me.id; } catch (e) {}
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
@@ -464,11 +441,8 @@
     return 'guest';
   }
 
-  function storeKey() {
-    return STORE_KEY + ':' + currentUid();
-  }
+  function storeKey() { return STORE_KEY + ':' + currentUid(); }
 
-  /* لو الحساب اتغير على نفس الجهاز: نمسح شات الحساب القديم فورًا */
   function guardAccountSwitch() {
     try {
       var uid = currentUid();
@@ -478,7 +452,6 @@
         if (V && V.body) V.body.innerHTML = '';
       }
       localStorage.setItem('repair_ai_last_uid', uid);
-      /* امسح المفتاح القديم المشترك لو موجود من نسخة سابقة */
       localStorage.removeItem(STORE_KEY);
     } catch (e) {}
   }
@@ -709,18 +682,11 @@ function el(tag, cls, text) {
     }
 
     var tags = el('div', 'ai-tags');
-    if (ans.service && (ans.diagnosis || (Array.isArray(ans.steps) && ans.steps.length))) tags.appendChild(el('span', 'ai-tag', 'الخدمة: ' + ans.service));
+    if (ans.service) tags.appendChild(el('span', 'ai-tag', 'الخدمة: ' + ans.service));
     if (ans.urgency === 'مستعجل') tags.appendChild(el('span', 'ai-tag warn', 'مستعجل'));
     if (ans.price_hint) tags.appendChild(el('span', 'ai-tag', ans.price_hint));
     if (tags.childNodes.length) box.appendChild(tags);
 
-    if (ans.service) {
-      var cta = el('div', 'ai-cta');
-      var a1 = el('a', null, 'اسأل REPAIR');
-      a1.href = 'compare.html?q=' + encodeURIComponent('عندي مشكلة في ' + ans.service);
-      cta.appendChild(a1);
-      box.appendChild(cta);
-    }
 
     addBot(box);
     pushMsg('assistant', spoken.join(' — ') || (ans.service ? 'الخدمة: ' + ans.service : 'تم'),
@@ -927,20 +893,93 @@ function el(tag, cls, text) {
     };
   }
 
-  /* الجلسة: تجديد صامت قبل الانتهاء — من غير ما يشوف شاشة دخول */
+  /* الصوت: استماع عربي مصري + قراءة الرد — من المتصفح نفسه، مفيش سيرفر ولا تكلفة */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  function initVoice() {
+    if (!SR || !V.mic) return;
+    V.mic.style.display = '';
+    var rec = null, listening = false, said = '';
+    V.mic.addEventListener('click', function () {
+      if (listening) { try { rec.stop(); } catch (e) {} return; }
+      try {
+        rec = new SR();
+        rec.lang = 'ar-EG';
+        rec.interimResults = true;
+        rec.continuous = false;
+        said = '';
+        listening = true;
+        V.mic.classList.add('on');
+        V.mic.style.color = '#C2410C';
+        rec.onresult = function (ev) {
+          var t = '';
+          for (var i = ev.resultIndex; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+          said = t;
+        };
+        rec.onerror = function () { listening = false; V.mic.classList.remove('on'); V.mic.style.color = ''; };
+        rec.onend = function () {
+          listening = false;
+          V.mic.classList.remove('on');
+          V.mic.style.color = '';
+          var t = String(said || '').replace(/\s+/g, ' ').trim();
+          if (!t || busy) return;
+          V.input.value = t;
+          send();
+        };
+        rec.start();
+      } catch (e) {
+        listening = false;
+        V.mic.style.display = 'none';
+      }
+    });
+  }
+
+  /* اقتراحات من الكلام نفسه — ٠ لـ٣، ولو مفيش حاجة تستاهل مفيش أزرار */
+  function chipsFrom(ans) {
+    var out = [];
+    var dx = String((ans && ans.diagnosis) || '');
+    var rep = String((ans && ans.reply) || '');
+    var steps = Array.isArray(ans && ans.steps) ? ans.steps.filter(Boolean) : [];
+    if (!dx && !rep && !steps.length) return [];
+    if (ans && ans.ready_order) return [];
+    if (dx || steps.length) {
+      out.push('أجيب فني؟');
+      if (ans.service) out.push('السعر كام؟');
+      out.push('أجرّب إيه الأول؟');
+    } else if (/فين|مكان|ازاي|إزاي/.test(rep)) {
+      out.push('وريني صورة توضيحية');
+      out.push('أجيب فني؟');
+    }
+    return out.slice(0, 3);
+  }
+
+  function firstName() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('sb-') === 0 && k.indexOf('-auth-token') !== -1) {
+          var v = JSON.parse(localStorage.getItem(k));
+          var u = (v && v.user) || (v && v.currentSession && v.currentSession.user) || {};
+          var md = u.user_metadata || {};
+          var n = String(md.full_name || md.name || md.display_name || '').trim();
+          if (n) return n.split(/\s+/)[0].slice(0, 24);
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+
   (function keepSessionAlive() {
     function soon() {
       try {
         var c = window.sb;
-        if (!c || !c.auth) return;
-        if (c.auth.getSession) {
-          c.auth.getSession().then(function (r) {
-            var sess = r && r.data && r.data.session;
-            if (!sess) return;
-            var left = (sess.expires_at ? sess.expires_at * 1000 : 0) - Date.now();
-            if (left < 10 * 60 * 1000 && c.auth.refreshSession) c.auth.refreshSession().catch(function () {});
-          }).catch(function () {});
-        }
+        if (!c || !c.auth || !c.auth.getSession) return;
+        c.auth.getSession().then(function (r) {
+          var sess = r && r.data && r.data.session;
+          if (!sess) return;
+          var left = (sess.expires_at ? sess.expires_at * 1000 : 0) - Date.now();
+          if (left < 10 * 60 * 1000 && c.auth.refreshSession) c.auth.refreshSession().catch(function () {});
+        }).catch(function () {});
       } catch (e) {}
     }
     soon();
@@ -949,52 +988,25 @@ function el(tag, cls, text) {
     window.addEventListener('online', soon);
   })();
 
-  /* الصوت: استماع عربي مصري + قراءة الرد — من المتصفح نفسه، مفيش سيرفر ولا تكلفة */
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var authLock = false;
 
-  function initVoice() {
-    if (!SR || !V.mic) return;
-    V.mic.style.display = '';
-    var rec = null, listening = false, said = '';
-
-    function setListening(on) {
-      listening = on;
-      V.mic.classList.toggle('on', on);
-      V.mic.setAttribute('aria-label', on ? 'اوقف' : 'اتكلم');
-    }
-
-    function finish() {
-      var t = String(said || '').replace(/\s+/g, ' ').trim();
-      said = '';
-      if (!t || busy) return;
-      V.input.value = t;
-      send();
-    }
-
-    V.mic.addEventListener('click', function () {
-      if (listening) { try { rec.stop(); } catch (e) {} return; }
+  function freshToken() {
+    return new Promise(function (resolve) {
       try {
-        rec = new SR();
-        rec.lang = 'ar-EG';
-        rec.interimResults = false;
-        rec.continuous = false; /* بيوقف لوحده لما تسكت، وبعدها يبعت */
-        said = '';
-        rec.onresult = function (ev) {
-          for (var i = ev.resultIndex; i < ev.results.length; i++) {
-            if (ev.results[i].isFinal) said += ' ' + ev.results[i][0].transcript;
-          }
-        };
-        rec.onerror = function () { setListening(false); };
-        rec.onend = function () {
-          setListening(false);
-          finish();
-        };
-        rec.start();
-        setListening(true);
-      } catch (e) {
-        setListening(false);
-        V.mic.style.display = 'none';
-      }
+        var c = window.sb;
+        if (!c || !c.auth || !c.auth.getSession) { resolve(token || null); return; }
+        c.auth.getSession().then(function (r) {
+          var sess = r && r.data && r.data.session;
+          if (!sess) { resolve(token || null); return; }
+          var left = (sess.expires_at ? sess.expires_at * 1000 : 0) - Date.now();
+          if (left > 60000) { token = sess.access_token; resolve(token); return; }
+          c.auth.refreshSession().then(function (rr) {
+            var s2 = rr && rr.data && rr.data.session;
+            if (s2 && s2.access_token) { token = s2.access_token; authLock = false; resolve(token); }
+            else resolve(token || null);
+          }).catch(function () { resolve(token || null); });
+        }).catch(function () { resolve(token || null); });
+      } catch (e) { resolve(token || null); }
     });
   }
 
@@ -1002,7 +1014,6 @@ function el(tag, cls, text) {
     if (busy) return;
     var text = (V.input.value || '').trim();
     if (!text && !pendingImage) { V.input.focus(); return; }
-    try { if (V.send) V.send.classList.toggle('on', false); } catch (e) {}
 
     /* الزائر: مفيش إرسال — رسالة + زرار تسجيل، والسؤال بيفضل محفوظ */
     if (!me) {
@@ -1097,13 +1108,26 @@ function el(tag, cls, text) {
         if (code === 'auth_required' || r.status === 401) {
           busy = false; V.send.disabled = false;
           if (t && t.parentNode) t.parentNode.removeChild(t);
-          if (me) {
-            /* الجلسة خلصت — مش مشكلة نت */
-            done({ refused: true, message: 'خلصت جلستك. سجّل دخول تاني من [تسجيل الدخول](login.html) وأنا هكمّل معاك على طول.' });
-            try { if (window.sb && sb.auth && sb.auth.refreshSession) sb.auth.refreshSession(); } catch (e) {}
+          if (!me) { showSignupPrompt(); return; }
+          if (authLock) { return; }              /* مرة واحدة بس، مش كل رسالة */
+          authLock = true;
+          var c2 = window.sb;
+          if (c2 && c2.auth && c2.auth.refreshSession) {
+            c2.auth.refreshSession().then(function (rr) {
+              var s2 = rr && rr.data && rr.data.session;
+              if (s2 && s2.access_token) {
+                token = s2.access_token;
+                authLock = false;
+                doSend(text);                     /* نفس الرسالة تتبعت تاني */
+                return;
+              }
+              done({ refused: true, message: 'خلصت جلستك. سجّل دخول تاني من [تسجيل الدخول](login.html) وأنا هكمّل معاك على طول.' });
+            }).catch(function () {
+              done({ refused: true, message: 'خلصت جلستك. سجّل دخول تاني من [تسجيل الدخول](login.html) وأنا هكمّل معاك على طول.' });
+            });
             return;
           }
-          showSignupPrompt();
+          done({ refused: true, message: 'خلصت جلستك. سجّل دخول تاني من [تسجيل الدخول](login.html) وأنا هكمّل معاك على طول.' });
           return;
         }
         if (code === 'bad_image') {
@@ -1119,6 +1143,7 @@ function el(tag, cls, text) {
       }
       if (typeof r.d.remaining === 'number' || r.d.unlimited) setQuota(r.d.remaining, !!r.d.unlimited);
       gotAnswerThisTurn = true;
+      authLock = false;
       done(r.d.answer || {});
     }).catch(function (err) {
       clearTimeout(guard);
@@ -1139,7 +1164,7 @@ function el(tag, cls, text) {
     V.body.innerHTML = '';
     var arr = loadStore();
     if (!arr.length) {
-      addText((firstName() ? 'أهلاً يا ' + firstName() + '، ' : 'أهلاً بيك، ') + 'قوللي المشكلة اللي في البيت وأنا أقولك الخدمة المناسبة وأجهّز الطلب لو محتاج.');
+      addText((firstName() ? 'أهلاً يا ' + firstName() + '، ' : 'أهلاً بيك، ') + 'قوللي المشكلة اللي في البيت وأنا أقولك الخدمة المناسبة وأجهّزلك طلب فني لو حبيت.');
       setChips([]);
       greeted = true;
       return;
